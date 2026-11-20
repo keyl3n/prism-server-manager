@@ -29,9 +29,6 @@
 
 #include "minecraft/PackProfile.h"
 #include "minecraft/mod/ModFolderModel.h"
-#include "minecraft/mod/ResourcePackFolderModel.h"
-#include "minecraft/mod/ShaderPackFolderModel.h"
-#include "minecraft/mod/TexturePackFolderModel.h"
 
 #include "minecraft/mod/tasks/GetModDependenciesTask.h"
 #include "modplatform/ModIndex.h"
@@ -334,100 +331,6 @@ GetModDependenciesTask::Ptr ModDownloadDialog::getModDependenciesTask()
         }
     }
     return nullptr;
-}
-
-ResourcePackDownloadDialog::ResourcePackDownloadDialog(QWidget* parent,
-                                                       ResourcePackFolderModel* resourcePacks,
-                                                       BaseInstance* instance,
-                                                       bool suppressInitialSearch)
-    : ResourceDownloadDialog(parent, resourcePacks, suppressInitialSearch), m_instance(instance)
-{
-    setWindowTitle(dialogTitle());
-
-    initializeContainer();
-    connectButtons();
-
-    if (!geometrySaveKey().isEmpty()) {
-        restoreGeometry(QByteArray::fromBase64(APPLICATION->settings()->get(geometrySaveKey()).toString().toUtf8()));
-    }
-}
-
-QList<BasePage*> ResourcePackDownloadDialog::getPages()
-{
-    QList<BasePage*> pages;
-
-    auto* modrinthPage = ModrinthResourcePackPage::create(this, *m_instance);
-    modrinthPage->setSuppressInitialSearch(m_suppressInitialSearch);
-    pages.append(modrinthPage);
-    if (APPLICATION->capabilities() & Application::SupportsFlame) {
-        auto* flamePage = FlameResourcePackPage::create(this, *m_instance);
-        flamePage->setSuppressInitialSearch(m_suppressInitialSearch);
-        pages.append(flamePage);
-    }
-
-    return pages;
-}
-
-TexturePackDownloadDialog::TexturePackDownloadDialog(QWidget* parent,
-                                                     TexturePackFolderModel* resourcePacks,
-                                                     BaseInstance* instance,
-                                                     bool suppressInitialSearch)
-    : ResourceDownloadDialog(parent, resourcePacks, suppressInitialSearch), m_instance(instance)
-{
-    setWindowTitle(dialogTitle());
-
-    initializeContainer();
-    connectButtons();
-
-    if (!geometrySaveKey().isEmpty()) {
-        restoreGeometry(QByteArray::fromBase64(APPLICATION->settings()->get(geometrySaveKey()).toString().toUtf8()));
-    }
-}
-
-QList<BasePage*> TexturePackDownloadDialog::getPages()
-{
-    QList<BasePage*> pages;
-
-    auto* modrinthPage = ModrinthTexturePackPage::create(this, *m_instance);
-    modrinthPage->setSuppressInitialSearch(m_suppressInitialSearch);
-    pages.append(modrinthPage);
-    if (APPLICATION->capabilities() & Application::SupportsFlame) {
-        auto* flamePage = FlameTexturePackPage::create(this, *m_instance);
-        flamePage->setSuppressInitialSearch(m_suppressInitialSearch);
-        pages.append(flamePage);
-    }
-
-    return pages;
-}
-
-ShaderPackDownloadDialog::ShaderPackDownloadDialog(QWidget* parent,
-                                                   ShaderPackFolderModel* shaders,
-                                                   BaseInstance* instance,
-                                                   bool suppressInitialSearch)
-    : ResourceDownloadDialog(parent, shaders, suppressInitialSearch), m_instance(instance)
-{
-    setWindowTitle(dialogTitle());
-
-    initializeContainer();
-    connectButtons();
-
-    if (!geometrySaveKey().isEmpty()) {
-        restoreGeometry(QByteArray::fromBase64(APPLICATION->settings()->get(geometrySaveKey()).toString().toUtf8()));
-    }
-}
-
-QList<BasePage*> ShaderPackDownloadDialog::getPages()
-{
-    QList<BasePage*> pages;
-    auto* modrinthPage = ModrinthShaderPackPage::create(this, *m_instance);
-    modrinthPage->setSuppressInitialSearch(m_suppressInitialSearch);
-    pages.append(modrinthPage);
-    if (APPLICATION->capabilities() & Application::SupportsFlame) {
-        auto* flamePage = FlameShaderPackPage::create(this, *m_instance);
-        flamePage->setSuppressInitialSearch(m_suppressInitialSearch);
-        pages.append(flamePage);
-    }
-    return pages;
 }
 
 void ResourceDownloadDialog::setResourceMetadata(const std::shared_ptr<Metadata::ModStruct>& meta)

@@ -39,7 +39,6 @@
 #include "ResourceFolderModel.h"
 
 #include "DataPack.h"
-#include "ResourcePack.h"
 
 class DataPackFolderModel : public ResourceFolderModel {
     Q_OBJECT

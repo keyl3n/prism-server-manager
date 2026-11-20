@@ -9,9 +9,6 @@
 #include "ui/pages/instance/ModFolderPage.h"
 #include "ui/pages/instance/NotesPage.h"
 #include "ui/pages/instance/OtherLogsPage.h"
-#include "ui/pages/instance/ResourcePackPage.h"
-#include "ui/pages/instance/ShaderPackPage.h"
-#include "ui/pages/instance/TexturePackPage.h"
 #include "ui/pages/instance/VersionPage.h"
 #include "ui/pages/instance/WorldListPage.h"
 
@@ -32,10 +29,7 @@ class InstancePageProvider : protected QObject, public BasePageProvider {
         values.append(modsPage);
         values.append(new CoreModFolderPage(onesix, onesix->coreModList()));
         values.append(new NilModFolderPage(onesix, onesix->nilModList()));
-        values.append(new ResourcePackPage(onesix, onesix->resourcePackList()));
         values.append(new GlobalDataPackPage(onesix));
-        values.append(new TexturePackPage(onesix, onesix->texturePackList()));
-        values.append(new ShaderPackPage(onesix, onesix->shaderPackList()));
         values.append(new NotesPage(onesix));
         values.append(new WorldListPage(onesix, onesix->worldList()));
         values.append(new InstanceSettingsPage(onesix));

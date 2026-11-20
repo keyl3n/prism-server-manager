@@ -37,9 +37,6 @@ class QVBoxLayout;
 class QDialogButtonBox;
 class ResourceDownloadTask;
 class ResourceFolderModel;
-class ResourcePackFolderModel;
-class TexturePackFolderModel;
-class ShaderPackFolderModel;
 
 namespace ResourceDownload {
 
@@ -112,66 +109,6 @@ class ModDownloadDialog final : public ResourceDownloadDialog {
 
     QList<BasePage*> getPages() override;
     GetModDependenciesTask::Ptr getModDependenciesTask() override;
-
-   private:
-    BaseInstance* m_instance;
-};
-
-class ResourcePackDownloadDialog final : public ResourceDownloadDialog {
-    Q_OBJECT
-
-   public:
-    explicit ResourcePackDownloadDialog(QWidget* parent,
-                                        ResourcePackFolderModel* resourcePacks,
-                                        BaseInstance* instance,
-                                        bool suppressInitialSearch = false);
-    ~ResourcePackDownloadDialog() override = default;
-
-    //: String that gets appended to the resource pack download dialog title ("Download " + resourcesString())
-    QString resourcesString() const override { return tr("resource packs"); }
-    QString geometrySaveKey() const override { return "RPDownloadGeometry"; }
-
-    QList<BasePage*> getPages() override;
-
-   private:
-    BaseInstance* m_instance;
-};
-
-class TexturePackDownloadDialog final : public ResourceDownloadDialog {
-    Q_OBJECT
-
-   public:
-    explicit TexturePackDownloadDialog(QWidget* parent,
-                                       TexturePackFolderModel* resourcePacks,
-                                       BaseInstance* instance,
-                                       bool suppressInitialSearch = false);
-    ~TexturePackDownloadDialog() override = default;
-
-    //: String that gets appended to the texture pack download dialog title ("Download " + resourcesString())
-    QString resourcesString() const override { return tr("texture packs"); }
-    QString geometrySaveKey() const override { return "TPDownloadGeometry"; }
-
-    QList<BasePage*> getPages() override;
-
-   private:
-    BaseInstance* m_instance;
-};
-
-class ShaderPackDownloadDialog final : public ResourceDownloadDialog {
-    Q_OBJECT
-
-   public:
-    explicit ShaderPackDownloadDialog(QWidget* parent,
-                                      ShaderPackFolderModel* shaders,
-                                      BaseInstance* instance,
-                                      bool suppressInitialSearch = false);
-    ~ShaderPackDownloadDialog() override = default;
-
-    //: String that gets appended to the shader pack download dialog title ("Download " + resourcesString())
-    QString resourcesString() const override { return tr("shader packs"); }
-    QString geometrySaveKey() const override { return "ShaderDownloadGeometry"; }
-
-    QList<BasePage*> getPages() override;
 
    private:
     BaseInstance* m_instance;
