@@ -9,6 +9,7 @@
 #include "ui/pages/instance/ModFolderPage.h"
 #include "ui/pages/instance/NotesPage.h"
 #include "ui/pages/instance/OtherLogsPage.h"
+#include "ui/pages/instance/ServerPropertiesPage.h"
 #include "ui/pages/instance/ServerSoftwarePage.h"
 #include "ui/pages/instance/WorldListPage.h"
 
@@ -23,6 +24,7 @@ class InstancePageProvider : protected QObject, public BasePageProvider {
         QList<BasePage*> values;
         values.append(new LogPage(inst));
         values.append(new ServerSoftwarePage(inst));
+        values.append(new ServerPropertiesPage(inst));
         if (auto* content = inst->contentList()) {
             auto* contentPage = new ModFolderPage(inst, content);
             contentPage->setFilter("%1 (*.jar *.zip)");

@@ -747,6 +747,8 @@ SET(LAUNCHER_SOURCES
     ui/pages/instance/ModFolderPage.h
     ui/pages/instance/NotesPage.cpp
     ui/pages/instance/NotesPage.h
+    ui/pages/instance/ServerPropertiesPage.cpp
+    ui/pages/instance/ServerPropertiesPage.h
     ui/pages/instance/ServerSoftwarePage.cpp
     ui/pages/instance/ServerSoftwarePage.h
     ui/pages/server/ServerTypePage.cpp
