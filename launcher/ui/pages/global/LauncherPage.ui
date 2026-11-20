@@ -289,13 +289,6 @@
           <item row="4" column="1">
            <widget class="QLineEdit" name="javaDirTextBox"/>
           </item>
-          <item row="5" column="2">
-           <widget class="QPushButton" name="skinsDirBrowseBtn">
-            <property name="text">
-             <string>Browse</string>
-            </property>
-           </widget>
-          </item>
           <item row="3" column="0">
            <widget class="QLabel" name="labelModsDir">
             <property name="text">
@@ -346,16 +339,6 @@
             </property>
            </widget>
           </item>
-          <item row="5" column="0">
-           <widget class="QLabel" name="labelSkinsDir">
-            <property name="text">
-             <string>&amp;Skins:</string>
-            </property>
-            <property name="buddy">
-             <cstring>skinsDirTextBox</cstring>
-            </property>
-           </widget>
-          </item>
           <item row="4" column="0">
            <widget class="QLabel" name="labelJavaDir">
             <property name="toolTip">
@@ -391,9 +374,6 @@
              <cstring>templateDirTextBox</cstring>
             </property>
            </widget>
-          </item>
-          <item row="5" column="1">
-           <widget class="QLineEdit" name="skinsDirTextBox"/>
           </item>
           <item row="1" column="1">
            <widget class="QLineEdit" name="templateDirTextBox"/>
@@ -828,8 +808,6 @@
   <tabstop>modsDirBrowseBtn</tabstop>
   <tabstop>javaDirTextBox</tabstop>
   <tabstop>javaDirBrowseBtn</tabstop>
-  <tabstop>skinsDirTextBox</tabstop>
-  <tabstop>skinsDirBrowseBtn</tabstop>
   <tabstop>downloadsDirTextBox</tabstop>
   <tabstop>downloadsDirBrowseBtn</tabstop>
   <tabstop>additionalInstDirsList</tabstop>

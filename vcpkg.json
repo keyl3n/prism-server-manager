@@ -16,10 +16,6 @@
         "zstd"
       ]
     },
-    {
-      "name": "libqrencode",
-      "default-features": false
-    },
     "tomlplusplus",
     "zlib"
   ]

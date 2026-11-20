@@ -49,7 +49,7 @@
 
 #include "QObjectPtr.h"
 #include "RuntimeContext.h"
-#include "minecraft/auth/MinecraftAccount.h"
+#include "minecraft/auth/AuthSession.h"
 #include "minecraft/launch/MinecraftTarget.h"
 #include "settings/SettingsObject.h"
 #include "tasks/Task.h"

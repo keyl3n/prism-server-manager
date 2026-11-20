@@ -85,7 +85,6 @@
 #include <java/JavaUtils.h>
 #include <launch/LaunchTask.h>
 #include <minecraft/MinecraftInstance.h>
-#include <minecraft/auth/AccountList.h>
 #include <net/ApiRequest.h>
 #include <net/NetJob.h>
 #include <news/NewsChecker.h>
@@ -103,7 +102,6 @@
 #include "ui/dialogs/NewInstanceDialog.h"
 #include "ui/dialogs/NewsDialog.h"
 #include "ui/dialogs/ProgressDialog.h"
-#include "ui/dialogs/skins/SkinManageDialog.h"
 #include "ui/instanceview/InstanceDelegate.h"
 #include "ui/instanceview/InstanceProxyModel.h"
 #include "ui/instanceview/InstanceView.h"
@@ -132,16 +130,6 @@
 
 #include "MMCTime.h"
 
-namespace {
-QString profileInUseFilter(const QString& profile, bool used)
-{
-    if (used) {
-        return QObject::tr("%1 (in use)").arg(profile);
-    } else {
-        return profile;
-    }
-}
-}  // namespace
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWindow)
 {
@@ -203,7 +191,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         m_instanceToolBarTopSeparator = ui->instanceToolBar->insertSeparator(ui->actionLaunchInstance);
     }
 
-    // set the menu for the folders help, accounts, and export tool buttons
+    // set the menu for the folders, help, and export tool buttons
     {
         auto foldersMenuButton = dynamic_cast<QToolButton*>(ui->mainToolBar->widgetForAction(ui->actionFoldersButton));
         ui->actionFoldersButton->setMenu(ui->foldersMenu);
@@ -214,9 +202,6 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         ui->actionHelpButton->menu()->addActions(ui->helpMenu->actions());
         ui->actionHelpButton->menu()->removeAction(ui->actionCheckUpdate);
         helpMenuButton->setPopupMode(QToolButton::InstantPopup);
-
-        auto accountMenuButton = dynamic_cast<QToolButton*>(ui->mainToolBar->widgetForAction(ui->actionAccountsButton));
-        accountMenuButton->setPopupMode(QToolButton::InstantPopup);
 
         auto exportInstanceMenu = new QMenu(this);
         exportInstanceMenu->addAction(ui->actionExportInstanceZip);
@@ -373,30 +358,6 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     statusBar()->addPermanentWidget(m_statusLeft, 1);
     statusBar()->addPermanentWidget(m_statusCenter, 0);
 
-    // Add "manage accounts" button, right align
-    QWidget* spacer = new QWidget();
-    spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    ui->mainToolBar->insertWidget(ui->actionAccountsButton, spacer);
-
-    // Use undocumented property... https://stackoverflow.com/questions/7121718/create-a-scrollbar-in-a-submenu-qt
-    ui->accountsMenu->setStyleSheet("QMenu { menu-scrollable: 1; }");
-
-    repopulateAccountsMenu();
-    connect(ui->actionNoDefaultAccount, &QAction::triggered, this, &MainWindow::changeActiveAccount);
-
-    // Update the menu when the active account changes.
-    // Shouldn't have to use lambdas here like this, but if I don't, the compiler throws a fit.
-    // Template hell sucks...
-    connect(APPLICATION->accounts(), &AccountList::defaultAccountChanged, this, [this] { defaultAccountChanged(); });
-    connect(APPLICATION->accounts(), &AccountList::listActivityChanged, this, [this] { defaultAccountChanged(); });
-    connect(APPLICATION->accounts(), &AccountList::listChanged, this, [this] { defaultAccountChanged(); });
-
-    // Show initial account
-    defaultAccountChanged();
-
-    // TODO: refresh accounts here?
-    // auto accounts = APPLICATION->accounts();
-
     // load the news
     {
         m_newsChecker->reloadNews();
@@ -449,12 +410,6 @@ void MainWindow::retranslateUi()
     }
 
     ui->retranslateUi(this);
-
-    MinecraftAccountPtr defaultAccount = APPLICATION->accounts()->defaultAccount();
-    if (defaultAccount) {
-        auto profileLabel = profileInUseFilter(defaultAccount->displayName(), defaultAccount->isInUse());
-        ui->actionAccountsButton->setText(profileLabel);
-    }
 
     m_changeIconButton->setToolTip(ui->actionChangeInstIcon->toolTip());
 
@@ -638,134 +593,12 @@ void MainWindow::updateThemeMenu()
     ui->actionChangeTheme->setMenu(themeMenu);
 }
 
-void MainWindow::repopulateAccountsMenu()
-{
-    ui->accountsMenu->clear();
-
-    // NOTE: this is done so the accounts button text is not set to the accounts menu title
-    QMenu* accountsButtonMenu = ui->actionAccountsButton->menu();
-    if (accountsButtonMenu) {
-        accountsButtonMenu->deleteLater();
-    }
-    accountsButtonMenu = new QMenu(this);
-    ui->actionAccountsButton->setMenu(accountsButtonMenu);
-
-    auto* accounts = APPLICATION->accounts();
-    auto defaultAccount = accounts->defaultAccount();
-
-    bool canChangeSkin = defaultAccount && (defaultAccount->accountType() == AccountType::MSA) && !defaultAccount->isActive();
-    ui->actionManageSkins->setEnabled(canChangeSkin);
-
-    QString activeProfileId = "";
-    if (defaultAccount) {
-        // this can be called before accountMenuButton exists
-        if (ui->actionAccountsButton) {
-            auto profileLabel = profileInUseFilter(defaultAccount->displayName(), defaultAccount->isInUse());
-            ui->actionAccountsButton->setText(profileLabel);
-        }
-    }
-
-    auto* accountsGroup = new QActionGroup(accountsButtonMenu);
-
-    if (accounts->count() <= 0) {
-        ui->actionNoAccountsAdded->setEnabled(false);
-        ui->accountsMenu->addAction(ui->actionNoAccountsAdded);
-    } else {
-        // TODO: Nicer way to iterate?
-        for (int i = 0; i < accounts->count(); i++) {
-            auto account = accounts->at(i);
-            auto profileLabel = profileInUseFilter(account->displayName(), account->isInUse());
-            auto* action = new QAction(profileLabel, accountsGroup);
-            action->setData(i);
-            action->setCheckable(true);
-            if (defaultAccount == account) {
-                action->setChecked(true);
-            }
-
-            auto face = account->getFace();
-            if (!face.isNull()) {
-                action->setIcon(face);
-            } else {
-                action->setIcon(QIcon::fromTheme("noaccount"));
-            }
-
-            const int highestNumberKey = 9;
-            if (i < highestNumberKey) {
-                action->setShortcut(QKeySequence(tr("Ctrl+%1").arg(i + 1)));
-            }
-
-            ui->accountsMenu->addAction(action);
-            connect(action, &QAction::triggered, this, &MainWindow::changeActiveAccount);
-        }
-    }
-
-    ui->accountsMenu->addSeparator();
-
-    ui->actionNoDefaultAccount->setData(-1);
-    ui->actionNoDefaultAccount->setChecked(!defaultAccount);
-    ui->actionNoDefaultAccount->setActionGroup(accountsGroup);
-
-    ui->accountsMenu->addAction(ui->actionNoDefaultAccount);
-
-    ui->accountsMenu->addSeparator();
-    ui->accountsMenu->addAction(ui->actionManageSkins);
-    ui->accountsMenu->addAction(ui->actionManageAccounts);
-
-    accountsButtonMenu->addActions(ui->accountsMenu->actions());
-}
-
 void MainWindow::updatesAllowedChanged(bool allowed)
 {
     if (!APPLICATION->updaterEnabled()) {
         return;
     }
     ui->actionCheckUpdate->setEnabled(allowed);
-}
-
-/*
- * Assumes the sender is a QAction
- */
-void MainWindow::changeActiveAccount()
-{
-    QAction* sAction = (QAction*)sender();
-
-    // Profile's associated Mojang username
-    if (sAction->data().typeId() != QMetaType::Int)
-        return;
-
-    QVariant action_data = sAction->data();
-    bool valid = false;
-    int index = action_data.toInt(&valid);
-    if (!valid) {
-        index = -1;
-    }
-    auto accounts = APPLICATION->accounts();
-    accounts->setDefaultAccount(index == -1 ? nullptr : accounts->at(index));
-    defaultAccountChanged();
-}
-
-void MainWindow::defaultAccountChanged()
-{
-    repopulateAccountsMenu();
-
-    MinecraftAccountPtr account = APPLICATION->accounts()->defaultAccount();
-
-    // FIXME: this needs adjustment for MSA
-    if (account && account->profileName() != "") {
-        auto profileLabel = profileInUseFilter(account->displayName(), account->isInUse());
-        ui->actionAccountsButton->setText(profileLabel);
-        auto face = account->getFace();
-        if (face.isNull()) {
-            ui->actionAccountsButton->setIcon(QIcon::fromTheme("noaccount"));
-        } else {
-            ui->actionAccountsButton->setIcon(face);
-        }
-        return;
-    }
-
-    // Set the icon to the "no account" icon.
-    ui->actionAccountsButton->setIcon(QIcon::fromTheme("noaccount"));
-    ui->actionAccountsButton->setText(tr("Accounts"));
 }
 
 bool MainWindow::eventFilter(QObject* obj, QEvent* ev)
@@ -939,18 +772,7 @@ void MainWindow::processURLs(QList<QUrl> urls)
         QMap<QString, QString> extra_info;
         QUrl local_url;
         if (!url.isLocalFile()) {  // download the remote resource and identify
-            QUrl dl_url;
-            if (url.scheme() == BuildConfig.LAUNCHER_APP_BINARY_NAME) {
-                QVariantMap receivedData;
-                const QUrlQuery query(url.query());
-                const auto items = query.queryItems();
-                for (auto it = items.begin(), end = items.end(); it != end; ++it)
-                    receivedData.insert(it->first, it->second);
-                emit APPLICATION->oauthReplyRecieved(receivedData);
-                continue;
-            } else {
-                dl_url = url;
-            }
+            QUrl dl_url = url;
 
             if (!dl_url.isValid()) {
                 continue;  // no valid url to download this resource
@@ -1201,11 +1023,6 @@ void MainWindow::on_actionViewCentralModsFolder_triggered()
     DesktopServices::openPath(APPLICATION->settings()->get("CentralModsDir").toString(), true);
 }
 
-void MainWindow::on_actionViewSkinsFolder_triggered()
-{
-    DesktopServices::openPath(APPLICATION->settings()->get("SkinsDir").toString(), true);
-}
-
 void MainWindow::on_actionViewIconThemeFolder_triggered()
 {
     DesktopServices::openPath(APPLICATION->themeManager()->getIconThemesFolder().path(), true);
@@ -1288,21 +1105,6 @@ void MainWindow::on_actionEditInstance_triggered()
                                      QMessageBox::Critical)
             ->show();
     }
-}
-
-void MainWindow::on_actionManageSkins_triggered()
-{
-    auto account = APPLICATION->accounts()->defaultAccount();
-
-    if (account && (account->accountType() == AccountType::MSA) && !account->isActive()) {
-        SkinManageDialog dialog(this, account);
-        dialog.exec();
-    }
-}
-
-void MainWindow::on_actionManageAccounts_triggered()
-{
-    APPLICATION->ShowGlobalSettings(this, "accounts");
 }
 
 void MainWindow::on_actionReportBug_triggered()

@@ -56,7 +56,6 @@
    <addaction name="actionHelpButton"/>
    <addaction name="actionCheckUpdate"/>
    <addaction name="actionCAT"/>
-   <addaction name="actionAccountsButton"/>
   </widget>
   <widget class="QToolBar" name="newsToolBar">
    <property name="windowTitle">
@@ -190,18 +189,12 @@
     <addaction name="actionViewTemplateFolder"/>
     <addaction name="actionViewIconsFolder"/>
     <addaction name="actionViewCentralModsFolder"/>
-    <addaction name="actionViewSkinsFolder"/>
     <addaction name="actionViewJavaFolder"/>
 
     <addaction name="separator"/>
     <addaction name="actionViewWidgetThemeFolder"/>
     <addaction name="actionViewIconThemeFolder"/>
     <addaction name="actionViewCatPackFolder"/>
-   </widget>
-   <widget class="QMenu" name="accountsMenu">
-    <property name="title">
-     <string>&amp;Accounts</string>
-    </property>
    </widget>
    <widget class="QMenu" name="helpMenu">
     <property name="title">
@@ -228,7 +221,6 @@
    <addaction name="editMenu"/>
    <addaction name="viewMenu"/>
    <addaction name="foldersMenu"/>
-   <addaction name="accountsMenu"/>
    <addaction name="helpMenu"/>
   </widget>
   <action name="actionMoreNews">
@@ -317,22 +309,6 @@
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::PreferencesRole</enum>
-   </property>
-  </action>
-  <action name="actionManageSkins">
-   <property name="icon">
-    <iconset theme="settings"/>
-   </property>
-   <property name="text">
-    <string>Manage &amp;Skins...</string>
-   </property>
-  </action>
-  <action name="actionManageAccounts">
-   <property name="icon">
-    <iconset theme="accounts"/>
-   </property>
-   <property name="text">
-    <string>&amp;Manage Accounts...</string>
    </property>
   </action>
   <action name="actionLaunchInstance">
@@ -476,28 +452,6 @@
     <string>Creates a shortcut on a selected folder to launch the selected instance.</string>
    </property>
   </action>
-  <action name="actionNoAccountsAdded">
-   <property name="icon">
-    <iconset theme="noaccount"/>
-   </property>
-   <property name="text">
-    <string>No accounts added!</string>
-   </property>
-  </action>
-  <action name="actionNoDefaultAccount">
-   <property name="checkable">
-    <bool>true</bool>
-   </property>
-   <property name="icon">
-    <iconset theme="noaccount"/>
-   </property>
-   <property name="text">
-    <string>No Default Account</string>
-   </property>
-   <property name="shortcut">
-    <string>Ctrl+0</string>
-   </property>
-  </action>
   <action name="actionCloseWindow">
    <property name="icon">
     <iconset theme="status-bad"/>
@@ -543,17 +497,6 @@
    </property>
    <property name="toolTip">
     <string>Open the mods folder in a file browser.</string>
-   </property>
-  </action>
-  <action name="actionViewSkinsFolder">
-   <property name="icon">
-    <iconset theme="viewfolder"/>
-   </property>
-   <property name="text">
-    <string>&amp;Skins</string>
-   </property>
-   <property name="toolTip">
-    <string>Open the skins folder in a file browser.</string>
    </property>
   </action>
   <action name="actionViewIconsFolder">
@@ -694,14 +637,6 @@
    </property>
    <property name="toolTip">
     <string>Get help with %1 or Minecraft.</string>
-   </property>
-  </action>
-  <action name="actionAccountsButton">
-   <property name="icon">
-    <iconset theme="noaccount"/>
-   </property>
-   <property name="text">
-    <string>Accounts</string>
    </property>
   </action>
   <action name="actionOpenWiki">

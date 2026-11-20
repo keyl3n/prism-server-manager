@@ -214,17 +214,6 @@ void LauncherPage::on_templateDirBrowseBtn_clicked()
     }
 }
 
-void LauncherPage::on_skinsDirBrowseBtn_clicked()
-{
-    QString rawDir = QFileDialog::getExistingDirectory(this, tr("Skins Folder"), ui->skinsDirTextBox->text());
-
-    // do not allow current dir - it's dirty. Do not allow dirs that don't exist
-    if (!rawDir.isEmpty() && QDir(rawDir).exists()) {
-        QString cookedDir = FS::NormalizePath(rawDir);
-        ui->skinsDirTextBox->setText(cookedDir);
-    }
-}
-
 void LauncherPage::on_metadataEnableBtn_clicked()
 {
     ui->metadataWarningLabel->setHidden(ui->metadataEnableBtn->isChecked());
@@ -264,7 +253,6 @@ void LauncherPage::applySettings()
     s->set("CentralModsDir", ui->modsDirTextBox->text());
     s->set("IconsDir", ui->iconsDirTextBox->text());
     s->set("DownloadsDir", ui->downloadsDirTextBox->text());
-    s->set("SkinsDir", ui->skinsDirTextBox->text());
     s->set("JavaDir", ui->javaDirTextBox->text());
     s->set("TemplateDir", ui->templateDirTextBox->text());
     s->set("DownloadsDirWatchRecursive", ui->downloadsDirWatchRecursiveCheckBox->isChecked());
@@ -342,7 +330,6 @@ void LauncherPage::loadSettings()
     ui->modsDirTextBox->setText(s->get("CentralModsDir").toString());
     ui->iconsDirTextBox->setText(s->get("IconsDir").toString());
     ui->downloadsDirTextBox->setText(s->get("DownloadsDir").toString());
-    ui->skinsDirTextBox->setText(s->get("SkinsDir").toString());
     ui->javaDirTextBox->setText(s->get("JavaDir").toString());
     ui->templateDirTextBox->setText(s->get("TemplateDir").toString());
     ui->downloadsDirWatchRecursiveCheckBox->setChecked(s->get("DownloadsDirWatchRecursive").toBool());
