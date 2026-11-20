@@ -634,6 +634,17 @@ endif()
 
 ################################ COMPILE ################################
 
+set(SERVER_SOURCES
+    server/Expected.h
+    server/ServerApis.h
+    server/ServerProperties.h
+    server/ServerProperties.cpp
+    server/ServerType.h
+    server/ServerType.cpp
+    server/ServerVersionList.h
+    server/ServerVersionList.cpp
+)
+
 set(LOGIC_SOURCES
     ${CORE_SOURCES}
     ${NET_SOURCES}
@@ -652,6 +663,7 @@ set(LOGIC_SOURCES
     ${FLAME_SOURCES}
     ${MODRINTH_SOURCES}
     ${PACKWIZ_SOURCES}
+    ${SERVER_SOURCES}
 )
 
 if(APPLE AND Launcher_ENABLE_UPDATER)
