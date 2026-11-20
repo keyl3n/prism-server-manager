@@ -49,7 +49,7 @@
 #include "Application.h"
 #include "ResourceDownloadTask.h"
 
-#include "minecraft/MinecraftInstance.h"
+#include "server/ServerInstance.h"
 
 #include "ui/dialogs/ResourceDownloadDialog.h"
 

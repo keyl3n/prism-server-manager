@@ -49,8 +49,6 @@
 
 #include "QObjectPtr.h"
 
-#include "LaunchMode.h"
-#include "minecraft/auth/AuthSession.h"
 
 class LaunchController;
 class LocalPeer;
@@ -75,10 +73,10 @@ class MCEditTool;
 class ThemeManager;
 class IconTheme;
 class BaseInstance;
+class ServerInstance;
 
 class LogModel;
 
-struct MinecraftTarget;
 
 namespace Meta {
 class Index;
@@ -105,7 +103,6 @@ class Application : public QApplication {
 
         SupportsFlame = 1 << 1,
         SupportsGameMode = 1 << 2,
-        SupportsMangoHud = 1 << 3,
     };
     Q_DECLARE_FLAGS(Capabilities, Capability)
 
@@ -152,7 +149,6 @@ class Application : public QApplication {
 
     void updateCapabilities();
 
-    void detectLibraries();
 
     /*!
      * Finds and returns the full path to a jar file.
@@ -209,9 +205,12 @@ class Application : public QApplication {
 #endif
 
    public slots:
-    bool launch(BaseInstance* instance,
-                LaunchMode mode = LaunchMode::Normal,
-                std::shared_ptr<MinecraftTarget> targetToJoin = nullptr);
+    bool launch(BaseInstance* instance);
+    /// Asks a running server to shut down gracefully
+    bool stop(ServerInstance* instance);
+    /// Stops all running servers. Returns the number of servers asked to stop.
+    int stopAll();
+    int runningInstanceCount() const { return static_cast<int>(m_runningInstances); }
     bool kill(BaseInstance* instance);
     void closeCurrentWindow();
 
@@ -294,11 +293,7 @@ class Application : public QApplication {
     SetupWizard* m_setupWizard = nullptr;
 
    public:
-    QString m_detectedGLFWPath;
-    QString m_detectedOpenALPath;
     QString m_instanceIdToLaunch;
-    QString m_serverToJoin;
-    QString m_worldToJoin;
     bool m_liveCheck = false;
     QList<QUrl> m_urlsToImport;
     QString m_instanceIdToShowWindowOf;

@@ -48,14 +48,14 @@
 #include <QTimer>
 #include <QUuid>
 
-#include "BaseInstance.h"
+#include "server/ServerInstance.h"
 #include "ExponentialSeries.h"
 #include "FileSystem.h"
 
 #include "InstanceTask.h"
 #include "NullInstance.h"
 #include "WatchLock.h"
-#include "minecraft/MinecraftInstance.h"
+#include "server/ServerInstance.h"
 #include "settings/INISettingsObject.h"
 
 #ifdef Q_OS_WIN32
@@ -164,7 +164,7 @@ QVariant InstanceList::data(const QModelIndex& index, int role) const
     if (!index.isValid()) {
         return QVariant();
     }
-    BaseInstance* pdata = static_cast<BaseInstance*>(index.internalPointer());
+    ServerInstance* pdata = static_cast<ServerInstance*>(index.internalPointer());
     switch (role) {
         case InstancePointerRole: {
             QVariant v = QVariant::fromValue((void*)pdata);
@@ -204,7 +204,7 @@ bool InstanceList::setData(const QModelIndex& index, const QVariant& value, int 
     if (role != Qt::EditRole) {
         return false;
     }
-    BaseInstance* pdata = static_cast<BaseInstance*>(index.internalPointer());
+    ServerInstance* pdata = static_cast<ServerInstance*>(index.internalPointer());
     auto newName = value.toString();
     if (pdata->name() == newName) {
         return true;
@@ -452,7 +452,7 @@ void InstanceList::deleteInstance(const InstanceId& id)
     }
 }
 
-static QMap<InstanceId, InstanceLocator> getIdMapping(const std::vector<std::unique_ptr<BaseInstance>>& list)
+static QMap<InstanceId, InstanceLocator> getIdMapping(const std::vector<std::unique_ptr<ServerInstance>>& list)
 {
     QMap<InstanceId, InstanceLocator> out;
     int i = 0;
@@ -499,14 +499,14 @@ InstanceList::InstListError InstanceList::loadList()
 {
     auto existingIds = getIdMapping(m_instances);
 
-    std::vector<std::unique_ptr<BaseInstance>> newList;
+    std::vector<std::unique_ptr<ServerInstance>> newList;
 
     for (auto& id : discoverInstances()) {
         if (existingIds.contains(id)) {
             existingIds.remove(id);
             qInfo() << "Should keep and soft-reload" << id;
         } else {
-            std::unique_ptr<BaseInstance> instPtr = loadInstance(id);
+            std::unique_ptr<ServerInstance> instPtr = loadInstance(id);
             if (instPtr) {
                 newList.push_back(std::move(instPtr));
             }
@@ -572,12 +572,13 @@ void InstanceList::saveNow()
     }
 }
 
-void InstanceList::add(std::vector<std::unique_ptr<BaseInstance>>& t)
+void InstanceList::add(std::vector<std::unique_ptr<ServerInstance>>& t)
 {
     beginInsertRows(QModelIndex(), count(), static_cast<int>(count() + t.size() - 1));
     for (auto& ptr : t) {
         m_instances.push_back(std::move(ptr));
-        connect(m_instances.back().get(), &BaseInstance::propertiesChanged, this, &InstanceList::propertiesChanged);
+        connect(m_instances.back().get(), &BaseInstance::propertiesChanged, this,
+                [this](BaseInstance* inst) { propertiesChanged(static_cast<ServerInstance*>(inst)); });
     }
     endInsertRows();
 }
@@ -607,7 +608,7 @@ void InstanceList::providerUpdated()
     }
 }
 
-BaseInstance* InstanceList::getInstanceById(QString instId) const
+ServerInstance* InstanceList::getInstanceById(QString instId) const
 {
     if (instId.isEmpty())
         return nullptr;
@@ -619,7 +620,7 @@ BaseInstance* InstanceList::getInstanceById(QString instId) const
     return nullptr;
 }
 
-BaseInstance* InstanceList::getInstanceByManagedName(const QString& managed_name) const
+ServerInstance* InstanceList::getInstanceByManagedName(const QString& managed_name) const
 {
     if (managed_name.isEmpty())
         return {};
@@ -637,7 +638,7 @@ QModelIndex InstanceList::getInstanceIndexById(const QString& id) const
     return index(getInstIndex(getInstanceById(id)));
 }
 
-int InstanceList::getInstIndex(BaseInstance* inst) const
+int InstanceList::getInstIndex(ServerInstance* inst) const
 {
     int count = this->count();
     for (int i = 0; i < count; i++) {
@@ -648,7 +649,7 @@ int InstanceList::getInstIndex(BaseInstance* inst) const
     return -1;
 }
 
-void InstanceList::propertiesChanged(BaseInstance* inst)
+void InstanceList::propertiesChanged(ServerInstance* inst)
 {
     int i = getInstIndex(inst);
     if (i != -1) {
@@ -657,7 +658,7 @@ void InstanceList::propertiesChanged(BaseInstance* inst)
     }
 }
 
-std::unique_ptr<BaseInstance> InstanceList::loadInstance(const InstanceId& id)
+std::unique_ptr<ServerInstance> InstanceList::loadInstance(const InstanceId& id)
 {
     if (!m_groupsLoaded) {
         loadGroupList();
@@ -665,19 +666,18 @@ std::unique_ptr<BaseInstance> InstanceList::loadInstance(const InstanceId& id)
 
     auto instanceRoot = FS::PathCombine(m_instDir, id);
     auto instanceSettings = std::make_unique<INISettingsObject>(FS::PathCombine(instanceRoot, "instance.cfg"));
-    std::unique_ptr<BaseInstance> inst;
+    std::unique_ptr<ServerInstance> inst;
 
     instanceSettings->registerSetting("InstanceType", "");
 
     QString inst_type = instanceSettings->get("InstanceType").toString();
 
-    // NOTE: Some launcher versions didn't save the InstanceType properly. We will just bank on the probability that this is probably a
-    // OneSix instance
-    if (inst_type == "OneSix" || inst_type.isEmpty()) {
-        inst.reset(new MinecraftInstance(m_globalSettings, std::move(instanceSettings), instanceRoot));
-    } else {
-        inst.reset(new NullInstance(m_globalSettings, std::move(instanceSettings), instanceRoot));
+    if (inst_type != "Server") {
+        // client instances from Prism Launcher and friends can't be run as servers
+        qDebug() << "Instance " << id << "has unsupported type" << inst_type;
+        return nullptr;
     }
+    inst.reset(new ServerInstance(m_globalSettings, std::move(instanceSettings), instanceRoot));
     qDebug() << "Loaded instance" << inst->name() << "from" << inst->instanceRoot();
 
     auto shortcut = inst->shortcuts();

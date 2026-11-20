@@ -5,7 +5,7 @@
 #include <QUrl>
 
 #include "BaseInstance.h"
-#include "minecraft/MinecraftInstance.h"
+#include "server/ServerInstance.h"
 #include "settings/SettingsObject.h"
 
 MCEditTool::MCEditTool(SettingsObject* settings)

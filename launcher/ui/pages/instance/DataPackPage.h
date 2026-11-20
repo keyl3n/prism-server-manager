@@ -46,31 +46,3 @@ class DataPackPage : public ExternalResourcesPage {
     DataPackFolderModel* m_model;
     QPointer<ResourceDownload::DataPackDownloadDialog> m_downloadDialog;
 };
-
-/**
- * Syncs DataPackPage with GlobalDataPacksPath and shows/hides based on GlobalDataPacksEnabled.
- */
-class GlobalDataPackPage : public QWidget, public BasePage {
-   public:
-    explicit GlobalDataPackPage(MinecraftInstance* instance, QWidget* parent = nullptr);
-
-    QString displayName() const override;
-    QIcon icon() const override;
-    QString id() const override { return "datapacks"; }
-    QString helpPage() const override;
-
-    bool shouldDisplay() const override;
-
-    bool apply() override;
-    void openedImpl() override;
-    void closedImpl() override;
-
-    void setParentContainer(BasePageContainer* container) override;
-
-   private:
-    void updateContent();
-    QVBoxLayout* layout() { return static_cast<QVBoxLayout*>(QWidget::layout()); }
-
-    MinecraftInstance* m_instance;
-    DataPackPage* m_underlyingPage = nullptr;
-};

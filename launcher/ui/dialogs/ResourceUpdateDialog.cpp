@@ -15,8 +15,7 @@
 
 #include "tasks/ConcurrentTask.h"
 
-#include "minecraft/MinecraftInstance.h"
-#include "minecraft/PackProfile.h"
+#include "server/ServerInstance.h"
 
 #include "modplatform/EnsureMetadataTask.h"
 #include "modplatform/flame/FlameCheckUpdate.h"
@@ -32,7 +31,7 @@
 namespace {
 std::vector<Version> mcVersions(BaseInstance* inst)
 {
-    return { static_cast<MinecraftInstance*>(inst)->getPackProfile()->getComponent("net.minecraft")->getVersion() };
+    return { Version(static_cast<ServerInstance*>(inst)->minecraftVersion()) };
 }
 }  // namespace
 

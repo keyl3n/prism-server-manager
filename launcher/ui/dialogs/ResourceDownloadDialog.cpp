@@ -27,7 +27,6 @@
 #include "Application.h"
 #include "ResourceDownloadTask.h"
 
-#include "minecraft/PackProfile.h"
 #include "minecraft/mod/ModFolderModel.h"
 
 #include "minecraft/mod/tasks/GetModDependenciesTask.h"
@@ -302,7 +301,7 @@ QList<BasePage*> ModDownloadDialog::getPages()
 {
     QList<BasePage*> pages;
 
-    auto loaders = static_cast<MinecraftInstance*>(m_instance)->getPackProfile()->getSupportedModLoaders().value_or(ModPlatform::ModLoaderTypes(0));
+    auto loaders = static_cast<ServerInstance*>(m_instance)->supportedModLoaders().value_or(ModPlatform::ModLoaderTypes(0));
 
     if (ModrinthAPI::validateModLoaders(loaders)) {
         auto* page = ModrinthModPage::create(this, *m_instance);

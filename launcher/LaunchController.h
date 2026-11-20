@@ -34,11 +34,9 @@
  */
 
 #pragma once
-#include <BaseInstance.h>
 #include <tools/BaseProfiler.h>
 
-#include "minecraft/auth/AuthSession.h"
-#include "minecraft/launch/MinecraftTarget.h"
+#include "server/ServerInstance.h"
 
 class InstanceWindow;
 
@@ -50,22 +48,20 @@ class LaunchController : public Task {
     LaunchController();
     ~LaunchController() override = default;
 
-    void setInstance(BaseInstance* instance) { m_instance = instance; }
+    void setInstance(ServerInstance* instance) { m_instance = instance; }
 
-    BaseInstance* instance() const { return m_instance; }
+    ServerInstance* instance() const { return m_instance; }
 
     void setProfiler(BaseProfilerFactory* profiler) { m_profiler = profiler; }
 
     void setParentWidget(QWidget* widget) { m_parentWidget = widget; }
-
-    void setTargetToJoin(MinecraftTarget::Ptr targetToJoin) { m_targetToJoin = std::move(targetToJoin); }
 
     QString id() const { return m_instance->id(); }
 
     bool abort() override;
 
    private:
-    void login();
+    bool ensureEulaAccepted();
     void launchInstance();
 
    private slots:
@@ -77,10 +73,8 @@ class LaunchController : public Task {
 
    private:
     BaseProfilerFactory* m_profiler = nullptr;
-    BaseInstance* m_instance = nullptr;
+    ServerInstance* m_instance = nullptr;
     QWidget* m_parentWidget = nullptr;
     InstanceWindow* m_console = nullptr;
-    AuthSessionPtr m_session = nullptr;
     LaunchTask* m_launcher = nullptr;
-    MinecraftTarget::Ptr m_targetToJoin = nullptr;
 };

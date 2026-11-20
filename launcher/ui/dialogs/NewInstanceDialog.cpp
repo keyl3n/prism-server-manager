@@ -55,7 +55,8 @@
 #include <QValidator>
 #include <utility>
 
-#include "ui/pages/modplatform/CustomPage.h"
+#include "server/ServerType.h"
+#include "ui/pages/server/ServerTypePage.h"
 #include "ui/pages/modplatform/ImportPage.h"
 #include "ui/widgets/PageContainer.h"
 
@@ -163,7 +164,9 @@ QList<BasePage*> NewInstanceDialog::getPages()
 
     importPage = new ImportPage(this);
 
-    pages.append(new CustomPage(this));
+    for (const auto& type : Server::allTypes()) {
+        pages.append(new ServerTypePage(this, type.type));
+    }
     pages.append(importPage);
 
     return pages;
@@ -171,7 +174,7 @@ QList<BasePage*> NewInstanceDialog::getPages()
 
 QString NewInstanceDialog::dialogTitle()
 {
-    return tr("New Instance");
+    return tr("New Server");
 }
 
 NewInstanceDialog::~NewInstanceDialog()

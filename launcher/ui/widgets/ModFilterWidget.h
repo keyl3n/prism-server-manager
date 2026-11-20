@@ -45,10 +45,10 @@
 #include "VersionProxyModel.h"
 #include "meta/VersionList.h"
 
-#include "minecraft/MinecraftInstance.h"
+#include "server/ServerInstance.h"
 #include "modplatform/ModIndex.h"
 
-class MinecraftInstance;
+class ServerInstance;
 
 namespace Ui {
 class ModFilterWidget;
@@ -91,7 +91,7 @@ class ModFilterWidget : public QTabWidget {
         }
     };
 
-    static std::unique_ptr<ModFilterWidget> create(MinecraftInstance* instance, bool extended);
+    static std::unique_ptr<ModFilterWidget> create(ServerInstance* instance, bool extended);
     virtual ~ModFilterWidget();
 
     auto getFilter() -> std::shared_ptr<Filter>;
@@ -104,7 +104,7 @@ class ModFilterWidget : public QTabWidget {
     void setCategories(const QList<ModPlatform::Category>&);
 
    private:
-    ModFilterWidget(MinecraftInstance* instance, bool extendedSupport);
+    ModFilterWidget(ServerInstance* instance, bool extendedSupport);
 
     void loadVersionList();
     void prepareBasicFilter();
@@ -123,7 +123,7 @@ class ModFilterWidget : public QTabWidget {
    private:
     Ui::ModFilterWidget* ui;
 
-    MinecraftInstance* m_instance = nullptr;
+    ServerInstance* m_instance = nullptr;
     std::shared_ptr<Filter> m_filter;
     bool m_filter_changed = false;
 

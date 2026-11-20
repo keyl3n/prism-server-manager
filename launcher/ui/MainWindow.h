@@ -239,7 +239,7 @@ class MainWindow : public QMainWindow {
 
     unique_qobject_ptr<NewsChecker> m_newsChecker;
 
-    BaseInstance* m_selectedInstance = nullptr;
+    ServerInstance* m_selectedInstance = nullptr;
     QString m_currentInstIcon;
 
     // managed by the application object

@@ -42,7 +42,7 @@
 #include <QSet>
 #include <QStack>
 
-#include "BaseInstance.h"
+#include "server/ServerInstance.h"
 
 class QFileSystemWatcher;
 class InstanceTask;
@@ -50,7 +50,7 @@ struct InstanceName;
 
 using InstanceId = QString;
 using GroupId = QString;
-using InstanceLocator = std::pair<BaseInstance*, int>;
+using InstanceLocator = std::pair<ServerInstance*, int>;
 
 enum class InstCreateError { NoCreateError = 0, NoSuchVersion, UnknownCreateError, InstExists, CantCreateDir };
 
@@ -96,7 +96,7 @@ class InstanceList : public QAbstractListModel {
      */
     enum InstListError { NoError = 0, UnknownError };
 
-    BaseInstance* at(int i) const { return m_instances.at(i).get(); }
+    ServerInstance* at(int i) const { return m_instances.at(i).get(); }
 
     int count() const { return static_cast<int>(m_instances.size()); }
 
@@ -104,9 +104,9 @@ class InstanceList : public QAbstractListModel {
     void saveNow();
 
     /* O(n) */
-    BaseInstance* getInstanceById(QString id) const;
+    ServerInstance* getInstanceById(QString id) const;
     /* O(n) */
-    BaseInstance* getInstanceByManagedName(const QString& managed_name) const;
+    ServerInstance* getInstanceByManagedName(const QString& managed_name) const;
     QModelIndex getInstanceIndexById(const QString& id) const;
     QStringList getGroups();
     bool isGroupCollapsed(const QString& groupName);
@@ -170,20 +170,20 @@ class InstanceList : public QAbstractListModel {
     void on_GroupStateChanged(const QString& group, bool collapsed);
 
    private slots:
-    void propertiesChanged(BaseInstance* inst);
+    void propertiesChanged(ServerInstance* inst);
     void providerUpdated();
     void instanceDirContentsChanged(const QString& path);
 
    private:
-    int getInstIndex(BaseInstance* inst) const;
+    int getInstIndex(ServerInstance* inst) const;
     void updateTotalPlayTime();
     void suspendWatch();
     void resumeWatch();
-    void add(std::vector<std::unique_ptr<BaseInstance>>& list);
+    void add(std::vector<std::unique_ptr<ServerInstance>>& list);
     void loadGroupList();
     void saveGroupList();
     QList<InstanceId> discoverInstances();
-    std::unique_ptr<BaseInstance> loadInstance(const InstanceId& id);
+    std::unique_ptr<ServerInstance> loadInstance(const InstanceId& id);
 
     void increaseGroupCount(const QString& group);
     void decreaseGroupCount(const QString& group);
@@ -192,7 +192,7 @@ class InstanceList : public QAbstractListModel {
     int m_watchLevel = 0;
     int totalPlayTime = 0;
     bool m_dirty = false;
-    std::vector<std::unique_ptr<BaseInstance>> m_instances;
+    std::vector<std::unique_ptr<ServerInstance>> m_instances;
     // id -> refs
     QMap<QString, int> m_groupNameCache;
 

@@ -41,6 +41,7 @@
 #include <QToolButton>
 
 #include "LaunchController.h"
+#include "server/ServerInstance.h"
 #include "launch/LaunchTask.h"
 
 #include "ui/pages/BasePageContainer.h"
@@ -53,7 +54,7 @@ class InstanceWindow : public QMainWindow, public BasePageContainer {
     Q_OBJECT
 
    public:
-    explicit InstanceWindow(BaseInstance* proc, QWidget* parent = 0);
+    explicit InstanceWindow(ServerInstance* proc, QWidget* parent = 0);
     virtual ~InstanceWindow() = default;
 
     bool selectPage(QString pageId) override;
@@ -84,10 +85,11 @@ class InstanceWindow : public QMainWindow, public BasePageContainer {
 
    private:
     LaunchTask* m_proc;
-    BaseInstance* m_instance;
+    ServerInstance* m_instance;
     bool m_doNotSave = false;
     PageContainer* m_container = nullptr;
     QPushButton* m_closeButton = nullptr;
     QToolButton* m_launchButton = nullptr;
+    QPushButton* m_stopButton = nullptr;
     QPushButton* m_killButton = nullptr;
 };

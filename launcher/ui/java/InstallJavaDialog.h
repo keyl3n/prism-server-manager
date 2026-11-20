@@ -22,7 +22,7 @@
 #include "BaseInstance.h"
 #include "ui/pages/BasePageProvider.h"
 
-class MinecraftInstance;
+class ServerInstance;
 class PageContainer;
 class PackProfile;
 class QDialogButtonBox;

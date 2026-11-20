@@ -22,8 +22,7 @@
 #include "ModrinthAPI.h"
 
 #include "Json.h"
-#include "minecraft/MinecraftInstance.h"
-#include "minecraft/PackProfile.h"
+#include "server/ServerInstance.h"
 #include "modplatform/ModIndex.h"
 
 bool shouldDownloadOnSide(const QString& side)

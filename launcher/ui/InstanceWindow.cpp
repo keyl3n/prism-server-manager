@@ -49,7 +49,7 @@
 
 #include "icons/IconList.h"
 
-InstanceWindow::InstanceWindow(BaseInstance* instance, QWidget* parent) : QMainWindow(parent), m_instance(instance)
+InstanceWindow::InstanceWindow(ServerInstance* instance, QWidget* parent) : QMainWindow(parent), m_instance(instance)
 {
     setAttribute(Qt::WA_DeleteOnClose);
 
@@ -86,16 +86,25 @@ InstanceWindow::InstanceWindow(BaseInstance* instance, QWidget* parent) : QMainW
         horizontalLayout->addSpacerItem(spacer);
 
         m_launchButton = new QToolButton(this);
-        m_launchButton->setText(tr("&Launch"));
-        m_launchButton->setToolTip(tr("Launch the instance"));
+        m_launchButton->setText(tr("&Start"));
+        m_launchButton->setToolTip(tr("Start the server"));
         m_launchButton->setPopupMode(QToolButton::MenuButtonPopup);
         m_launchButton->setMinimumWidth(80);  // HACK!!
         horizontalLayout->addWidget(m_launchButton);
         connect(m_launchButton, &QPushButton::clicked, this, [this] { APPLICATION->launch(m_instance); });
 
+        m_stopButton = new QPushButton(this);
+        m_stopButton->setText(tr("S&top"));
+        m_stopButton->setToolTip(tr("Ask the server to save and shut down"));
+        horizontalLayout->addWidget(m_stopButton);
+        connect(m_stopButton, &QPushButton::clicked, this, [this] {
+            APPLICATION->stop(m_instance);
+            updateButtons();
+        });
+
         m_killButton = new QPushButton(this);
         m_killButton->setText(tr("&Kill"));
-        m_killButton->setToolTip(tr("Kill the running instance"));
+        m_killButton->setToolTip(tr("Kill the server process immediately, without saving"));
         m_killButton->setShortcut(QKeySequence(tr("Ctrl+K")));
         horizontalLayout->addWidget(m_killButton);
         connect(m_killButton, &QPushButton::clicked, this, [this] { APPLICATION->kill(m_instance); });
@@ -110,6 +119,7 @@ InstanceWindow::InstanceWindow(BaseInstance* instance, QWidget* parent) : QMainW
         m_container->addButtons(horizontalLayout);
 
         connect(m_instance, &BaseInstance::profilerChanged, this, &InstanceWindow::updateButtons);
+        connect(m_instance, &ServerInstance::serverStateChanged, this, &InstanceWindow::updateButtons);
         connect(APPLICATION, &Application::globalSettingsApplied, this, &InstanceWindow::updateButtons);
     }
 
@@ -148,7 +158,11 @@ void InstanceWindow::on_instanceStatusChanged(BaseInstance::Status, BaseInstance
 void InstanceWindow::updateButtons()
 {
     m_launchButton->setEnabled(m_instance->canLaunch());
-    m_killButton->setEnabled(m_instance->isRunning());
+    const bool running = m_instance->isRunning();
+    const bool stopping = m_instance->serverState() == ServerInstance::ServerState::Stopping;
+    m_killButton->setEnabled(running);
+    m_stopButton->setVisible(running);
+    m_stopButton->setEnabled(running && !stopping);
 
     QMenu* launchMenu = m_launchButton->menu();
     if (launchMenu)

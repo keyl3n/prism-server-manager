@@ -34,8 +34,7 @@
 #include "java/download/SymlinkTask.h"
 #include "meta/Index.h"
 #include "meta/VersionList.h"
-#include "minecraft/MinecraftInstance.h"
-#include "minecraft/PackProfile.h"
+#include "server/ServerInstance.h"
 #include "tasks/SequentialTask.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/ProgressDialog.h"
@@ -231,15 +230,9 @@ InstallDialog::InstallDialog(const QString& uid, BaseInstance* instance, QWidget
     resize(840, 480);
 
     QStringList recommendedJavas;
-    if (auto mcInst = dynamic_cast<MinecraftInstance*>(instance); mcInst) {
-        auto mc = mcInst->getPackProfile()->getComponent("net.minecraft");
-        if (mc) {
-            auto file = mc->getVersionFile();  // no need for load as it should already be loaded
-            if (file) {
-                for (auto major : file->compatibleJavaMajors) {
-                    recommendedJavas.append(QString("Java %1").arg(major));
-                }
-            }
+    if (auto mcInst = dynamic_cast<ServerInstance*>(instance); mcInst) {
+        for (auto major : mcInst->compatibleJavaMajors()) {
+            recommendedJavas.append(QString("Java %1").arg(major));
         }
     } else {
         const auto versions = APPLICATION->metadataIndex()->get("net.minecraft.java");

@@ -51,14 +51,14 @@ void LaunchTask::init()
     m_instance->setRunning(true);
 }
 
-std::unique_ptr<LaunchTask> LaunchTask::create(MinecraftInstance* inst)
+std::unique_ptr<LaunchTask> LaunchTask::create(ServerInstance* inst)
 {
     auto task = std::unique_ptr<LaunchTask>(new LaunchTask(inst));
     task->init();
     return task;
 }
 
-LaunchTask::LaunchTask(MinecraftInstance* instance) : m_instance(instance) {}
+LaunchTask::LaunchTask(ServerInstance* instance) : m_instance(instance) {}
 
 void LaunchTask::appendStep(shared_qobject_ptr<LaunchStep> step)
 {
@@ -200,6 +200,28 @@ bool LaunchTask::abort()
     return false;
 }
 
+bool LaunchTask::sendInput(const QString& line)
+{
+    if (state != LaunchTask::Running && state != LaunchTask::Waiting) {
+        return false;
+    }
+    if (currentStep < 0 || currentStep >= m_steps.size()) {
+        return false;
+    }
+    return m_steps[currentStep]->sendInput(line);
+}
+
+bool LaunchTask::requestStop()
+{
+    if (state != LaunchTask::Running && state != LaunchTask::Waiting) {
+        return false;
+    }
+    if (currentStep < 0 || currentStep >= m_steps.size()) {
+        return false;
+    }
+    return m_steps[currentStep]->requestStop();
+}
+
 shared_qobject_ptr<LogModel> LaunchTask::getLogModel()
 {
     if (!m_logModel) {
@@ -207,9 +229,8 @@ shared_qobject_ptr<LogModel> LaunchTask::getLogModel()
         m_logModel->setMaxLines(getConsoleMaxLines(m_instance->settings()));
         m_logModel->setStopOnOverflow(shouldStopOnConsoleOverflow(m_instance->settings()));
         // FIXME: should this really be here?
-        m_logModel->setOverflowMessage(tr("Stopped watching the game log because the log length surpassed %1 lines.\n"
-                                          "You may have to fix your mods because the game is still logging to files and"
-                                          " likely wasting harddrive space at an alarming rate!")
+        m_logModel->setOverflowMessage(tr("Stopped watching the server log because the log length surpassed %1 lines.\n"
+                                          "The server is still writing its log files in the logs folder.")
                                            .arg(m_logModel->getMaxLines()));
     }
     return m_logModel;

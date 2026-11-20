@@ -4,7 +4,7 @@
 #include <QSortFilterProxyModel>
 
 #include "Application.h"
-#include "minecraft/MinecraftInstance.h"
+#include "server/ServerInstance.h"
 #include "settings/Setting.h"
 #include "ui/pages/BasePage.h"
 

@@ -1,44 +1,47 @@
 #pragma once
 #include <FileSystem.h>
-#include <ui/pages/instance/DataPackPage.h>
-#include "minecraft/MinecraftInstance.h"
+#include "server/ServerInstance.h"
 #include "ui/pages/BasePage.h"
 #include "ui/pages/BasePageProvider.h"
+#include "ui/pages/instance/DataPackPage.h"
 #include "ui/pages/instance/InstanceSettingsPage.h"
 #include "ui/pages/instance/LogPage.h"
 #include "ui/pages/instance/ModFolderPage.h"
 #include "ui/pages/instance/NotesPage.h"
 #include "ui/pages/instance/OtherLogsPage.h"
-#include "ui/pages/instance/VersionPage.h"
+#include "ui/pages/instance/ServerSoftwarePage.h"
 #include "ui/pages/instance/WorldListPage.h"
 
 class InstancePageProvider : protected QObject, public BasePageProvider {
     Q_OBJECT
    public:
-    explicit InstancePageProvider(BaseInstance* parent) { inst = parent; }
+    explicit InstancePageProvider(ServerInstance* parent) { inst = parent; }
 
     virtual ~InstancePageProvider() = default;
     virtual QList<BasePage*> getPages() override
     {
         QList<BasePage*> values;
         values.append(new LogPage(inst));
-        MinecraftInstance* onesix = dynamic_cast<MinecraftInstance*>(inst);
-        values.append(new VersionPage(onesix));
-        auto modsPage = new ModFolderPage(onesix, onesix->loaderModList());
-        modsPage->setFilter("%1 (*.zip *.jar *.litemod *.nilmod)");
-        values.append(modsPage);
-        values.append(new CoreModFolderPage(onesix, onesix->coreModList()));
-        values.append(new NilModFolderPage(onesix, onesix->nilModList()));
-        values.append(new GlobalDataPackPage(onesix));
-        values.append(new NotesPage(onesix));
-        values.append(new WorldListPage(onesix, onesix->worldList()));
-        values.append(new InstanceSettingsPage(onesix));
-        values.append(new OtherLogsPage("logs", tr("Other Logs"), "Other-Logs", inst));
+        values.append(new ServerSoftwarePage(inst));
+        if (auto* content = inst->contentList()) {
+            auto* contentPage = new ModFolderPage(inst, content);
+            contentPage->setFilter("%1 (*.jar *.zip)");
+            values.append(contentPage);
+        }
+        if (auto* dataPacks = inst->dataPackList()) {
+            values.append(new DataPackPage(inst, dataPacks));
+        }
+        if (auto* worlds = inst->worldList()) {
+            values.append(new WorldListPage(inst, worlds));
+        }
+        values.append(new InstanceSettingsPage(inst));
+        values.append(new NotesPage(inst));
+        values.append(new OtherLogsPage("logs", tr("Log Files"), "Other-Logs", inst));
         return values;
     }
 
-    virtual QString dialogTitle() override { return tr("Edit Instance (%1)").arg(inst->name()); }
+    virtual QString dialogTitle() override { return tr("Edit Server (%1)").arg(inst->name()); }
 
    protected:
-    BaseInstance* inst;
+    ServerInstance* inst;
 };

@@ -24,8 +24,7 @@
 #include "Application.h"
 
 #include "FileSystem.h"
-#include "minecraft/MinecraftInstance.h"
-#include "minecraft/PackProfile.h"
+#include "server/ServerInstance.h"
 #include "minecraft/mod/ResourceFolderModel.h"
 
 #include "modplatform/ModIndex.h"
@@ -36,21 +35,20 @@
 namespace {
 Net::ModrinthDownloadMeta createModrinthMeta(BaseInstance* instance, QString reason)
 {
-    auto* mcInstance = dynamic_cast<MinecraftInstance*>(instance);
+    auto* mcInstance = dynamic_cast<ServerInstance*>(instance);
     if (!mcInstance) {
         return {};
     }
 
-    auto* profile = mcInstance->getPackProfile();
-    if (!profile) {
+    if (!mcInstance) {
         return {};
     }
 
-    auto loaders = profile->getModLoadersList();
+    auto loaders = mcInstance->modLoadersList();
 
     return {
         .reason = std::move(reason),
-        .gameVersion = profile->getComponentVersion("net.minecraft"),
+        .gameVersion = mcInstance->minecraftVersion(),
         .loader = !loaders.isEmpty() ? ModPlatform::getModLoaderAsString(loaders.first()) : "",
     };
 }

@@ -46,7 +46,6 @@
 
 #include "Mod.h"
 #include "ResourceFolderModel.h"
-#include "minecraft/Component.h"
 #include "minecraft/mod/Resource.h"
 
 class BaseInstance;

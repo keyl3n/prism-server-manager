@@ -34,7 +34,7 @@
  */
 
 #include "Library.h"
-#include "MinecraftInstance.h"
+#include "server/ServerInstance.h"
 #include "net/NetRequest.h"
 
 #include <BuildConfig.h>

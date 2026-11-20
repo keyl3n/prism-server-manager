@@ -37,7 +37,7 @@
 
 #pragma once
 #include <QObjectPtr.h>
-#include <minecraft/MinecraftInstance.h>
+#include "server/ServerInstance.h"
 #include <QProcess>
 #include "LaunchStep.h"
 #include "LogModel.h"
@@ -47,21 +47,21 @@
 class LaunchTask : public Task {
     Q_OBJECT
    protected:
-    explicit LaunchTask(MinecraftInstance* instance);
+    explicit LaunchTask(ServerInstance* instance);
     void init();
 
    public:
     enum State { NotStarted, Running, Waiting, Failed, Aborted, Finished };
 
    public: /* methods */
-    static std::unique_ptr<LaunchTask> create(MinecraftInstance* inst);
+    static std::unique_ptr<LaunchTask> create(ServerInstance* inst);
     virtual ~LaunchTask() = default;
 
     void appendStep(shared_qobject_ptr<LaunchStep> step);
     void prependStep(shared_qobject_ptr<LaunchStep> step);
     void setCensorFilter(QMap<QString, QString> filter);
 
-    MinecraftInstance* instance() { return m_instance; }
+    ServerInstance* instance() { return m_instance; }
 
     void setPid(qint64 pid) { m_pid = pid; }
 
@@ -83,6 +83,11 @@ class LaunchTask : public Task {
     bool abort() override;
 
     bool canAbort() const override;
+
+    /// Forwards a line of console input to the running step (the server process)
+    bool sendInput(const QString& line);
+    /// Asks the running server to stop gracefully
+    bool requestStop();
 
     shared_qobject_ptr<LogModel> getLogModel();
 
@@ -118,7 +123,7 @@ class LaunchTask : public Task {
     bool parseXmlLogs(QString const& line, MessageLevel level);
 
    protected: /* data */
-    MinecraftInstance* m_instance;
+    ServerInstance* m_instance;
     shared_qobject_ptr<LogModel> m_logModel;
     QList<shared_qobject_ptr<LaunchStep>> m_steps;
     QMap<QString, QString> m_censorFilter;

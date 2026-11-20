@@ -86,7 +86,7 @@ class WorldListProxyModel : public QSortFilterProxyModel {
     }
 };
 
-WorldListPage::WorldListPage(MinecraftInstance* inst, WorldList* worlds, QWidget* parent)
+WorldListPage::WorldListPage(ServerInstance* inst, WorldList* worlds, QWidget* parent)
     : QMainWindow(parent), m_inst(inst), ui(new Ui::WorldListPage), m_worlds(worlds)
 {
     ui->setupUi(this);
@@ -474,7 +474,8 @@ void WorldListPage::on_actionJoin_triggered()
     }
     auto worldVariant = m_worlds->data(index, WorldList::ObjectRole);
     auto world = (World*)worldVariant.value<void*>();
-    APPLICATION->launch(m_inst, LaunchMode::Normal, std::make_shared<MinecraftTarget>(MinecraftTarget::parse(world->folderName(), true)));
+    Q_UNUSED(world)
+    APPLICATION->launch(m_inst);
 }
 
 #include "WorldListPage.moc"

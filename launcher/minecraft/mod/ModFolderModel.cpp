@@ -52,7 +52,6 @@
 #include <QUuid>
 #include <algorithm>
 
-#include "minecraft/Component.h"
 #include "minecraft/mod/Resource.h"
 #include "minecraft/mod/ResourceFolderModel.h"
 #include "minecraft/mod/tasks/LocalModParseTask.h"

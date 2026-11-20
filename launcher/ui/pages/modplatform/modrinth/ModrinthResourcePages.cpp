@@ -95,7 +95,7 @@ auto ModrinthDataPackPage::shouldDisplay() const -> bool
 
 std::unique_ptr<ModFilterWidget> ModrinthModPage::createFilterWidget()
 {
-    return ModFilterWidget::create(&static_cast<MinecraftInstance&>(m_baseInstance), true);
+    return ModFilterWidget::create(&static_cast<ServerInstance&>(m_baseInstance), true);
 }
 
 void ModrinthModPage::prepareProviderCategories()

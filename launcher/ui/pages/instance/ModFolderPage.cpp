@@ -37,9 +37,9 @@
  */
 
 #include "ModFolderPage.h"
+#include "server/ServerInstance.h"
 #include "minecraft/mod/Resource.h"
 #include "ui/dialogs/ExportToModListDialog.h"
-#include "ui/dialogs/InstallLoaderDialog.h"
 #include "ui_ExternalResourcesPage.h"
 
 #include <QAbstractItemModel>
@@ -58,8 +58,6 @@
 #include "ui/dialogs/ResourceDownloadDialog.h"
 #include "ui/dialogs/ResourceUpdateDialog.h"
 
-#include "minecraft/PackProfile.h"
-#include "minecraft/VersionFilterData.h"
 #include "minecraft/mod/Mod.h"
 #include "minecraft/mod/ModFolderModel.h"
 
@@ -117,6 +115,11 @@ bool ModFolderPage::shouldDisplay() const
     return true;
 }
 
+QString ModFolderPage::displayName() const
+{
+    return static_cast<ServerInstance*>(m_instance)->typeInfo().content == Server::Content::Plugins ? tr("Plugins") : tr("Mods");
+}
+
 void ModFolderPage::updateFrame(const QModelIndex& current, [[maybe_unused]] const QModelIndex& previous)
 {
     auto sourceCurrent = m_filterModel->mapToSource(current);
@@ -166,8 +169,8 @@ void ModFolderPage::downloadMods()
         return;  // this is a null instance or a legacy instance
     }
 
-    auto* profile = static_cast<MinecraftInstance*>(m_instance)->getPackProfile();
-    if (!profile->getModLoaders().has_value() && handleNoModLoader()) {
+    auto* server = static_cast<ServerInstance*>(m_instance);
+    if (!server->supportedModLoaders().has_value() && handleNoModLoader()) {
         return;
     }
 
@@ -224,8 +227,8 @@ void ModFolderPage::updateMods(bool includeDeps)
         return;  // this is a null instance or a legacy instance
     }
 
-    auto* profile = static_cast<MinecraftInstance*>(m_instance)->getPackProfile();
-    if (!profile->getModLoaders().has_value() && handleNoModLoader()) {
+    auto* server = static_cast<ServerInstance*>(m_instance);
+    if (!server->supportedModLoaders().has_value() && handleNoModLoader()) {
         return;
     }
     if (APPLICATION->settings()->get("ModMetadataDisabled").toBool()) {
@@ -253,7 +256,7 @@ void ModFolderPage::updateMods(bool includeDeps)
         modsList = m_model->allResources();
     }
 
-    ResourceUpdateDialog updateDialog(this, m_instance, m_model, modsList, includeDeps, profile->getModLoadersList());
+    ResourceUpdateDialog updateDialog(this, m_instance, m_model, modsList, includeDeps, server->modLoadersList());
     updateDialog.checkCandidates();
 
     if (updateDialog.aborted()) {
@@ -332,8 +335,8 @@ void ModFolderPage::changeModVersion()
         return;  // this is a null instance or a legacy instance
     }
 
-    auto* profile = static_cast<MinecraftInstance*>(m_instance)->getPackProfile();
-    if (!profile->getModLoaders().has_value() && handleNoModLoader()) {
+    auto* server = static_cast<ServerInstance*>(m_instance);
+    if (!server->supportedModLoaders().has_value() && handleNoModLoader()) {
         return;
     }
     if (APPLICATION->settings()->get("ModMetadataDisabled").toBool()) {
@@ -367,84 +370,13 @@ void ModFolderPage::exportModMetadata()
     dlg.exec();
 }
 
-CoreModFolderPage::CoreModFolderPage(BaseInstance* inst, ModFolderModel* mods, QWidget* parent) : ModFolderPage(inst, mods, parent)
-{
-    auto* mcInst = dynamic_cast<MinecraftInstance*>(m_instance);
-    if (mcInst) {
-        auto* version = mcInst->getPackProfile();
-        if ((version != nullptr) && version->getComponent("net.minecraftforge") && version->getComponent("net.minecraft")) {
-            auto minecraftCmp = version->getComponent("net.minecraft");
-            if (!minecraftCmp->m_loaded) {
-                version->reload(Net::Mode::Offline);
-                auto update = version->getCurrentTask();
-                if (update) {
-                    connect(update.get(), &Task::finished, this, [this] {
-                        if (m_container) {
-                            m_container->refreshContainer();
-                        }
-                    });
-                    if (!update->isRunning()) {
-                        update->start();
-                    }
-                }
-            }
-        }
-    }
-}
-
-bool CoreModFolderPage::shouldDisplay() const
-{
-    if (ModFolderPage::shouldDisplay()) {
-        auto* inst = dynamic_cast<MinecraftInstance*>(m_instance);
-        if (!inst) {
-            return true;
-        }
-
-        auto* version = inst->getPackProfile();
-        if ((version == nullptr) || !version->getComponent("net.minecraftforge") || !version->getComponent("net.minecraft")) {
-            return false;
-        }
-        auto minecraftCmp = version->getComponent("net.minecraft");
-        return minecraftCmp->m_loaded && minecraftCmp->getReleaseDateTime() < g_VersionFilterData.legacyCutoffDate;
-    }
-    return false;
-}
-
-NilModFolderPage::NilModFolderPage(BaseInstance* inst, ModFolderModel* mods, QWidget* parent) : ModFolderPage(inst, mods, parent) {}
-
-bool NilModFolderPage::shouldDisplay() const
-{
-    return m_model->dir().exists();
-}
-
 // Helper function so this doesn't need to be duplicated 3 times
 inline bool ModFolderPage::handleNoModLoader()
 {
-    int resp = QMessageBox::question(
-        this, ModFolderPage::tr("Missing Mod Loader"),
-        ModFolderPage::tr("You need to install a compatible mod loader before installing mods. Would you like to do so?"),
-        QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
-    if (resp == QMessageBox::Yes) {
-        // Should be safe
-        auto* profile = static_cast<MinecraftInstance*>(this->m_instance)->getPackProfile();
-        InstallLoaderDialog dialog(profile, QString(), this);
-        // true if the user went through the install loader dialog
-        // false if the dialog got canceled/closed
-        bool dialogAccepted = dialog.exec() != 0;
-        this->m_container->refreshContainer();
-
-        if (!dialogAccepted) {
-            return true;
-        }
-        if (!profile->getModLoaders().has_value()) {
-            CustomMessageBox::selectable(
-                this, tr("Error"), tr("No mod loader was installed. Please try again."), QMessageBox::Warning)
-                ->show();
-            return true;
-        }
-        return false;
-    }
-    // Nothing happens the dialog is already closing
-    // returning true so the caller doesn't go and continue with opening it's dialog without a mod loader
+    CustomMessageBox::selectable(this, tr("Not supported"),
+                                 tr("Downloading content is not supported for %1 servers. You can still add files manually.")
+                                     .arg(static_cast<ServerInstance*>(m_instance)->typeInfo().name),
+                                 QMessageBox::Information)
+        ->show();
     return true;
 }

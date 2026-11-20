@@ -4,8 +4,7 @@
 
 #include "ModModel.h"
 
-#include "minecraft/MinecraftInstance.h"
-#include "minecraft/PackProfile.h"
+#include "server/ServerInstance.h"
 #include "minecraft/mod/ModFolderModel.h"
 #include "modplatform/ModIndex.h"
 
@@ -22,14 +21,13 @@ ModModel::ModModel(BaseInstance& base_inst, ResourceAPI* api, QString debugName,
 
 ResourceAPI::SearchArgs ModModel::createSearchArguments()
 {
-    auto profile = static_cast<MinecraftInstance const&>(m_base_instance).getPackProfile();
+    const auto& instance = static_cast<ServerInstance const&>(m_base_instance);
 
-    Q_ASSERT(profile);
     Q_ASSERT(m_filter);
 
     std::optional<std::vector<Version>> versions{};
     std::optional<QStringList> categories{};
-    auto loaders = profile->getSupportedModLoaders();
+    auto loaders = instance.supportedModLoaders();
 
     // Version filter
     if (!m_filter->versions.empty())
@@ -50,13 +48,12 @@ ResourceAPI::SearchArgs ModModel::createSearchArguments()
 ResourceAPI::VersionSearchArgs ModModel::createVersionsArguments(const QModelIndex& entry)
 {
     auto pack = m_packs[entry.row()];
-    auto profile = static_cast<MinecraftInstance const&>(m_base_instance).getPackProfile();
+    const auto& instance = static_cast<ServerInstance const&>(m_base_instance);
 
-    Q_ASSERT(profile);
     Q_ASSERT(m_filter);
 
     std::optional<std::vector<Version>> versions{};
-    auto loaders = profile->getSupportedModLoaders();
+    auto loaders = instance.supportedModLoaders();
     if (!m_filter->versions.empty())
         versions = m_filter->versions;
     if (m_filter->loaders)
@@ -85,7 +82,7 @@ void ModModel::searchWithTerm(const QString& term, unsigned int sort, bool filte
 
 bool ModModel::isPackInstalled(ModPlatform::IndexedPack::Ptr pack) const
 {
-    auto allMods = static_cast<MinecraftInstance&>(m_base_instance).loaderModList()->allMods();
+    auto allMods = static_cast<ServerInstance&>(m_base_instance).contentList()->allMods();
     return std::any_of(allMods.cbegin(), allMods.cend(), [pack](Mod* mod) {
         if (auto meta = mod->metadata(); meta)
             return meta->provider == pack->provider && meta->project_id == pack->addonId;
@@ -95,7 +92,7 @@ bool ModModel::isPackInstalled(ModPlatform::IndexedPack::Ptr pack) const
 
 QVariant ModModel::getInstalledPackVersion(ModPlatform::IndexedPack::Ptr pack) const
 {
-    auto allMods = static_cast<MinecraftInstance&>(m_base_instance).loaderModList()->allMods();
+    auto allMods = static_cast<ServerInstance&>(m_base_instance).contentList()->allMods();
     for (auto mod : allMods) {
         if (auto meta = mod->metadata(); meta && meta->provider == pack->provider && meta->project_id == pack->addonId) {
             return meta->version();
@@ -121,7 +118,7 @@ bool ModModel::checkVersionFilters(const ModPlatform::IndexedVersion& v)
 {
     if (!m_filter)
         return true;
-    auto loaders = static_cast<MinecraftInstance&>(m_base_instance).getPackProfile()->getSupportedModLoaders();
+    auto loaders = static_cast<ServerInstance&>(m_base_instance).supportedModLoaders();
     if (m_filter->loaders)
         loaders = m_filter->loaders;
     return (!optedOut(v) &&                                                         // is opted out(aka curseforge download link)

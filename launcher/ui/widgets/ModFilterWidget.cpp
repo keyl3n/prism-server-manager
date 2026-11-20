@@ -48,9 +48,8 @@
 #include "ui_ModFilterWidget.h"
 
 #include "Application.h"
-#include "minecraft/PackProfile.h"
 
-std::unique_ptr<ModFilterWidget> ModFilterWidget::create(MinecraftInstance* instance, bool extended)
+std::unique_ptr<ModFilterWidget> ModFilterWidget::create(ServerInstance* instance, bool extended)
 {
     return std::unique_ptr<ModFilterWidget>(new ModFilterWidget(instance, extended));
 }
@@ -108,7 +107,7 @@ class AllVersionProxyModel : public QSortFilterProxyModel {
     }
 };
 
-ModFilterWidget::ModFilterWidget(MinecraftInstance* instance, bool extended)
+ModFilterWidget::ModFilterWidget(ServerInstance* instance, bool extended)
     : QTabWidget(), ui(new Ui::ModFilterWidget), m_instance(instance), m_filter(new Filter())
 {
     ui->setupUi(this);
@@ -228,14 +227,7 @@ void ModFilterWidget::prepareBasicFilter()
     if (m_instance) {
         m_filter->hideInstalled = false;
         m_filter->side = ModPlatform::Side::NoSide;  // or "both"
-        ModPlatform::ModLoaderTypes loaders;
-        if (m_instance->settings()->get("OverrideModDownloadLoaders").toBool()) {
-            for (auto loader : Json::toStringList(m_instance->settings()->get("ModDownloadLoaders").toString())) {
-                loaders |= ModPlatform::getModLoaderFromString(loader);
-            }
-        } else {
-            loaders = m_instance->getPackProfile()->getSupportedModLoaders().value_or(ModPlatform::ModLoaderTypes(0));
-        }
+        ModPlatform::ModLoaderTypes loaders = m_instance->supportedModLoaders().value_or(ModPlatform::ModLoaderTypes(0));
         ui->neoForge->setChecked(loaders & ModPlatform::NeoForge);
         ui->forge->setChecked(loaders & ModPlatform::Forge);
         ui->fabric->setChecked(loaders & ModPlatform::Fabric);
@@ -247,7 +239,7 @@ void ModFilterWidget::prepareBasicFilter()
         ui->ornithe->setChecked(loaders & ModPlatform::Ornithe);
         ui->rift->setChecked(loaders & ModPlatform::Rift);
         m_filter->loaders = loaders;
-        auto def = m_instance->getPackProfile()->getComponentVersion("net.minecraft");
+        auto def = m_instance->minecraftVersion();
         m_filter->versions.emplace_back(def);
         ui->versions->setCheckedItems({ def });
         ui->version->setCurrentIndex(ui->version->findText(def));

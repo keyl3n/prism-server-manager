@@ -62,7 +62,7 @@
 #include "ui/pages/global/JavaPage.h"
 #include "ui/pages/global/LanguagePage.h"
 #include "ui/pages/global/LauncherPage.h"
-#include "ui/pages/global/MinecraftPage.h"
+#include "ui/pages/global/ServerPage.h"
 #include "ui/pages/global/ProxyPage.h"
 
 #include "ui/setupwizard/AutoJavaWizardPage.h"
@@ -80,6 +80,8 @@
 
 #include "ApplicationMessage.h"
 
+#include <QPointer>
+#include <QTimer>
 #include <iostream>
 #include <mutex>
 
@@ -100,6 +102,7 @@
 #include <QWindow>
 
 #include "InstanceList.h"
+#include "server/ServerInstance.h"
 #include "MTPixmapCache.h"
 
 #include "icons/IconList.h"
@@ -126,7 +129,6 @@
 
 #ifdef Q_OS_LINUX
 #include <dlfcn.h>
-#include "LibraryUtils.h"
 #include "gamemode_client.h"
 #endif
 
@@ -309,8 +311,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     parser.addOptions(
         { { { "d", "dir" }, "Use a custom path as application root (use '.' for current directory)", "directory" },
           { { "l", "launch" }, "Launch the specified instance (by instance ID)", "instance" },
-          { { "s", "server" }, "Join the specified server on launch (only valid in combination with --launch)", "address" },
-          { { "w", "world" }, "Join the specified world on launch (only valid in combination with --launch)", "world" },
           { "alive", "Write a small '" + liveCheckFile + "' file after the launcher starts" },
           { "show-window", "Show the main launcher window (useful in combination with --launch)" },
           { { "I", "import" }, "Import instance or resource from specified local path or URL", "url" },
@@ -324,8 +324,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     parser.process(arguments());
 
     m_instanceIdToLaunch = parser.value("launch");
-    m_serverToJoin = parser.value("server");
-    m_worldToJoin = parser.value("world");
     m_liveCheck = parser.isSet("alive");
 
     m_instanceIdToShowWindowOf = parser.value("show");
@@ -340,12 +338,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_urlsToImport.append(normalizeImportUrl(url));
     }
 
-    // error if --launch is missing with --server or --world
-    if ((!m_serverToJoin.isEmpty() || !m_worldToJoin.isEmpty()) && m_instanceIdToLaunch.isEmpty()) {
-        std::cerr << "--server and --world can only be used in combination with --launch!" << std::endl;
-        m_status = Application::Failed;
-        return;
-    }
 
     QString origcwdPath = QDir::currentPath();
     QString binPath = applicationDirPath();
@@ -460,11 +452,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
                 launch.command = "launch";
                 launch.args["id"] = m_instanceIdToLaunch;
 
-                if (!m_serverToJoin.isEmpty()) {
-                    launch.args["server"] = m_serverToJoin;
-                } else if (!m_worldToJoin.isEmpty()) {
-                    launch.args["world"] = m_worldToJoin;
-                }
                 sentMessage = m_peerInstance->sendMessage(launch.serialize(), timeout);
             }
             if (sentMessage) {
@@ -580,11 +567,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         if (!m_instanceIdToLaunch.isEmpty()) {
             qInfo() << "ID of instance to launch   :" << m_instanceIdToLaunch;
         }
-        if (!m_serverToJoin.isEmpty()) {
-            qInfo() << "Address of server to join  :" << m_serverToJoin;
-        } else if (!m_worldToJoin.isEmpty()) {
-            qInfo() << "Name of the world to join  :" << m_worldToJoin;
-        }
         qInfo() << "<> Paths set.";
     }
 
@@ -684,10 +666,10 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("ShowConsoleOnError", true);
         m_settings->registerSetting("LogPrePostOutput", true);
 
-        // Window Size
-        m_settings->registerSetting({ "LaunchMaximized", "MCWindowMaximize" }, false);
-        m_settings->registerSetting({ "MinecraftWinWidth", "MCWindowWidth" }, 854);
-        m_settings->registerSetting({ "MinecraftWinHeight", "MCWindowHeight" }, 480);
+        // Server behaviour
+        m_settings->registerSetting("AutoRestart", false);
+        m_settings->registerSetting("AutoRestartDelay", 10);
+        m_settings->registerSetting("StopTimeout", 60);
 
         // Proxy Settings
         m_settings->registerSetting("ProxyType", "None");
@@ -718,20 +700,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("AutomaticJavaDownload", defaultEnableAutoJava);
         m_settings->registerSetting("UserAskedAboutAutomaticJavaDownload", false);
 
-        // Legacy settings
-        m_settings->registerSetting("OnlineFixes", false);
 
-        // Native library workarounds
-        m_settings->registerSetting("UseNativeOpenAL", false);
-        m_settings->registerSetting("CustomOpenALPath", "");
-        m_settings->registerSetting("UseNativeGLFW", false);
-        m_settings->registerSetting("CustomGLFWPath", "");
 
-        // Performance related options
-        m_settings->registerSetting("EnableFeralGamemode", false);
-        m_settings->registerSetting("EnableMangoHud", false);
-        m_settings->registerSetting("UseDiscreteGpu", false);
-        m_settings->registerSetting("UseZink", false);
 
         // Game time
         m_settings->registerSetting("ShowGameTime", true);
@@ -836,8 +806,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             resetIfInvalid(m_settings->registerSetting("LegacyFMLLibsURLOverride", "").get());
         }
 
-        m_settings->registerSetting("CloseAfterLaunch", false);
-        m_settings->registerSetting("QuitAfterGameStop", false);
 
         m_settings->registerSetting("Env", "{}");
 
@@ -854,7 +822,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             m_globalSettingsProvider->addPage<LauncherPage>();
             m_globalSettingsProvider->addPage<LanguagePage>();
             m_globalSettingsProvider->addPage<AppearancePage>();
-            m_globalSettingsProvider->addPage<MinecraftPage>();
+            m_globalSettingsProvider->addPage<ServerPage>();
             m_globalSettingsProvider->addPage<JavaPage>();
             m_globalSettingsProvider->addPage<APIPage>();
             m_globalSettingsProvider->addPage<ExternalToolsPage>();
@@ -982,7 +950,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
     updateCapabilities();
 
-    detectLibraries();
 
     // check update locks
     {
@@ -1255,22 +1222,21 @@ void Application::setupWizardFinished(int status)
 void Application::performMainStartupAction()
 {
     m_status = Application::Initialized;
+
+    // servers that start together with the manager
+    for (int i = 0; i < m_instances->count(); i++) {
+        auto* instance = m_instances->at(i);
+        if (instance->settings()->get("StartWithManager").toBool() && instance->id() != m_instanceIdToLaunch) {
+            qDebug() << "<> Starting server" << instance->name() << "with the manager";
+            launch(instance);
+        }
+    }
+
     if (!m_instanceIdToLaunch.isEmpty()) {
         auto inst = instances()->getInstanceById(m_instanceIdToLaunch);
         if (inst) {
-            MinecraftTarget::Ptr targetToJoin = nullptr;
-
             qDebug() << "<> Instance" << m_instanceIdToLaunch << "launching";
-            if (!m_serverToJoin.isEmpty()) {
-                // FIXME: validate the server string
-                targetToJoin.reset(new MinecraftTarget(MinecraftTarget::parse(m_serverToJoin, false)));
-                qDebug() << "   Launching with server" << m_serverToJoin;
-            } else if (!m_worldToJoin.isEmpty()) {
-                targetToJoin.reset(new MinecraftTarget(MinecraftTarget::parse(m_worldToJoin, true)));
-                qDebug() << "   Launching with world" << m_worldToJoin;
-            }
-
-            launch(inst, LaunchMode::Normal, targetToJoin);
+            launch(inst);
 
             if (!m_showMainWindow) {
                 return;
@@ -1355,8 +1321,6 @@ void Application::messageReceived(const QByteArray& message)
         m_mainWindow->processURLs({ normalizeImportUrl(url) });
     } else if (command == "launch") {
         QString id = received.args["id"];
-        QString server = received.args["server"];
-        QString world = received.args["world"];
 
         BaseInstance* instance;
         if (!id.isEmpty()) {
@@ -1370,13 +1334,7 @@ void Application::messageReceived(const QByteArray& message)
             return;
         }
 
-        MinecraftTarget::Ptr serverObject = nullptr;
-        if (!server.isEmpty()) {
-            serverObject = std::make_shared<MinecraftTarget>(MinecraftTarget::parse(server, false));
-        } else if (!world.isEmpty()) {
-            serverObject = std::make_shared<MinecraftTarget>(MinecraftTarget::parse(world, true));
-        }
-        launch(instance, LaunchMode::Normal, serverObject);
+        launch(instance);
     } else {
         qWarning() << "Received invalid message" << message;
     }
@@ -1411,9 +1369,7 @@ bool Application::openJsonEditor(const QString& filename)
     }
 }
 
-bool Application::launch(BaseInstance* instance,
-                         [[maybe_unused]] LaunchMode mode,
-                         MinecraftTarget::Ptr targetToJoin)
+bool Application::launch(BaseInstance* instance)
 {
     if (m_updateRunning) {
         qDebug() << "Cannot launch instances while an update is running. Please try again when updates are completed.";
@@ -1427,16 +1383,20 @@ bool Application::launch(BaseInstance* instance,
             }
         }
         auto& controller = extras.controller;
+        auto* server = dynamic_cast<ServerInstance*>(instance);
+        if (!server) {
+            return false;
+        }
         controller.reset(new LaunchController());
-        controller->setInstance(instance);
+        controller->setInstance(server);
         controller->setProfiler(profilers().value(instance->settings()->get("Profiler").toString(), nullptr).get());
-        controller->setTargetToJoin(targetToJoin);
         if (window) {
             controller->setParentWidget(window);
         } else if (m_mainWindow) {
             controller->setParentWidget(m_mainWindow);
         }
         connect(controller.get(), &LaunchController::finished, this, &Application::controllerFinished);
+        server->setStopRequested(false);
         addRunningInstance();
         QMetaObject::invokeMethod(controller.get(), &Task::start, Qt::QueuedConnection);
         return true;
@@ -1452,6 +1412,9 @@ bool Application::launch(BaseInstance* instance,
 
 bool Application::kill(BaseInstance* instance)
 {
+    if (auto* server = dynamic_cast<ServerInstance*>(instance); server && instance->isRunning()) {
+        server->setStopRequested(true);
+    }
     if (!instance->isRunning()) {
         qWarning() << "Attempted to kill instance" << instance->id() << ", which isn't running.";
         return false;
@@ -1465,6 +1428,27 @@ bool Application::kill(BaseInstance* instance)
         return controller->abort();
     }
     return true;
+}
+
+bool Application::stop(ServerInstance* instance)
+{
+    if (!instance->isRunning()) {
+        return false;
+    }
+    instance->setStopRequested(true);
+    return instance->requestStop();
+}
+
+int Application::stopAll()
+{
+    int count = 0;
+    for (int i = 0; i < m_instances->count(); i++) {
+        auto* instance = m_instances->at(i);
+        if (instance->isRunning() && stop(instance)) {
+            count++;
+        }
+    }
+    return count;
 }
 
 void Application::closeCurrentWindow()
@@ -1525,8 +1509,26 @@ void Application::controllerFinished()
             QMetaObject::invokeMethod(extras.window, &QWidget::close, Qt::QueuedConnection);
         }
     }
+    auto* instance = controller->instance();
     extras.controller.reset();
     subRunningInstance();
+
+    // bring crashed servers back up
+    if (instance && !wasSuccessful && !instance->stopRequested() && instance->settings()->get("AutoRestart").toBool()) {
+        if (instance->registerAutoRestart()) {
+            int delay = qMax(0, instance->settings()->get("AutoRestartDelay").toInt());
+            qInfo() << "Server" << instance->name() << "stopped unexpectedly, restarting in" << delay << "seconds";
+            QPointer<ServerInstance> guard(instance);
+            locker.unlock();
+            QTimer::singleShot(delay * 1000, this, [this, guard] {
+                if (guard && !guard->isRunning() && guard->currentStatus() == BaseInstance::Status::Present) {
+                    launch(guard);
+                }
+            });
+            return;
+        }
+        qWarning() << "Server" << instance->name() << "crashed too often, not restarting it automatically";
+    }
 
     // quit when there are no more windows.
     if (shouldExitNow()) {
@@ -1612,7 +1614,7 @@ InstanceWindow* Application::showInstanceWindow(BaseInstance* instance, QString 
         window->raise();
         window->activateWindow();
     } else {
-        window = new InstanceWindow(instance);
+        window = new InstanceWindow(static_cast<ServerInstance*>(instance));
         m_openWindows++;
         connect(window, &InstanceWindow::isClosing, this, &Application::on_windowClose);
     }
@@ -1728,17 +1730,6 @@ void Application::updateCapabilities()
     if (gamemode_query_status() >= 0)
         m_capabilities |= SupportsGameMode;
 
-    if (!LibraryUtils::findMangoHud().isEmpty())
-        m_capabilities |= SupportsMangoHud;
-#endif
-}
-
-void Application::detectLibraries()
-{
-#ifdef Q_OS_LINUX
-    m_detectedGLFWPath = LibraryUtils::find(BuildConfig.GLFW_LIBRARY_NAME);
-    m_detectedOpenALPath = LibraryUtils::find(BuildConfig.OPENAL_LIBRARY_NAME);
-    qDebug() << "Detected native libraries:" << m_detectedGLFWPath << m_detectedOpenALPath;
 #endif
 }
 

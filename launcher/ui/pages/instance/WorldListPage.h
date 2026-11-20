@@ -38,7 +38,7 @@
 #include <QMainWindow>
 
 #include <LoggedProcess.h>
-#include "minecraft/MinecraftInstance.h"
+#include "server/ServerInstance.h"
 #include "ui/pages/BasePage.h"
 
 #include "settings/Setting.h"
@@ -52,7 +52,7 @@ class WorldListPage : public QMainWindow, public BasePage {
     Q_OBJECT
 
    public:
-    explicit WorldListPage(MinecraftInstance* inst, WorldList* worlds, QWidget* parent = 0);
+    explicit WorldListPage(ServerInstance* inst, WorldList* worlds, QWidget* parent = 0);
     virtual ~WorldListPage();
 
     virtual QString displayName() const override { return tr("Worlds"); }
@@ -71,7 +71,7 @@ class WorldListPage : public QMainWindow, public BasePage {
     QMenu* createPopupMenu() override;
 
    protected:
-    MinecraftInstance* m_inst;
+    ServerInstance* m_inst;
 
    private:
     QModelIndex getSelectedWorld();

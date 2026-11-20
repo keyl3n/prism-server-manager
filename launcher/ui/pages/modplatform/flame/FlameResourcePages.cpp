@@ -128,7 +128,7 @@ auto FlameDataPackPage::shouldDisplay() const -> bool
 
 std::unique_ptr<ModFilterWidget> FlameModPage::createFilterWidget()
 {
-    return ModFilterWidget::create(&static_cast<MinecraftInstance&>(m_baseInstance), false);
+    return ModFilterWidget::create(&static_cast<ServerInstance&>(m_baseInstance), false);
 }
 
 void FlameModPage::prepareProviderCategories()

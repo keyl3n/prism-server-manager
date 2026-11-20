@@ -7,8 +7,7 @@
 
 #include "FileSystem.h"
 #include "StringUtils.h"
-#include "minecraft/MinecraftInstance.h"
-#include "minecraft/PackProfile.h"
+#include "server/ServerInstance.h"
 
 Resource::Resource(QObject* parent) : QObject(parent) {}
 
@@ -134,13 +133,15 @@ void Resource::updateIssues(const BaseInstance* inst)
         return;
     }
 
-    auto mcInst = dynamic_cast<const MinecraftInstance*>(inst);
+    auto mcInst = dynamic_cast<const ServerInstance*>(inst);
     if (mcInst == nullptr) {
         return;
     }
 
-    auto profile = mcInst->getPackProfile();
-    QString mcVersion = profile->getComponentVersion("net.minecraft");
+    QString mcVersion = mcInst->minecraftVersion();
+    if (mcVersion.isEmpty()) {
+        return;
+    }
 
     if (!m_metadata->mcVersions.empty() && !m_metadata->mcVersions.contains(mcVersion)) {
         // delay translation until issues() is called
