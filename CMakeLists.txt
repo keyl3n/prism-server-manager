@@ -203,9 +203,6 @@ set(Launcher_BUILD_ARTIFACT "" CACHE STRING "Artifact name to help the updater i
 # The metadata server
 set(Launcher_META_URL "https://meta.prismlauncher.org/v1/" CACHE STRING "URL to fetch Launcher's meta files from.")
 
-# Imgur API Client ID
-set(Launcher_IMGUR_CLIENT_ID "5b97b0713fba4a3" CACHE STRING "Client ID you can get from Imgur when you register an application")
-
 # Bug tracker URL
 set(Launcher_BUG_TRACKER_URL "https://github.com/keyl3n/prism-server-manager/issues" CACHE STRING "URL for the bug tracker.")
 

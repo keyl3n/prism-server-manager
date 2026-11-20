@@ -334,12 +334,6 @@ set(MINECRAFT_SOURCES
     minecraft/Agent.h)
 
 # the screenshots feature
-set(SCREENSHOTS_SOURCES
-    screenshots/Screenshot.h
-    screenshots/ImgurAPI.h
-    screenshots/ImgurAPI.cpp
-)
-
 set(TASKS_SOURCES
     # Tasks
     tasks/Task.h
@@ -647,7 +641,6 @@ set(LOGIC_SOURCES
     ${UPDATE_SOURCES}
     ${NEWS_SOURCES}
     ${MINECRAFT_SOURCES}
-    ${SCREENSHOTS_SOURCES}
     ${TASKS_SOURCES}
     ${SETTINGS_SOURCES}
     ${JAVA_SOURCES}
@@ -800,20 +793,10 @@ SET(LAUNCHER_SOURCES
     ui/pages/instance/LogPage.cpp
     ui/pages/instance/LogPage.h
     ui/pages/instance/InstanceSettingsPage.h
-    ui/pages/instance/ScreenshotsPage.cpp
-    ui/pages/instance/ScreenshotsPage.h
     ui/pages/instance/OtherLogsPage.cpp
     ui/pages/instance/OtherLogsPage.h
-    ui/pages/instance/ServersPage.cpp
-    ui/pages/instance/ServersPage.h
     ui/pages/instance/WorldListPage.cpp
     ui/pages/instance/WorldListPage.h
-    ui/pages/instance/McClient.cpp
-    ui/pages/instance/McClient.h
-    ui/pages/instance/McResolver.cpp
-    ui/pages/instance/McResolver.h
-    ui/pages/instance/ServerPingTask.cpp
-    ui/pages/instance/ServerPingTask.h
 
     # GUI - global settings pages
     ui/pages/global/ExternalToolsPage.cpp
