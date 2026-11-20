@@ -115,6 +115,7 @@
    </attribute>
    <addaction name="actionLaunchInstance"/>
    <addaction name="actionKillInstance"/>
+   <addaction name="actionForceKillInstance"/>
    <addaction name="separator"/>
    <addaction name="actionEditInstance"/>
    <addaction name="actionChangeInstGroup"/>
@@ -144,6 +145,8 @@
     <addaction name="separator"/>
     <addaction name="actionLaunchInstance"/>
     <addaction name="actionKillInstance"/>
+    <addaction name="actionForceKillInstance"/>
+    <addaction name="actionStopAllServers"/>
     <addaction name="separator"/>
     <addaction name="actionEditInstance"/>
     <addaction name="actionChangeInstGroup"/>
@@ -319,13 +322,24 @@
     <iconset theme="launch"/>
    </property>
    <property name="text">
-    <string>&amp;Launch</string>
+    <string>&amp;Start</string>
    </property>
    <property name="toolTip">
-    <string>Launch the selected instance.</string>
+    <string>Start the selected server.</string>
    </property>
   </action>
   <action name="actionKillInstance">
+   <property name="icon">
+    <iconset theme="status-yellow"/>
+   </property>
+   <property name="text">
+    <string>S&amp;top</string>
+   </property>
+   <property name="toolTip">
+    <string>Ask the selected server to save and shut down.</string>
+   </property>
+  </action>
+  <action name="actionForceKillInstance">
    <property name="icon">
     <iconset theme="status-bad"/>
    </property>
@@ -333,10 +347,21 @@
     <string>&amp;Kill</string>
    </property>
    <property name="toolTip">
-    <string>Kill the running instance.</string>
+    <string>Kill the selected server immediately, without saving.</string>
    </property>
    <property name="shortcut">
     <string>Ctrl+K</string>
+   </property>
+  </action>
+  <action name="actionStopAllServers">
+   <property name="icon">
+    <iconset theme="status-yellow"/>
+   </property>
+   <property name="text">
+    <string>Stop &amp;All Servers</string>
+   </property>
+   <property name="toolTip">
+    <string>Ask every running server to save and shut down.</string>
    </property>
   </action>
   <action name="actionRenameInstance">

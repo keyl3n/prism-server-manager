@@ -35,6 +35,11 @@
  *      limitations under the License.
  */
 
+#include <QGridLayout>
+#include <QKeyEvent>
+#include <QLineEdit>
+#include <QPushButton>
+#include "server/ServerInstance.h"
 #include "LogPage.h"
 #include "ui_LogPage.h"
 
@@ -156,6 +161,25 @@ LogPage::LogPage(BaseInstance* instance, QWidget* parent) : QWidget(parent), ui(
         connect(m_instance, &BaseInstance::launchTaskChanged, this, &LogPage::onInstanceLaunchTaskChanged);
     }
 
+    // console input for servers
+    if (qobject_cast<ServerInstance*>(m_instance) != nullptr) {
+        auto* grid = qobject_cast<QGridLayout*>(layout());
+        m_commandInput = new QLineEdit(this);
+        m_commandInput->setPlaceholderText(tr("Type a server command and press Enter (e.g. \"say Hello\" or \"op Steve\")"));
+        m_commandInput->setClearButtonEnabled(true);
+        m_commandInput->installEventFilter(this);
+        m_sendButton = new QPushButton(tr("Send"), this);
+        if (grid) {
+            grid->addWidget(m_commandInput, 3, 0, 1, 4);
+            grid->addWidget(m_sendButton, 3, 4);
+        }
+        connect(m_commandInput, &QLineEdit::returnPressed, this, &LogPage::sendCommand);
+        connect(m_sendButton, &QPushButton::clicked, this, &LogPage::sendCommand);
+        connect(m_instance, &BaseInstance::runningStatusChanged, this, &LogPage::updateCommandInput);
+        connect(static_cast<ServerInstance*>(m_instance), &ServerInstance::serverStateChanged, this, &LogPage::updateCommandInput);
+        updateCommandInput();
+    }
+
     auto findShortcut = new QShortcut(QKeySequence(QKeySequence::Find), this);
     connect(findShortcut, &QShortcut::activated, this, &LogPage::findActivated);
     auto findNextShortcut = new QShortcut(QKeySequence(QKeySequence::FindNext), this);
@@ -168,6 +192,69 @@ LogPage::LogPage(BaseInstance* instance, QWidget* parent) : QWidget(parent), ui(
 LogPage::~LogPage()
 {
     delete ui;
+}
+
+void LogPage::updateCommandInput()
+{
+    if (!m_commandInput) {
+        return;
+    }
+    auto* server = static_cast<ServerInstance*>(m_instance);
+    const bool running = m_instance->isRunning() && server->serverState() != ServerInstance::ServerState::Stopped;
+    m_commandInput->setEnabled(running);
+    m_sendButton->setEnabled(running);
+    if (!running) {
+        m_commandInput->setPlaceholderText(tr("Start the server to send commands"));
+    } else {
+        m_commandInput->setPlaceholderText(tr("Type a server command and press Enter (e.g. \"say Hello\" or \"op Steve\")"));
+    }
+}
+
+void LogPage::sendCommand()
+{
+    if (!m_commandInput) {
+        return;
+    }
+    auto command = m_commandInput->text().trimmed();
+    if (command.isEmpty()) {
+        return;
+    }
+    // commands typed into the server console don't take a leading slash
+    if (command.startsWith('/')) {
+        command = command.mid(1);
+    }
+    auto* server = static_cast<ServerInstance*>(m_instance);
+    if (!server->sendCommand(command)) {
+        return;
+    }
+    if (m_model) {
+        m_model->append(MessageLevel::Launcher, "> " + command);
+    }
+    m_commandHistory.removeAll(command);
+    m_commandHistory.append(command);
+    while (m_commandHistory.size() > 100) {
+        m_commandHistory.removeFirst();
+    }
+    m_historyIndex = m_commandHistory.size();
+    m_commandInput->clear();
+}
+
+bool LogPage::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched == m_commandInput && event->type() == QEvent::KeyPress) {
+        auto* key = static_cast<QKeyEvent*>(event);
+        if (key->key() == Qt::Key_Up && !m_commandHistory.isEmpty()) {
+            m_historyIndex = qMax(0, m_historyIndex - 1);
+            m_commandInput->setText(m_commandHistory.at(m_historyIndex));
+            return true;
+        }
+        if (key->key() == Qt::Key_Down && !m_commandHistory.isEmpty()) {
+            m_historyIndex = qMin<int>(m_commandHistory.size(), m_historyIndex + 1);
+            m_commandInput->setText(m_historyIndex < m_commandHistory.size() ? m_commandHistory.at(m_historyIndex) : QString());
+            return true;
+        }
+    }
+    return QWidget::eventFilter(watched, event);
 }
 
 void LogPage::modelStateToUI()

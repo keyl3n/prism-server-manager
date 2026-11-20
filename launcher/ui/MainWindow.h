@@ -147,6 +147,10 @@ class MainWindow : public QMainWindow {
 
     void on_actionKillInstance_triggered();
 
+    void on_actionForceKillInstance_triggered();
+
+    void on_actionStopAllServers_triggered();
+
     void on_actionDeleteInstance_triggered();
 
     void deleteGroup(QString group);

@@ -1222,6 +1222,29 @@ void MainWindow::on_actionViewSelectedInstFolder_triggered()
 
 void MainWindow::closeEvent(QCloseEvent* event)
 {
+    const int running = APPLICATION->runningInstanceCount();
+    if (running > 0) {
+        QMessageBox box(this);
+        box.setIcon(QMessageBox::Question);
+        box.setWindowTitle(tr("Servers are running"));
+        box.setText(tr("%n server(s) still running.", "", running));
+        box.setInformativeText(tr("Stop them before closing, or keep them running in the background? Start %1 again to get back "
+                                  "to running servers.")
+                                   .arg(BuildConfig.LAUNCHER_DISPLAYNAME));
+        auto* stopButton = box.addButton(tr("Stop Servers"), QMessageBox::AcceptRole);
+        auto* keepButton = box.addButton(tr("Keep Running"), QMessageBox::DestructiveRole);
+        box.addButton(QMessageBox::Cancel);
+        box.setDefaultButton(stopButton);
+        box.exec();
+        if (box.clickedButton() == stopButton) {
+            // the launcher quits once the last server has stopped and no window is open
+            APPLICATION->stopAll();
+        } else if (box.clickedButton() != keepButton) {
+            event->ignore();
+            return;
+        }
+    }
+
     // Save the window state and geometry.
     APPLICATION->settings()->set("MainWindowState", QString::fromUtf8(saveState().toBase64()));
     APPLICATION->settings()->set("MainWindowGeometry", QString::fromUtf8(saveGeometry().toBase64()));
@@ -1265,8 +1288,20 @@ void MainWindow::activateInstance(BaseInstance* instance)
 void MainWindow::on_actionKillInstance_triggered()
 {
     if (m_selectedInstance && m_selectedInstance->isRunning()) {
+        APPLICATION->stop(m_selectedInstance);
+    }
+}
+
+void MainWindow::on_actionForceKillInstance_triggered()
+{
+    if (m_selectedInstance && m_selectedInstance->isRunning()) {
         APPLICATION->kill(m_selectedInstance);
     }
+}
+
+void MainWindow::on_actionStopAllServers_triggered()
+{
+    APPLICATION->stopAll();
 }
 
 void MainWindow::on_actionCreateInstanceShortcut_triggered()
@@ -1305,6 +1340,7 @@ void MainWindow::instanceChanged(const QModelIndex& current, [[maybe_unused]] co
     }
     if (m_selectedInstance) {
         disconnect(m_selectedInstance, &BaseInstance::runningStatusChanged, this, &MainWindow::refreshCurrentInstance);
+        disconnect(m_selectedInstance, &ServerInstance::serverStateChanged, this, &MainWindow::refreshCurrentInstance);
         disconnect(m_selectedInstance, &BaseInstance::profilerChanged, this, &MainWindow::refreshCurrentInstance);
     }
     QString id = current.data(InstanceList::InstanceIDRole).toString();
@@ -1314,7 +1350,9 @@ void MainWindow::instanceChanged(const QModelIndex& current, [[maybe_unused]] co
         setInstanceActionsEnabled(true);
         ui->actionLaunchInstance->setEnabled(m_selectedInstance->canLaunch());
 
-        ui->actionKillInstance->setEnabled(m_selectedInstance->isRunning());
+        ui->actionKillInstance->setEnabled(m_selectedInstance->isRunning() &&
+                                           m_selectedInstance->serverState() != ServerInstance::ServerState::Stopping);
+        ui->actionForceKillInstance->setEnabled(m_selectedInstance->isRunning());
         ui->actionExportInstance->setEnabled(m_selectedInstance->canExport());
         renameButton->setText(m_selectedInstance->name());
         m_statusLeft->setText(m_selectedInstance->getStatusbarDescription());
@@ -1326,6 +1364,7 @@ void MainWindow::instanceChanged(const QModelIndex& current, [[maybe_unused]] co
         APPLICATION->settings()->set("SelectedInstance", m_selectedInstance->id());
 
         connect(m_selectedInstance, &BaseInstance::runningStatusChanged, this, &MainWindow::refreshCurrentInstance);
+        connect(m_selectedInstance, &ServerInstance::serverStateChanged, this, &MainWindow::refreshCurrentInstance);
         connect(m_selectedInstance, &BaseInstance::profilerChanged, this, &MainWindow::refreshCurrentInstance);
     } else {
         APPLICATION->settings()->set("SelectedInstance", QString());
