@@ -46,6 +46,8 @@ namespace Ui {
 class LogPage;
 }
 class QTextCharFormat;
+class QLineEdit;
+class QPushButton;
 
 class LogFormatProxyModel : public QIdentityProxyModel {
    public:
@@ -65,11 +67,11 @@ class LogPage : public QWidget, public BasePage {
    public:
     explicit LogPage(BaseInstance* instance, QWidget* parent = 0);
     virtual ~LogPage();
-    virtual QString displayName() const override { return tr("Minecraft Log"); }
+    virtual QString displayName() const override { return tr("Console"); }
     virtual QIcon icon() const override { return QIcon::fromTheme("log"); }
     virtual QString id() const override { return "console"; }
     virtual bool apply() override;
-    virtual QString helpPage() const override { return "Minecraft-Logs"; }
+    virtual QString helpPage() const override { return "Server-console"; }
     virtual bool shouldDisplay() const override;
     void retranslate() override;
 
@@ -89,6 +91,11 @@ class LogPage : public QWidget, public BasePage {
     void findPreviousActivated();
 
     void onInstanceLaunchTaskChanged(LaunchTask* proc);
+    void sendCommand();
+    void updateCommandInput();
+
+   protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
    private:
     void modelStateToUI();
@@ -102,4 +109,9 @@ class LogPage : public QWidget, public BasePage {
 
     LogFormatProxyModel* m_proxy;
     shared_qobject_ptr<LogModel> m_model;
+
+    QLineEdit* m_commandInput = nullptr;
+    QPushButton* m_sendButton = nullptr;
+    QStringList m_commandHistory;
+    int m_historyIndex = 0;
 };
