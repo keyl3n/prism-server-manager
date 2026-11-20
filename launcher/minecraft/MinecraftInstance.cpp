@@ -78,9 +78,6 @@
 
 #include "mod/Mod.h"
 #include "mod/ModFolderModel.h"
-#include "mod/ResourcePackFolderModel.h"
-#include "mod/ShaderPackFolderModel.h"
-#include "mod/TexturePackFolderModel.h"
 #include "mod/DataPackFolderModel.h"
 
 #include "WorldList.h"
@@ -1278,33 +1275,6 @@ ModFolderModel* MinecraftInstance::nilModList()
     return m_nil_mod_list.get();
 }
 
-ResourcePackFolderModel* MinecraftInstance::resourcePackList()
-{
-    if (!m_resource_pack_list) {
-        bool is_indexed = !APPLICATION->settings()->get("ModMetadataDisabled").toBool();
-        m_resource_pack_list.reset(new ResourcePackFolderModel(resourcePacksDir(), this, is_indexed, true));
-    }
-    return m_resource_pack_list.get();
-}
-
-TexturePackFolderModel* MinecraftInstance::texturePackList()
-{
-    if (!m_texture_pack_list) {
-        bool is_indexed = !APPLICATION->settings()->get("ModMetadataDisabled").toBool();
-        m_texture_pack_list.reset(new TexturePackFolderModel(texturePacksDir(), this, is_indexed, true));
-    }
-    return m_texture_pack_list.get();
-}
-
-ShaderPackFolderModel* MinecraftInstance::shaderPackList()
-{
-    if (!m_shader_pack_list) {
-        bool is_indexed = !APPLICATION->settings()->get("ModMetadataDisabled").toBool();
-        m_shader_pack_list.reset(new ShaderPackFolderModel(shaderPacksDir(), this, is_indexed, true));
-    }
-    return m_shader_pack_list.get();
-}
-
 DataPackFolderModel* MinecraftInstance::dataPackList()
 {
     if (!m_data_pack_list && settings()->get("GlobalDataPacksEnabled").toBool()) {
@@ -1316,7 +1286,7 @@ DataPackFolderModel* MinecraftInstance::dataPackList()
 
 QList<ResourceFolderModel*> MinecraftInstance::resourceLists()
 {
-    return { loaderModList(), coreModList(), nilModList(), resourcePackList(), texturePackList(), shaderPackList(), dataPackList() };
+    return { loaderModList(), coreModList(), nilModList(), dataPackList() };
 }
 
 WorldList* MinecraftInstance::worldList()

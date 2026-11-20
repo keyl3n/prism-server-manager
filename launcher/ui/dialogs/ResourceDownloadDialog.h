@@ -36,9 +36,6 @@ class QVBoxLayout;
 class QDialogButtonBox;
 class ResourceDownloadTask;
 class ResourceFolderModel;
-class ResourcePackFolderModel;
-class TexturePackFolderModel;
-class ShaderPackFolderModel;
 
 namespace ResourceDownload {
 
@@ -54,18 +51,6 @@ class ResourceDownloadDialog : public QDialog, public BasePageProvider {
                                              ResourceFolderModel* mods,
                                              MinecraftInstance* instance,
                                              bool suppressInitialSearch = false);
-    static ResourceDownloadDialog* createResourcePack(QWidget* parent,
-                                                      ResourceFolderModel* mods,
-                                                      MinecraftInstance* instance,
-                                                      bool suppressInitialSearch = false);
-    static ResourceDownloadDialog* createTexturePack(QWidget* parent,
-                                                     ResourceFolderModel* mods,
-                                                     MinecraftInstance* instance,
-                                                     bool suppressInitialSearch = false);
-    static ResourceDownloadDialog* createShaderPack(QWidget* parent,
-                                                    ResourceFolderModel* mods,
-                                                    MinecraftInstance* instance,
-                                                    bool suppressInitialSearch = false);
     static ResourceDownloadDialog* createDataPack(QWidget* parent,
                                                   ResourceFolderModel* mods,
                                                   MinecraftInstance* instance,

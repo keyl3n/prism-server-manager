@@ -41,7 +41,6 @@
 
 #include "modplatform/flame/FlameAPI.h"
 
-#include "FlameResourceModels.h"
 #include "ui/dialogs/ResourceDownloadDialog.h"
 
 namespace ResourceDownload {
@@ -57,25 +56,9 @@ static ResourceProviderData prepareFlame()
     };
 }
 
-ShaderPackResourcePage* Flame::createShaderPackResourcePage(ResourceDownloadDialog* dialog, BaseInstance& instance)
-{
-    return new ShaderPackResourcePage(dialog, instance, prepareFlame(), &FlameAPI::get());
-}
-
 DataPackResourcePage* Flame::createDataPackResourcePage(ResourceDownloadDialog* dialog, BaseInstance& instance)
 {
     return new DataPackResourcePage(dialog, instance, prepareFlame(), &FlameAPI::get());
-}
-
-ResourcePackResourcePage* Flame::createResourcePackResourcePage(ResourceDownloadDialog* dialog, BaseInstance& instance)
-{
-    return new ResourcePackResourcePage(dialog, instance, prepareFlame(), &FlameAPI::get());
-}
-
-TexturePackResourcePage* Flame::createTexturePackResourcePage(ResourceDownloadDialog* dialog, BaseInstance& instance)
-{
-    return new TexturePackResourcePage(dialog, instance, prepareFlame(), &FlameAPI::get(),
-                                       new FlameTexturePackModel(dialog->getBaseModel()));
 }
 
 ModPage* Flame::createModPage(ResourceDownloadDialog* dialog, BaseInstance& instance)

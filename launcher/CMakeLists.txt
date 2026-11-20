@@ -292,20 +292,8 @@ set(MINECRAFT_SOURCES
     minecraft/mod/DataPack.cpp
     minecraft/mod/DataPackFolderModel.h
     minecraft/mod/DataPackFolderModel.cpp
-    minecraft/mod/ResourcePack.h
-    minecraft/mod/ResourcePack.cpp
-    minecraft/mod/ResourcePackFolderModel.h
-    minecraft/mod/ResourcePackFolderModel.cpp
-    minecraft/mod/TexturePack.h
-    minecraft/mod/TexturePack.cpp
-    minecraft/mod/ShaderPack.h
-    minecraft/mod/ShaderPack.cpp
     minecraft/mod/WorldSave.h
     minecraft/mod/WorldSave.cpp
-    minecraft/mod/TexturePackFolderModel.h
-    minecraft/mod/TexturePackFolderModel.cpp
-    minecraft/mod/ShaderPackFolderModel.h
-    minecraft/mod/ShaderPackFolderModel.cpp
     minecraft/mod/tasks/ResourceFolderLoadTask.h
     minecraft/mod/tasks/ResourceFolderLoadTask.cpp
     minecraft/mod/tasks/LocalModParseTask.h
@@ -314,10 +302,6 @@ set(MINECRAFT_SOURCES
     minecraft/mod/tasks/LocalResourceUpdateTask.cpp
     minecraft/mod/tasks/LocalDataPackParseTask.h
     minecraft/mod/tasks/LocalDataPackParseTask.cpp
-    minecraft/mod/tasks/LocalTexturePackParseTask.h
-    minecraft/mod/tasks/LocalTexturePackParseTask.cpp
-    minecraft/mod/tasks/LocalShaderPackParseTask.h
-    minecraft/mod/tasks/LocalShaderPackParseTask.cpp
     minecraft/mod/tasks/LocalWorldSaveParseTask.h
     minecraft/mod/tasks/LocalWorldSaveParseTask.cpp
     minecraft/mod/tasks/LocalResourceParse.h
@@ -780,12 +764,6 @@ SET(LAUNCHER_SOURCES
     ui/pages/instance/VersionPage.h
     ui/pages/instance/DataPackPage.h
     ui/pages/instance/DataPackPage.cpp
-    ui/pages/instance/TexturePackPage.h
-    ui/pages/instance/TexturePackPage.cpp
-    ui/pages/instance/ResourcePackPage.h
-    ui/pages/instance/ResourcePackPage.cpp
-    ui/pages/instance/ShaderPackPage.h
-    ui/pages/instance/ShaderPackPage.cpp
     ui/pages/instance/ModFolderPage.cpp
     ui/pages/instance/ModFolderPage.h
     ui/pages/instance/NotesPage.cpp
@@ -828,23 +806,13 @@ SET(LAUNCHER_SOURCES
     ui/pages/modplatform/ModModel.cpp
     ui/pages/modplatform/ModModel.h
 
-    ui/pages/modplatform/ResourcePackPage.cpp
-    ui/pages/modplatform/ResourcePackModel.cpp
 
     # Needed for MOC to find them without a corresponding .cpp
-    ui/pages/modplatform/TexturePackPage.cpp
-    ui/pages/modplatform/TexturePackPage.h
-    ui/pages/modplatform/TexturePackModel.cpp
-    ui/pages/modplatform/TexturePackModel.h
 
-    ui/pages/modplatform/ShaderPackPage.cpp
-    ui/pages/modplatform/ShaderPackModel.cpp
 
     ui/pages/modplatform/DataPackPage.cpp
     ui/pages/modplatform/DataPackModel.cpp
 
-    ui/pages/modplatform/flame/FlameResourceModels.cpp
-    ui/pages/modplatform/flame/FlameResourceModels.h
     ui/pages/modplatform/flame/FlameResourcePages.cpp
     ui/pages/modplatform/flame/FlameResourcePages.h
 

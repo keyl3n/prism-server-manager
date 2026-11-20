@@ -50,9 +50,6 @@ class Mod;
 class ModFolderModel;
 class PackProfile;
 class ResourceFolderModel;
-class ResourcePackFolderModel;
-class ShaderPackFolderModel;
-class TexturePackFolderModel;
 class WorldList;
 
 class MinecraftInstance : public BaseInstance {
@@ -113,9 +110,6 @@ class MinecraftInstance : public BaseInstance {
     ModFolderModel* loaderModList();
     ModFolderModel* coreModList();
     ModFolderModel* nilModList();
-    ResourcePackFolderModel* resourcePackList();
-    TexturePackFolderModel* texturePackList();
-    ShaderPackFolderModel* shaderPackList();
     DataPackFolderModel* dataPackList();
     QList<ResourceFolderModel*> resourceLists();
     WorldList* worldList();
@@ -164,9 +158,6 @@ class MinecraftInstance : public BaseInstance {
     std::unique_ptr<ModFolderModel> m_loader_mod_list;
     std::unique_ptr<ModFolderModel> m_core_mod_list;
     std::unique_ptr<ModFolderModel> m_nil_mod_list;
-    std::unique_ptr<ResourcePackFolderModel> m_resource_pack_list;
-    std::unique_ptr<ShaderPackFolderModel> m_shader_pack_list;
-    std::unique_ptr<TexturePackFolderModel> m_texture_pack_list;
     std::unique_ptr<DataPackFolderModel> m_data_pack_list;
     std::unique_ptr<WorldList> m_world_list;
 };

@@ -50,7 +50,6 @@ bool processPackPNG(const DataPack* pack);
 bool validate(QFileInfo file);
 
 /** Checks whether a file is valid as a resource pack or not. */
-bool validateResourcePack(QFileInfo file);
 
 }  // namespace DataPackUtils
 

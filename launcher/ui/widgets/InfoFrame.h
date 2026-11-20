@@ -39,8 +39,6 @@
 
 #include "minecraft/mod/DataPack.h"
 #include "minecraft/mod/Mod.h"
-#include "minecraft/mod/ResourcePack.h"
-#include "minecraft/mod/TexturePack.h"
 
 namespace Ui {
 class InfoFrame;
@@ -63,9 +61,7 @@ class InfoFrame : public QFrame {
 
     void updateWithMod(Mod const& m);
     void updateWithResource(Resource const& resource);
-    void updateWithResourcePack(ResourcePack& rp);
     void updateWithDataPack(DataPack& rp);
-    void updateWithTexturePack(TexturePack& tp);
 
     static QString renderColorCodes(QString input);
 

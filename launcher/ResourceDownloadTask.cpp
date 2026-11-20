@@ -28,7 +28,6 @@
 #include "minecraft/PackProfile.h"
 #include "minecraft/mod/ResourceFolderModel.h"
 
-#include "minecraft/mod/ShaderPackFolderModel.h"
 #include "modplatform/ModIndex.h"
 #include "modplatform/helpers/HashUtils.h"
 #include "net/ApiRequest.h"
@@ -114,19 +113,6 @@ void ResourceDownloadTask::downloadSucceeded()
 
     m_pack_model->uninstallResource(oldFilename, true);
 
-    // also rename the shader config file
-    if (dynamic_cast<ShaderPackFolderModel*>(m_pack_model) != nullptr) {
-        QFileInfo oldConfig(m_pack_model->dir(), oldFilename + ".txt");
-        QFileInfo newConfig(m_pack_model->dir(), getFilename() + ".txt");
-
-        if (oldConfig.exists() && !newConfig.exists()) {
-            bool success = FS::move(oldConfig.filePath(), newConfig.filePath());
-
-            if (!success) {
-                emit logWarning(tr("Failed to rename shader config from '%1' to '%2'").arg(oldConfig.fileName(), newConfig.fileName()));
-            }
-        }
-    }
 }
 
 void ResourceDownloadTask::downloadFailed(QString reason)

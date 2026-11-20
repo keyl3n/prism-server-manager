@@ -24,7 +24,6 @@
 #include "FileSystem.h"
 #include "Json.h"
 #include "archive/ArchiveReader.h"
-#include "minecraft/mod/ResourcePack.h"
 
 #include <QCryptographicHash>
 #include <utility>
@@ -362,12 +361,6 @@ bool validate(QFileInfo file)
 {
     DataPack dp{ file };
     return DataPackUtils::process(&dp, ProcessingLevel::BasicInfoOnly) && dp.valid();
-}
-
-bool validateResourcePack(QFileInfo file)
-{
-    ResourcePack rp{ file };
-    return DataPackUtils::process(&rp, ProcessingLevel::BasicInfoOnly) && rp.valid();
 }
 
 }  // namespace DataPackUtils

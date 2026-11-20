@@ -31,9 +31,6 @@
 #include "minecraft/PackProfile.h"
 #include "minecraft/mod/DataPackFolderModel.h"
 #include "minecraft/mod/ModFolderModel.h"
-#include "minecraft/mod/ResourcePackFolderModel.h"
-#include "minecraft/mod/ShaderPackFolderModel.h"
-#include "minecraft/mod/TexturePackFolderModel.h"
 
 #include "minecraft/mod/tasks/GetModDependenciesTask.h"
 #include "modplatform/ModIndex.h"
@@ -265,20 +262,11 @@ void ResourceDownloadDialog::addResource(const ModPlatform::IndexedPack::Ptr& pa
             case ModPlatform::ResourceType::Mod:
                 targetModel = instance->loaderModList();
                 break;
-            case ModPlatform::ResourceType::ResourcePack:
-                targetModel = instance->resourcePackList();
-                break;
-            case ModPlatform::ResourceType::ShaderPack:
-                targetModel = instance->shaderPackList();
-                break;
             case ModPlatform::ResourceType::DataPack:
                 targetModel = instance->dataPackList();
                 break;
                 // case ModPlatform::ResourceType::World:
                 // targetModel = instance->worldList();
-            case ModPlatform::ResourceType::TexturePack:
-                targetModel = instance->texturePackList();
-                break;
             default:
                 break;
         }
@@ -403,69 +391,6 @@ ResourceDownloadDialog* ResourceDownloadDialog::createMod(QWidget* parent,
         pages.append(flamePage);
     }
     dialog->initPages(pages);
-    return dialog;
-}
-
-ResourceDownloadDialog* ResourceDownloadDialog::createResourcePack(QWidget* parent,
-                                                                   ResourceFolderModel* mods,
-                                                                   MinecraftInstance* instance,
-                                                                   bool suppressInitialSearch)
-{
-    auto* dialog = new ResourceDownloadDialog(parent, mods, instance, tr("resource packs"), "RPDownloadGeometry", suppressInitialSearch);
-    QList<BasePage*> pages;
-
-    auto* page = Modrinth::createResourcePackResourcePage(dialog, *instance);
-    page->setSuppressInitialSearch(suppressInitialSearch);
-    pages.append(page);
-    if (APPLICATION->capabilities() & Application::SupportsFlame) {
-        auto* flamePage = Flame::createResourcePackResourcePage(dialog, *instance);
-        flamePage->setSuppressInitialSearch(suppressInitialSearch);
-        pages.append(flamePage);
-    }
-    dialog->initPages(pages);
-
-    return dialog;
-}
-
-ResourceDownloadDialog* ResourceDownloadDialog::createTexturePack(QWidget* parent,
-                                                                  ResourceFolderModel* mods,
-                                                                  MinecraftInstance* instance,
-                                                                  bool suppressInitialSearch)
-{
-    auto* dialog = new ResourceDownloadDialog(parent, mods, instance, tr("texture packs"), "TPDownloadGeometry", suppressInitialSearch);
-    QList<BasePage*> pages;
-
-    auto* page = Modrinth::createTexturePackResourcePage(dialog, *instance);
-    page->setSuppressInitialSearch(suppressInitialSearch);
-    pages.append(page);
-    if (APPLICATION->capabilities() & Application::SupportsFlame) {
-        auto* flamePage = Flame::createTexturePackResourcePage(dialog, *instance);
-        flamePage->setSuppressInitialSearch(suppressInitialSearch);
-        pages.append(flamePage);
-    }
-    dialog->initPages(pages);
-
-    return dialog;
-}
-
-ResourceDownloadDialog* ResourceDownloadDialog::createShaderPack(QWidget* parent,
-                                                                 ResourceFolderModel* mods,
-                                                                 MinecraftInstance* instance,
-                                                                 bool suppressInitialSearch)
-{
-    auto* dialog = new ResourceDownloadDialog(parent, mods, instance, tr("shader packs"), "ShaderDownloadGeometry", suppressInitialSearch);
-    QList<BasePage*> pages;
-
-    auto* page = Modrinth::createShaderPackResourcePage(dialog, *instance);
-    page->setSuppressInitialSearch(suppressInitialSearch);
-    pages.append(page);
-    if (APPLICATION->capabilities() & Application::SupportsFlame) {
-        auto* flamePage = Flame::createShaderPackResourcePage(dialog, *instance);
-        flamePage->setSuppressInitialSearch(suppressInitialSearch);
-        pages.append(flamePage);
-    }
-    dialog->initPages(pages);
-
     return dialog;
 }
 
