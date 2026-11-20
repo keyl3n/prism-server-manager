@@ -24,7 +24,9 @@
 #endif
 #include <windows.h>
 
+#if __has_include(<consoleapi.h>)
 #include <consoleapi.h>
+#endif
 #include <fcntl.h>
 #include <fileapi.h>
 #include <io.h>
