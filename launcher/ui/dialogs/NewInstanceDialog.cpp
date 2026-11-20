@@ -36,8 +36,6 @@
 
 #include "NewInstanceDialog.h"
 #include "Application.h"
-#include "ui/pages/modplatform/ModpackProviderBasePage.h"
-#include "ui/pages/modplatform/import_ftb/ImportFTBPage.h"
 #include "ui_NewInstanceDialog.h"
 
 #include <BaseVersion.h>
@@ -59,12 +57,6 @@
 
 #include "ui/pages/modplatform/CustomPage.h"
 #include "ui/pages/modplatform/ImportPage.h"
-#include "ui/pages/modplatform/atlauncher/AtlPage.h"
-#include "ui/pages/modplatform/flame/FlamePage.h"
-#include "ui/pages/modplatform/ftb/FtbPage.h"
-#include "ui/pages/modplatform/legacy_ftb/Page.h"
-#include "ui/pages/modplatform/modrinth/ModrinthPage.h"
-#include "ui/pages/modplatform/technic/TechnicPage.h"
 #include "ui/widgets/PageContainer.h"
 
 NewInstanceDialog::NewInstanceDialog(const QString& initialGroup,
@@ -127,7 +119,6 @@ NewInstanceDialog::NewInstanceDialog(const QString& initialGroup,
     connect(HelpButton, &QPushButton::clicked, m_container, &PageContainer::help);
 
     if (!url.isEmpty()) {
-        QUrl actualUrl(url);
         m_container->selectPage("import");
         importPage->setUrl(url);
         importPage->setExtraInfo(extra_info);
@@ -143,7 +134,6 @@ NewInstanceDialog::NewInstanceDialog(const QString& initialGroup,
         resize(width(), qMin(geometry.height() - 50, 710));
     }
 
-    connect(m_container, &PageContainer::selectedPageChanged, this, &NewInstanceDialog::selectedPageChanged);
 }
 
 void NewInstanceDialog::reject()
@@ -175,14 +165,6 @@ QList<BasePage*> NewInstanceDialog::getPages()
 
     pages.append(new CustomPage(this));
     pages.append(importPage);
-    pages.append(new AtlPage(this));
-    if (APPLICATION->capabilities() & Application::SupportsFlame)
-        pages.append(new FlamePage(this));
-    pages.append(new FtbPage(this));
-    pages.append(new LegacyFTB::Page(this));
-    pages.append(new FTBImportAPP::ImportFTBPage(this));
-    pages.append(new ModrinthPage(this));
-    pages.append(new TechnicPage(this));
 
     return pages;
 }
@@ -322,15 +304,3 @@ void NewInstanceDialog::importIconNow()
     APPLICATION->settings()->set("NewInstanceGeometry", QString::fromUtf8(saveGeometry().toBase64()));
 }
 
-void NewInstanceDialog::selectedPageChanged(BasePage* previous, BasePage* selected)
-{
-    auto prevPage = dynamic_cast<ModpackProviderBasePage*>(previous);
-    if (prevPage) {
-        m_searchTerm = prevPage->getSerachTerm();
-    }
-
-    auto nextPage = dynamic_cast<ModpackProviderBasePage*>(selected);
-    if (nextPage) {
-        nextPage->setSearchTerm(m_searchTerm);
-    }
-}
