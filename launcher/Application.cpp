@@ -57,7 +57,6 @@
 
 #include "ui/pages/BasePageProvider.h"
 #include "ui/pages/global/APIPage.h"
-#include "ui/pages/global/AccountListPage.h"
 #include "ui/pages/global/AppearancePage.h"
 #include "ui/pages/global/ExternalToolsPage.h"
 #include "ui/pages/global/JavaPage.h"
@@ -69,7 +68,6 @@
 #include "ui/setupwizard/AutoJavaWizardPage.h"
 #include "ui/setupwizard/JavaWizardPage.h"
 #include "ui/setupwizard/LanguageWizardPage.h"
-#include "ui/setupwizard/LoginWizardPage.h"
 #include "ui/setupwizard/PasteWizardPage.h"
 #include "ui/setupwizard/SetupWizard.h"
 #include "ui/setupwizard/ThemeWizardPage.h"
@@ -104,7 +102,6 @@
 #include "InstanceList.h"
 #include "MTPixmapCache.h"
 
-#include <minecraft/auth/AccountList.h>
 #include "icons/IconList.h"
 #include "net/HttpMetaCache.h"
 
@@ -314,8 +311,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
           { { "l", "launch" }, "Launch the specified instance (by instance ID)", "instance" },
           { { "s", "server" }, "Join the specified server on launch (only valid in combination with --launch)", "address" },
           { { "w", "world" }, "Join the specified world on launch (only valid in combination with --launch)", "world" },
-          { { "a", "profile" }, "Use the account specified by its profile name (only valid in combination with --launch)", "profile" },
-          { { "o", "offline" }, "Launch offline, with given player name (only valid in combination with --launch)", "offline" },
           { "alive", "Write a small '" + liveCheckFile + "' file after the launcher starts" },
           { "show-window", "Show the main launcher window (useful in combination with --launch)" },
           { { "I", "import" }, "Import instance or resource from specified local path or URL", "url" },
@@ -331,11 +326,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     m_instanceIdToLaunch = parser.value("launch");
     m_serverToJoin = parser.value("server");
     m_worldToJoin = parser.value("world");
-    m_profileToUse = parser.value("profile");
-    if (parser.isSet("offline")) {
-        m_launchOffline = true;
-        m_offlineName = parser.value("offline");
-    }
     m_liveCheck = parser.isSet("alive");
 
     m_instanceIdToShowWindowOf = parser.value("show");
@@ -350,10 +340,9 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_urlsToImport.append(normalizeImportUrl(url));
     }
 
-    // error if --launch is missing with --server or --profile
-    if ((!m_serverToJoin.isEmpty() || !m_worldToJoin.isEmpty() || !m_profileToUse.isEmpty() || m_launchOffline) &&
-        m_instanceIdToLaunch.isEmpty()) {
-        std::cerr << "--server, --profile and --offline can only be used in combination with --launch!" << std::endl;
+    // error if --launch is missing with --server or --world
+    if ((!m_serverToJoin.isEmpty() || !m_worldToJoin.isEmpty()) && m_instanceIdToLaunch.isEmpty()) {
+        std::cerr << "--server and --world can only be used in combination with --launch!" << std::endl;
         m_status = Application::Failed;
         return;
     }
@@ -475,13 +464,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
                     launch.args["server"] = m_serverToJoin;
                 } else if (!m_worldToJoin.isEmpty()) {
                     launch.args["world"] = m_worldToJoin;
-                }
-                if (!m_profileToUse.isEmpty()) {
-                    launch.args["profile"] = m_profileToUse;
-                }
-                if (m_launchOffline) {
-                    launch.args["offline_enabled"] = "true";
-                    launch.args["offline_name"] = m_offlineName;
                 }
                 sentMessage = m_peerInstance->sendMessage(launch.serialize(), timeout);
             }
@@ -678,7 +660,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("DownloadsDir", QStandardPaths::writableLocation(QStandardPaths::DownloadLocation));
         m_settings->registerSetting("DownloadsDirWatchRecursive", false);
         m_settings->registerSetting("MoveModsFromDownloadsDir", false);
-        m_settings->registerSetting("SkinsDir", "skins");
         m_settings->registerSetting("JavaDir", "java");
 
 #ifdef Q_OS_MACOS
@@ -687,7 +668,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("CentralModsDirBookmark", "");
         m_settings->registerSetting("IconsDirBookmark", "");
         m_settings->registerSetting("DownloadsDirBookmark", "");
-        m_settings->registerSetting("SkinsDirBookmark", "");
         m_settings->registerSetting("JavaDirBookmark", "");
 #endif
 
@@ -765,8 +745,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("SkipModpackUpdatePrompt", false);
         m_settings->registerSetting("ShowModIncompat", false);
 
-        // Minecraft offline player name
-        m_settings->registerSetting("LastOfflinePlayerName", "");
 
         // Wrapper command for launch
         m_settings->registerSetting("WrapperCommand", "");
@@ -863,9 +841,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
         m_settings->registerSetting("Env", "{}");
 
-        // Custom Microsoft Authentication Client ID
-        m_settings->registerSetting("MSAClientIDOverride", "");
-
         // Custom Flame API Key
         m_settings->registerSetting({ "FlameKeyOverride", "CFKeyOverride" }, "");
 
@@ -881,7 +856,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             m_globalSettingsProvider->addPage<AppearancePage>();
             m_globalSettingsProvider->addPage<MinecraftPage>();
             m_globalSettingsProvider->addPage<JavaPage>();
-            m_globalSettingsProvider->addPage<AccountListPage>();
             m_globalSettingsProvider->addPage<APIPage>();
             m_globalSettingsProvider->addPage<ExternalToolsPage>();
             m_globalSettingsProvider->addPage<ProxyPage>();
@@ -932,7 +906,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->get("CentralModsDir");
         m_settings->get("IconsDir");
         m_settings->get("DownloadsDir");
-        m_settings->get("SkinsDir");
         m_settings->get("JavaDir");
     }
 #endif
@@ -952,16 +925,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         qInfo() << "Loading Instances...";
         m_instances->loadList();
         qInfo() << "<> Instances loaded.";
-    }
-
-    // and accounts
-    {
-        m_accounts.reset(new AccountList(this));
-        qInfo() << "Loading accounts...";
-        m_accounts->setListFilePath("accounts.json", true);
-        m_accounts->loadList();
-        m_accounts->fillQueue();
-        qInfo() << "<> Accounts loaded.";
     }
 
     // init the http meta cache
@@ -1194,9 +1157,8 @@ bool Application::createSetupWizard()
     bool pasteInterventionRequired = settings()->get("PastebinURL") != "";
     bool validWidgets = m_themeManager->isValidApplicationTheme(settings()->get("ApplicationTheme").toString());
     bool validIcons = m_themeManager->isValidIconTheme(settings()->get("IconTheme").toString());
-    bool login = !m_accounts->anyAccountIsValid() && capabilities() & Application::SupportsMSA;
     bool themeInterventionRequired = !validWidgets || !validIcons;
-    bool wizardRequired = javaRequired || languageRequired || pasteInterventionRequired || themeInterventionRequired || askjava || login;
+    bool wizardRequired = javaRequired || languageRequired || pasteInterventionRequired || themeInterventionRequired || askjava;
     if (wizardRequired) {
         // set default theme after going into theme wizard
         if (!validIcons)
@@ -1233,14 +1195,11 @@ bool Application::createSetupWizard()
             m_setupWizard->addPage(new ThemeWizardPage(m_setupWizard));
         }
 
-        if (login) {
-            m_setupWizard->addPage(new LoginWizardPage(m_setupWizard));
-        }
         connect(m_setupWizard, &QDialog::finished, this, &Application::setupWizardFinished);
         m_setupWizard->show();
     }
 
-    return wizardRequired || login;
+    return wizardRequired;
 }
 
 bool Application::updaterEnabled()
@@ -1300,7 +1259,6 @@ void Application::performMainStartupAction()
         auto inst = instances()->getInstanceById(m_instanceIdToLaunch);
         if (inst) {
             MinecraftTarget::Ptr targetToJoin = nullptr;
-            MinecraftAccountPtr accountToUse = nullptr;
 
             qDebug() << "<> Instance" << m_instanceIdToLaunch << "launching";
             if (!m_serverToJoin.isEmpty()) {
@@ -1312,15 +1270,7 @@ void Application::performMainStartupAction()
                 qDebug() << "   Launching with world" << m_worldToJoin;
             }
 
-            if (!m_profileToUse.isEmpty()) {
-                accountToUse = accounts()->getAccountByProfileName(m_profileToUse);
-                if (!accountToUse) {
-                    return;
-                }
-                qDebug() << "   Launching with account" << m_profileToUse;
-            }
-
-            launch(inst, m_launchOffline ? LaunchMode::Offline : LaunchMode::Normal, targetToJoin, accountToUse, m_offlineName);
+            launch(inst, LaunchMode::Normal, targetToJoin);
 
             if (!m_showMainWindow) {
                 return;
@@ -1387,15 +1337,8 @@ void Application::messageReceived(const QByteArray& message)
     auto& command = received.command;
 
     if (status() != Initialized) {
-        bool isLoginAtempt = false;
-        if (command == "import") {
-            QString url = received.args["url"];
-            isLoginAtempt = !url.isEmpty() && normalizeImportUrl(url).scheme() == BuildConfig.LAUNCHER_APP_BINARY_NAME;
-        }
-        if (!isLoginAtempt) {
-            qDebug() << "Received message" << message << "while still initializing. It will be ignored.";
-            return;
-        }
+        qDebug() << "Received message" << message << "while still initializing. It will be ignored.";
+        return;
     }
 
     if (command == "activate") {
@@ -1414,9 +1357,6 @@ void Application::messageReceived(const QByteArray& message)
         QString id = received.args["id"];
         QString server = received.args["server"];
         QString world = received.args["world"];
-        QString profile = received.args["profile"];
-        bool offline = received.args["offline_enabled"] == "true";
-        QString offlineName = received.args["offline_name"];
 
         BaseInstance* instance;
         if (!id.isEmpty()) {
@@ -1436,17 +1376,7 @@ void Application::messageReceived(const QByteArray& message)
         } else if (!world.isEmpty()) {
             serverObject = std::make_shared<MinecraftTarget>(MinecraftTarget::parse(world, true));
         }
-        MinecraftAccountPtr accountObject;
-        if (!profile.isEmpty()) {
-            accountObject = accounts()->getAccountByProfileName(profile);
-            if (!accountObject) {
-                qWarning() << "Launch command requires the specified profile to be valid. " << profile
-                           << "does not resolve to any account.";
-                return;
-            }
-        }
-
-        launch(instance, offline ? LaunchMode::Offline : LaunchMode::Normal, serverObject, accountObject, offlineName);
+        launch(instance, LaunchMode::Normal, serverObject);
     } else {
         qWarning() << "Received invalid message" << message;
     }
@@ -1482,10 +1412,8 @@ bool Application::openJsonEditor(const QString& filename)
 }
 
 bool Application::launch(BaseInstance* instance,
-                         LaunchMode mode,
-                         MinecraftTarget::Ptr targetToJoin,
-                         MinecraftAccountPtr accountToUse,
-                         const QString& offlineName)
+                         [[maybe_unused]] LaunchMode mode,
+                         MinecraftTarget::Ptr targetToJoin)
 {
     if (m_updateRunning) {
         qDebug() << "Cannot launch instances while an update is running. Please try again when updates are completed.";
@@ -1501,11 +1429,8 @@ bool Application::launch(BaseInstance* instance,
         auto& controller = extras.controller;
         controller.reset(new LaunchController());
         controller->setInstance(instance);
-        controller->setLaunchMode(mode);
         controller->setProfiler(profilers().value(instance->settings()->get("Profiler").toString(), nullptr).get());
         controller->setTargetToJoin(targetToJoin);
-        controller->setAccountToUse(accountToUse);
-        controller->setOfflineName(offlineName);
         if (window) {
             controller->setParentWidget(window);
         } else if (m_mainWindow) {
@@ -1796,8 +1721,6 @@ Meta::Index* Application::metadataIndex()
 void Application::updateCapabilities()
 {
     m_capabilities = None;
-    if (!getMSAClientID().isEmpty())
-        m_capabilities |= SupportsMSA;
     if (!getFlameAPIKey().isEmpty())
         m_capabilities |= SupportsFlame;
 
@@ -1834,16 +1757,6 @@ QString Application::getJarPath(QString jarFile)
             return jarPath;
     }
     return {};
-}
-
-QString Application::getMSAClientID()
-{
-    QString clientIDOverride = m_settings->get("MSAClientIDOverride").toString();
-    if (!clientIDOverride.isEmpty()) {
-        return clientIDOverride;
-    }
-
-    return BuildConfig.MSA_CLIENT_ID;
 }
 
 QString Application::getFlameAPIKey()

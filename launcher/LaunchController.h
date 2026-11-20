@@ -37,12 +37,10 @@
 #include <BaseInstance.h>
 #include <tools/BaseProfiler.h>
 
-#include "minecraft/auth/MinecraftAccount.h"
+#include "minecraft/auth/AuthSession.h"
 #include "minecraft/launch/MinecraftTarget.h"
 
 class InstanceWindow;
-
-enum class LaunchDecision { Undecided, Continue, Abort };
 
 class LaunchController : public Task {
     Q_OBJECT
@@ -56,17 +54,11 @@ class LaunchController : public Task {
 
     BaseInstance* instance() const { return m_instance; }
 
-    void setLaunchMode(const LaunchMode mode) { m_wantedLaunchMode = mode; }
-
-    void setOfflineName(const QString& offlineName) { m_offlineName = offlineName; }
-
     void setProfiler(BaseProfilerFactory* profiler) { m_profiler = profiler; }
 
     void setParentWidget(QWidget* widget) { m_parentWidget = widget; }
 
     void setTargetToJoin(MinecraftTarget::Ptr targetToJoin) { m_targetToJoin = std::move(targetToJoin); }
-
-    void setAccountToUse(MinecraftAccountPtr accountToUse) { m_accountToUse = std::move(accountToUse); }
 
     QString id() const { return m_instance->id(); }
 
@@ -75,11 +67,6 @@ class LaunchController : public Task {
    private:
     void login();
     void launchInstance();
-    void decideAccount();
-    LaunchDecision decideLaunchMode();
-    bool askPlayDemo() const;
-    QString askOfflineName(const QString& playerName, bool* ok = nullptr);
-    bool reauthenticateAccount(const MinecraftAccountPtr& account, const QString& reason);
 
    private slots:
     void readyForLaunch();
@@ -89,14 +76,10 @@ class LaunchController : public Task {
     void onProgressRequested(Task* task) const;
 
    private:
-    LaunchMode m_wantedLaunchMode = LaunchMode::Normal;
-    LaunchMode m_actualLaunchMode = LaunchMode::Normal;
     BaseProfilerFactory* m_profiler = nullptr;
-    QString m_offlineName;
     BaseInstance* m_instance = nullptr;
     QWidget* m_parentWidget = nullptr;
     InstanceWindow* m_console = nullptr;
-    MinecraftAccountPtr m_accountToUse = nullptr;
     AuthSessionPtr m_session = nullptr;
     LaunchTask* m_launcher = nullptr;
     MinecraftTarget::Ptr m_targetToJoin = nullptr;

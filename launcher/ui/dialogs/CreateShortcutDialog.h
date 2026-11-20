@@ -37,8 +37,6 @@ class CreateShortcutDialog : public QDialog {
     // Icon, target and name
     void on_iconButton_clicked();
 
-    // Override account
-    void on_overrideAccountCheckbox_stateChanged(int state);
 
     // Override target (world, server)
     void on_targetCheckbox_stateChanged(int state);

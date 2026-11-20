@@ -49,7 +49,8 @@
 
 #include "QObjectPtr.h"
 
-#include "minecraft/auth/MinecraftAccount.h"
+#include "LaunchMode.h"
+#include "minecraft/auth/AuthSession.h"
 
 class LaunchController;
 class LocalPeer;
@@ -62,7 +63,6 @@ class QFile;
 class HttpMetaCache;
 class SettingsObject;
 class InstanceList;
-class AccountList;
 class IconList;
 class QNetworkAccessManager;
 class JavaInstallList;
@@ -79,7 +79,6 @@ class BaseInstance;
 class LogModel;
 
 struct MinecraftTarget;
-class MinecraftAccount;
 
 namespace Meta {
 class Index;
@@ -104,7 +103,6 @@ class Application : public QApplication {
     enum Capability {
         None = 0,
 
-        SupportsMSA = 1 << 0,
         SupportsFlame = 1 << 1,
         SupportsGameMode = 1 << 2,
         SupportsMangoHud = 1 << 3,
@@ -139,7 +137,6 @@ class Application : public QApplication {
 
     MCEditTool* mcedit() const { return m_mcedit.get(); }
 
-    AccountList* accounts() const { return m_accounts.get(); }
 
     Status status() const { return m_status; }
 
@@ -163,7 +160,6 @@ class Application : public QApplication {
      */
     QString getJarPath(QString jarFile);
 
-    QString getMSAClientID();
     QString getFlameAPIKey();
     QString getModrinthAPIToken();
     QString getUserAgent();
@@ -207,7 +203,6 @@ class Application : public QApplication {
     void globalSettingsApplied();
     int currentCatChanged(int index);
 
-    void oauthReplyRecieved(QVariantMap);
 
 #ifdef Q_OS_MACOS
     void clickedOnDock();
@@ -216,9 +211,7 @@ class Application : public QApplication {
    public slots:
     bool launch(BaseInstance* instance,
                 LaunchMode mode = LaunchMode::Normal,
-                std::shared_ptr<MinecraftTarget> targetToJoin = nullptr,
-                shared_qobject_ptr<MinecraftAccount> accountToUse = nullptr,
-                const QString& offlineName = QString());
+                std::shared_ptr<MinecraftTarget> targetToJoin = nullptr);
     bool kill(BaseInstance* instance);
     void closeCurrentWindow();
 
@@ -250,7 +243,6 @@ class Application : public QApplication {
     std::unique_ptr<QNetworkAccessManager> m_network;
 
     std::unique_ptr<ExternalUpdater> m_updater;
-    std::unique_ptr<AccountList> m_accounts;
 
     std::unique_ptr<HttpMetaCache> m_metacache;
     std::unique_ptr<Meta::Index> m_metadataIndex;
@@ -307,9 +299,6 @@ class Application : public QApplication {
     QString m_instanceIdToLaunch;
     QString m_serverToJoin;
     QString m_worldToJoin;
-    QString m_profileToUse;
-    bool m_launchOffline = false;
-    QString m_offlineName;
     bool m_liveCheck = false;
     QList<QUrl> m_urlsToImport;
     QString m_instanceIdToShowWindowOf;

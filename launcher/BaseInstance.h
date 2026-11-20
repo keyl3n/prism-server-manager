@@ -51,7 +51,7 @@
 
 #include "BaseVersionList.h"
 #include "MessageLevel.h"
-#include "minecraft/auth/MinecraftAccount.h"
+#include "minecraft/auth/AuthSession.h"
 #include "settings/INIFile.h"
 
 #include "net/Mode.h"

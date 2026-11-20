@@ -47,7 +47,6 @@
 #include <QTimer>
 
 #include "BaseInstance.h"
-#include "minecraft/auth/MinecraftAccount.h"
 
 class LaunchController;
 class NewsChecker;
@@ -120,7 +119,6 @@ class MainWindow : public QMainWindow {
     void on_actionViewLogsFolder_triggered();
     void on_actionViewJavaFolder_triggered();
 
-    void on_actionViewSkinsFolder_triggered();
 
     void on_actionViewSelectedInstFolder_triggered();
 
@@ -130,7 +128,6 @@ class MainWindow : public QMainWindow {
 
     void on_actionSettings_triggered();
 
-    void on_actionManageAccounts_triggered();
 
     void on_actionReportBug_triggered();
 
@@ -192,11 +189,8 @@ class MainWindow : public QMainWindow {
 
     void startTask(Task* task);
 
-    void defaultAccountChanged();
 
-    void changeActiveAccount();
 
-    void repopulateAccountsMenu();
 
     void updateNewsLabel();
 

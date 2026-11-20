@@ -53,7 +53,6 @@
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/ShortcutUtils.h"
 #include "minecraft/WorldList.h"
-#include "minecraft/auth/AccountList.h"
 
 CreateShortcutDialog::CreateShortcutDialog(BaseInstance* instance, QWidget* parent)
     : QDialog(parent), ui(new Ui::CreateShortcutDialog), m_instance(instance)
@@ -98,26 +97,6 @@ CreateShortcutDialog::CreateShortcutDialog(BaseInstance* instance, QWidget* pare
             ui->worldSelectionBox->addItem(entry_name, world.name());
         }
     }
-
-    // Populate accounts
-    auto accounts = APPLICATION->accounts();
-    MinecraftAccountPtr defaultAccount = accounts->defaultAccount();
-    if (accounts->count() <= 0) {
-        ui->overrideAccountCheckbox->setEnabled(false);
-    } else {
-        for (int i = 0; i < accounts->count(); i++) {
-            MinecraftAccountPtr account = accounts->at(i);
-            auto profileLabel = account->profileName();
-            if (account->isInUse())
-                profileLabel = tr("%1 (in use)").arg(profileLabel);
-            auto face = account->getFace();
-            QIcon icon = face.isNull() ? QIcon::fromTheme("noaccount") : face;
-            ui->accountSelectionBox->addItem(profileLabel, account->profileName());
-            ui->accountSelectionBox->setItemIcon(i, icon);
-            if (defaultAccount == account)
-                ui->accountSelectionBox->setCurrentIndex(i);
-        }
-    }
 }
 
 CreateShortcutDialog::~CreateShortcutDialog()
@@ -134,11 +113,6 @@ void CreateShortcutDialog::on_iconButton_clicked()
         InstIconKey = dlg.selectedIconKey;
         ui->iconButton->setIcon(APPLICATION->icons()->getIcon(InstIconKey));
     }
-}
-
-void CreateShortcutDialog::on_overrideAccountCheckbox_stateChanged(int state)
-{
-    ui->accountOptionsGroup->setEnabled(state == Qt::Checked);
 }
 
 void CreateShortcutDialog::on_targetCheckbox_stateChanged(int state)
@@ -209,8 +183,6 @@ void CreateShortcutDialog::createShortcut()
     auto name = ui->instNameTextBox->text();
     if (name.isEmpty())
         name = ui->instNameTextBox->placeholderText();
-    if (ui->overrideAccountCheckbox->isChecked())
-        extraArgs.append({ "--profile", ui->accountSelectionBox->currentData().toString() });
 
     ShortcutUtils::Shortcut args{ m_instance, name, targetString, this, extraArgs, InstIconKey, target };
     if (target == ShortcutTarget::Desktop)
