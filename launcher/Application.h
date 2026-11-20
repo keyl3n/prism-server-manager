@@ -224,7 +224,6 @@ class Application : public QApplication {
     void controllerFinished();
 
    private:
-    static bool handleDataMigration(const QString& currentData, const QString& oldData, const QString& name, const QString& configFile);
     bool createSetupWizard();
     void performMainStartupAction();
 

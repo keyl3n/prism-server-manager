@@ -771,8 +771,6 @@ SET(LAUNCHER_SOURCES
     # Application base
     Application.h
     Application.cpp
-    DataMigrationTask.h
-    DataMigrationTask.cpp
     ApplicationMessage.h
     ApplicationMessage.cpp
     SysInfo.h
