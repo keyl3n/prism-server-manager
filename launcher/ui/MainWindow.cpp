@@ -84,7 +84,7 @@
 #include <java/JavaInstallList.h>
 #include <java/JavaUtils.h>
 #include <launch/LaunchTask.h>
-#include <minecraft/MinecraftInstance.h>
+#include "server/ServerInstance.h"
 #include <net/ApiRequest.h>
 #include <net/NetJob.h>
 #include <news/NewsChecker.h>
@@ -109,9 +109,9 @@
 #include "ui/themes/ThemeManager.h"
 #include "ui/widgets/EditableLabel.h"
 
-#include "minecraft/PackProfile.h"
 #include "minecraft/VersionFile.h"
 #include "minecraft/WorldList.h"
+#include "minecraft/mod/DataPackFolderModel.h"
 #include "minecraft/mod/ModFolderModel.h"
 #include "minecraft/mod/tasks/LocalResourceParse.h"
 
@@ -832,18 +832,26 @@ void MainWindow::processURLs(QList<QUrl> urls)
 
         qDebug() << "Adding resource" << localFileName << "to" << dlg.selectedInstanceKey;
 
-        auto inst = APPLICATION->instances()->getInstanceById(dlg.selectedInstanceKey);
-        auto minecraftInst = inst;
+        auto* inst = APPLICATION->instances()->getInstanceById(dlg.selectedInstanceKey);
+        if (!inst) {
+            continue;
+        }
 
         switch (type) {
             case ModPlatform::ResourceType::DataPack:
-                qWarning() << "Importing of Data Packs not supported at this time. Ignoring" << localFileName;
+                if (auto* dataPacks = inst->dataPackList()) {
+                    dataPacks->installResourceWithFlameMetadata(localFileName, version);
+                }
                 break;
             case ModPlatform::ResourceType::Mod:
-                minecraftInst->loaderModList()->installResourceWithFlameMetadata(localFileName, version);
+                if (auto* content = inst->contentList()) {
+                    content->installResourceWithFlameMetadata(localFileName, version);
+                }
                 break;
             case ModPlatform::ResourceType::World:
-                minecraftInst->worldList()->installWorld(localFileInfo);
+                if (auto* worlds = inst->worldList()) {
+                    worlds->installWorld(localFileInfo);
+                }
                 break;
             case ModPlatform::ResourceType::Unknown:
             default:
@@ -1256,7 +1264,7 @@ void MainWindow::instanceActivated(QModelIndex index)
     if (!index.isValid())
         return;
     QString id = index.data(InstanceList::InstanceIDRole).toString();
-    MinecraftInstance* inst = APPLICATION->instances()->getInstanceById(id);
+    ServerInstance* inst = APPLICATION->instances()->getInstanceById(id);
     if (!inst)
         return;
 

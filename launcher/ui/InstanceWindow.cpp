@@ -50,7 +50,7 @@
 
 #include "icons/IconList.h"
 
-InstanceWindow::InstanceWindow(MinecraftInstance* instance, QWidget* parent) : QMainWindow(parent), m_instance(instance)
+InstanceWindow::InstanceWindow(ServerInstance* instance, QWidget* parent) : QMainWindow(parent), m_instance(instance)
 {
     setAttribute(Qt::WA_DeleteOnClose);
 
@@ -87,8 +87,8 @@ InstanceWindow::InstanceWindow(MinecraftInstance* instance, QWidget* parent) : Q
         horizontalLayout->addSpacerItem(spacer);
 
         m_launchButton = new QToolButton(this);
-        m_launchButton->setText(tr("&Launch"));
-        m_launchButton->setToolTip(tr("Launch the instance"));
+        m_launchButton->setText(tr("&Start"));
+        m_launchButton->setToolTip(tr("Start the server"));
         m_launchButton->setPopupMode(QToolButton::MenuButtonPopup);
         m_launchButton->setMinimumWidth(80);  // HACK!!
         horizontalLayout->addWidget(m_launchButton);
@@ -96,15 +96,24 @@ InstanceWindow::InstanceWindow(MinecraftInstance* instance, QWidget* parent) : Q
 
         m_restartButton = new QPushButton(this);
         m_restartButton->setText(tr("&Restart"));
-        m_restartButton->setToolTip(tr("Restart the running instance"));
+        m_restartButton->setToolTip(tr("Stop the server gracefully and start it again"));
         horizontalLayout->addWidget(m_restartButton);
         connect(m_restartButton, &QPushButton::clicked, this, &InstanceWindow::restartInstance);
 
         m_restartButton->hide();
 
+        m_stopButton = new QPushButton(this);
+        m_stopButton->setText(tr("S&top"));
+        m_stopButton->setToolTip(tr("Ask the server to save and shut down"));
+        horizontalLayout->addWidget(m_stopButton);
+        connect(m_stopButton, &QPushButton::clicked, this, [this] {
+            APPLICATION->stop(m_instance);
+            updateButtons();
+        });
+
         m_killButton = new QPushButton(this);
         m_killButton->setText(tr("&Kill"));
-        m_killButton->setToolTip(tr("Kill the running instance"));
+        m_killButton->setToolTip(tr("Kill the server process immediately, without saving"));
         m_killButton->setShortcut(QKeySequence(tr("Ctrl+K")));
         horizontalLayout->addWidget(m_killButton);
         connect(m_killButton, &QPushButton::clicked, this, [this] { APPLICATION->kill(m_instance); });
@@ -136,6 +145,7 @@ InstanceWindow::InstanceWindow(MinecraftInstance* instance, QWidget* parent) : Q
         instanceLaunchTaskChanged(launchTask);
         connect(m_instance, &BaseInstance::launchTaskChanged, this, &InstanceWindow::instanceLaunchTaskChanged);
         connect(m_instance, &BaseInstance::runningStatusChanged, this, &InstanceWindow::runningStateChanged);
+        connect(m_instance, &ServerInstance::serverStateChanged, this, &InstanceWindow::updateButtons);
     }
 
     // set up instance destruction detection
@@ -161,8 +171,12 @@ void InstanceWindow::updateButtons()
     m_launchButton->setVisible(!running);
     m_restartButton->setVisible(running);
 
+    m_stopButton->setVisible(running);
+
+    const bool stopping = m_instance->serverState() == ServerInstance::ServerState::Stopping;
     m_launchButton->setEnabled(m_instance->canLaunch());
-    m_restartButton->setEnabled(running && !m_restartQueued);
+    m_restartButton->setEnabled(running && !m_restartQueued && !stopping);
+    m_stopButton->setEnabled(running && !stopping);
     m_killButton->setEnabled(running);
 
     QMenu* launchMenu = m_launchButton->menu();
@@ -201,7 +215,7 @@ void InstanceWindow::restartInstance()
         return;
     }
 
-    m_restartQueued = APPLICATION->kill(m_instance);
+    m_restartQueued = APPLICATION->stop(m_instance);
     updateButtons();
 }
 

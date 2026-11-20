@@ -4,8 +4,7 @@
 
 #include "ModModel.h"
 
-#include "minecraft/MinecraftInstance.h"
-#include "minecraft/PackProfile.h"
+#include "server/ServerInstance.h"
 #include "minecraft/mod/ModFolderModel.h"
 #include "modplatform/ModIndex.h"
 #include "modplatform/ResourceAPI.h"
@@ -35,14 +34,13 @@ ModModel::ModModel(BaseInstance& baseInst,
 
 ResourceAPI::SearchArgs ModModel::createSearchArguments()
 {
-    auto* profile = static_cast<const MinecraftInstance&>(m_baseInstance).getPackProfile();
+    const auto& instance = static_cast<const ServerInstance&>(m_baseInstance);
 
-    Q_ASSERT(profile);
     Q_ASSERT(m_filter);
 
     std::optional<std::vector<Version>> versions{};
     std::optional<QStringList> categories{};
-    auto loaders = profile->getSupportedModLoaders();
+    auto loaders = instance.supportedModLoaders();
 
     // Version filter
     if (!m_filter->versions.empty()) {
@@ -75,13 +73,12 @@ ResourceAPI::SearchArgs ModModel::createSearchArguments()
 ResourceAPI::VersionSearchArgs ModModel::createVersionsArguments(const QModelIndex& index)
 {
     auto pack = m_packs[index.row()];
-    auto* profile = static_cast<const MinecraftInstance&>(m_baseInstance).getPackProfile();
+    const auto& instance = static_cast<const ServerInstance&>(m_baseInstance);
 
-    Q_ASSERT(profile);
     Q_ASSERT(m_filter);
 
     std::optional<std::vector<Version>> versions{};
-    auto loaders = profile->getSupportedModLoaders();
+    auto loaders = instance.supportedModLoaders();
     if (!m_filter->versions.empty()) {
         versions = m_filter->versions;
     }
@@ -126,7 +123,7 @@ bool ModModel::checkVersionFilters(const ModPlatform::IndexedVersion& v)
     if (!m_filter) {
         return true;
     }
-    auto loaders = static_cast<MinecraftInstance&>(m_baseInstance).getPackProfile()->getSupportedModLoaders();
+    auto loaders = static_cast<ServerInstance&>(m_baseInstance).supportedModLoaders();
     if (m_filter->loaders != 0U) {
         loaders = m_filter->loaders;
     }

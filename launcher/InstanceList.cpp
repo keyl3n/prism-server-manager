@@ -58,7 +58,7 @@
 
 #include "InstanceTask.h"
 #include "WatchLock.h"
-#include "minecraft/MinecraftInstance.h"
+#include "server/ServerInstance.h"
 #include "settings/INISettingsObject.h"
 
 #ifdef Q_OS_WIN32
@@ -162,7 +162,7 @@ QVariant InstanceList::data(const QModelIndex& index, int role) const
     if (!index.isValid()) {
         return QVariant();
     }
-    auto* pdata = static_cast<MinecraftInstance*>(index.internalPointer());
+    auto* pdata = static_cast<ServerInstance*>(index.internalPointer());
     switch (role) {
         case InstancePointerRole: {
             QVariant v = QVariant::fromValue((void*)pdata);
@@ -202,7 +202,7 @@ bool InstanceList::setData(const QModelIndex& index, const QVariant& value, int 
     if (role != Qt::EditRole) {
         return false;
     }
-    auto* pdata = static_cast<MinecraftInstance*>(index.internalPointer());
+    auto* pdata = static_cast<ServerInstance*>(index.internalPointer());
     auto newName = value.toString();
     newName.replace('\n', ' ');
     newName = newName.trimmed();
@@ -495,7 +495,7 @@ void InstanceList::deleteInstance(const InstanceId& id)
 }
 
 namespace {
-QMap<InstanceId, InstanceLocator> getIdMapping(const std::vector<std::unique_ptr<MinecraftInstance>>& list)
+QMap<InstanceId, InstanceLocator> getIdMapping(const std::vector<std::unique_ptr<ServerInstance>>& list)
 {
     QMap<InstanceId, InstanceLocator> out;
     int i = 0;
@@ -560,14 +560,14 @@ InstanceList::InstListError InstanceList::loadList()
 {
     auto existingIds = getIdMapping(m_instances);
 
-    std::vector<std::unique_ptr<MinecraftInstance>> newList;
+    std::vector<std::unique_ptr<ServerInstance>> newList;
 
     for (auto& id : discoverInstances()) {
         if (existingIds.contains(id)) {
             existingIds.remove(id);
             qInfo() << "Should keep and soft-reload" << id;
         } else {
-            std::unique_ptr<MinecraftInstance> instPtr = loadInstance(id);
+            std::unique_ptr<ServerInstance> instPtr = loadInstance(id);
             if (instPtr) {
                 newList.push_back(std::move(instPtr));
             }
@@ -644,18 +644,18 @@ void InstanceList::saveNow()
     }
 }
 
-void InstanceList::add(std::vector<std::unique_ptr<MinecraftInstance>>& t)
+void InstanceList::add(std::vector<std::unique_ptr<ServerInstance>>& t)
 {
     beginInsertRows(QModelIndex(), count(), static_cast<int>(count() + t.size() - 1));
     for (auto& ptr : t) {
-        MinecraftInstance* inst = ptr.get();
+        ServerInstance* inst = ptr.get();
         m_instances.push_back(std::move(ptr));
-        connect(inst, &MinecraftInstance::propertiesChanged, this, [this, inst]() { propertiesChanged(inst); });
+        connect(inst, &ServerInstance::propertiesChanged, this, [this, inst]() { propertiesChanged(inst); });
     }
     endInsertRows();
 }
 
-MinecraftInstance* InstanceList::getInstanceById(const QString& instId) const
+ServerInstance* InstanceList::getInstanceById(const QString& instId) const
 {
     if (instId.isEmpty()) {
         return nullptr;
@@ -668,7 +668,7 @@ MinecraftInstance* InstanceList::getInstanceById(const QString& instId) const
     return nullptr;
 }
 
-MinecraftInstance* InstanceList::getInstanceByManagedName(const QString& managedName) const
+ServerInstance* InstanceList::getInstanceByManagedName(const QString& managedName) const
 {
     if (managedName.isEmpty()) {
         return {};
@@ -688,7 +688,7 @@ QModelIndex InstanceList::getInstanceIndexById(const QString& id) const
     return index(getInstIndex(getInstanceById(id)));
 }
 
-int InstanceList::getInstIndex(MinecraftInstance* inst) const
+int InstanceList::getInstIndex(ServerInstance* inst) const
 {
     int count = this->count();
     for (int i = 0; i < count; i++) {
@@ -699,7 +699,7 @@ int InstanceList::getInstIndex(MinecraftInstance* inst) const
     return -1;
 }
 
-void InstanceList::propertiesChanged(MinecraftInstance* inst)
+void InstanceList::propertiesChanged(ServerInstance* inst)
 {
     int i = getInstIndex(inst);
     if (i != -1) {
@@ -707,7 +707,7 @@ void InstanceList::propertiesChanged(MinecraftInstance* inst)
     }
 }
 
-std::unique_ptr<MinecraftInstance> InstanceList::loadInstance(const InstanceId& id)
+std::unique_ptr<ServerInstance> InstanceList::loadInstance(const InstanceId& id)
 {
     if (!m_groupsLoaded) {
         loadGroupList();
@@ -719,12 +719,13 @@ std::unique_ptr<MinecraftInstance> InstanceList::loadInstance(const InstanceId& 
     instanceSettings->registerSetting("InstanceType", "");
 
     const QString instType = instanceSettings->get("InstanceType").toString();
-    if (!instType.isEmpty() && instType != "OneSix") {
-        qDebug() << "Instance " << id << "has invalid type" << instType;
+    if (instType != "Server") {
+        // client instances from Prism Launcher and friends can't be run as servers
+        qDebug() << "Instance " << id << "has unsupported type" << instType;
         return nullptr;
     }
 
-    auto inst = std::make_unique<MinecraftInstance>(m_globalSettings, std::move(instanceSettings), instanceRoot);
+    auto inst = std::make_unique<ServerInstance>(m_globalSettings, std::move(instanceSettings), instanceRoot);
     qDebug() << "Loaded instance" << inst->name() << "from" << inst->instanceRoot();
 
     auto shortcut = inst->shortcuts();

@@ -50,11 +50,10 @@
 #include "InstanceList.h"
 #include "icons/IconList.h"
 
-#include "minecraft/MinecraftInstance.h"
+#include "server/ServerInstance.h"
 #include "minecraft/ShortcutUtils.h"
-#include "minecraft/WorldList.h"
 
-CreateShortcutDialog::CreateShortcutDialog(MinecraftInstance* instance, QWidget* parent)
+CreateShortcutDialog::CreateShortcutDialog(ServerInstance* instance, QWidget* parent)
     : QDialog(parent), ui(new Ui::CreateShortcutDialog), m_instance(instance)
 {
     ui->setupUi(this);
@@ -63,16 +62,9 @@ CreateShortcutDialog::CreateShortcutDialog(MinecraftInstance* instance, QWidget*
     ui->iconButton->setIcon(APPLICATION->icons()->getIcon(InstIconKey));
     ui->instNameTextBox->setPlaceholderText(instance->name());
 
-    m_QuickJoinSupported = instance && instance->traits().contains("feature:is_quick_play_singleplayer");
-    auto worldList = instance->worldList();
-    worldList->update();
-    if (!m_QuickJoinSupported || worldList->empty()) {
-        ui->worldTarget->hide();
-        ui->worldSelectionBox->hide();
-        ui->serverTarget->setChecked(true);
-        ui->serverTarget->hide();
-        ui->serverLabel->show();
-    }
+    // a server shortcut just starts the server, there is no world or server to join
+    ui->targetCheckbox->hide();
+    ui->targetOptionsGroup->hide();
 
     // Populate save targets
     if (!DesktopServices::isFlatpak()) {
@@ -86,16 +78,6 @@ CreateShortcutDialog::CreateShortcutDialog(MinecraftInstance* instance, QWidget*
             ui->saveTargetSelectionBox->addItem(tr("Applications"), QVariant::fromValue(ShortcutTarget::Applications));
     }
     ui->saveTargetSelectionBox->addItem(tr("Other..."), QVariant::fromValue(ShortcutTarget::Other));
-
-    // Populate worlds
-    if (m_QuickJoinSupported) {
-        for (const auto& world : worldList->allWorlds()) {
-            // Entry name: World Name [Game Mode] - Last Played: DateTime
-            QString entry_name = tr("%1 [%2] - Last Played: %3")
-                                     .arg(world.name(), world.gameType().toTranslatedString(), world.lastPlayed().toString(Qt::ISODate));
-            ui->worldSelectionBox->addItem(entry_name, world.name());
-        }
-    }
 }
 
 CreateShortcutDialog::~CreateShortcutDialog()
@@ -166,7 +148,7 @@ void CreateShortcutDialog::stateChanged()
 // Real work
 void CreateShortcutDialog::createShortcut()
 {
-    QString targetString = tr("instance");
+    QString targetString = tr("server");
     QStringList extraArgs;
     if (ui->targetCheckbox->isChecked()) {
         if (ui->worldTarget->isChecked()) {

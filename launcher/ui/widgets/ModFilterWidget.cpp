@@ -47,7 +47,6 @@
 #include "ui_ModFilterWidget.h"
 
 #include "Application.h"
-#include "minecraft/PackProfile.h"
 
 namespace {
 
@@ -107,12 +106,12 @@ class AllVersionProxyModel : public QSortFilterProxyModel {
 };
 
 }  // namespace
-ModFilterWidget* ModFilterWidget::create(MinecraftInstance* instance, bool extended)
+ModFilterWidget* ModFilterWidget::create(ServerInstance* instance, bool extended)
 {
     return new ModFilterWidget(instance, extended);
 }
 
-ModFilterWidget::ModFilterWidget(MinecraftInstance* instance, bool extended)
+ModFilterWidget::ModFilterWidget(ServerInstance* instance, bool extended)
     : m_ui(new Ui::ModFilterWidget), m_instance(instance), m_filter(new Filter()), m_versionsProxy(new VersionProxyModel(this))
 {
     m_ui->setupUi(this);
@@ -237,14 +236,7 @@ void ModFilterWidget::prepareBasicFilter()
     if (m_instance) {
         m_filter->hideInstalled = false;
         m_filter->side = ModPlatform::SideType::NoSide;  // or "both"
-        ModPlatform::ModLoaderTypes loaders;
-        if (m_instance->settings()->get("OverrideModDownloadLoaders").toBool()) {
-            for (const auto& loader : Json::toStringList(m_instance->settings()->get("ModDownloadLoaders").toString())) {
-                loaders |= ModPlatform::getModLoaderFromString(loader);
-            }
-        } else {
-            loaders = m_instance->getPackProfile()->getSupportedModLoaders().value_or(ModPlatform::ModLoaderTypes(0));
-        }
+        ModPlatform::ModLoaderTypes loaders = m_instance->supportedModLoaders().value_or(ModPlatform::ModLoaderTypes(0));
         m_ui->neoForge->setChecked(loaders.testAnyFlag(ModPlatform::NeoForge));
         m_ui->forge->setChecked(loaders.testAnyFlag(ModPlatform::Forge));
         m_ui->fabric->setChecked(loaders.testAnyFlag(ModPlatform::Fabric));
@@ -256,7 +248,7 @@ void ModFilterWidget::prepareBasicFilter()
         m_ui->ornithe->setChecked(loaders.testAnyFlag(ModPlatform::Ornithe));
         m_ui->rift->setChecked(loaders.testAnyFlag(ModPlatform::Rift));
         m_filter->loaders = loaders;
-        auto def = m_instance->getPackProfile()->getComponentVersion("net.minecraft");
+        auto def = m_instance->minecraftVersion();
         m_filter->versions.emplace_back(def);
         m_ui->versions->setCheckedItems({ def });
         m_ui->version->setCurrentIndex(m_ui->version->findText(def));

@@ -28,7 +28,6 @@
 #include "BaseInstance.h"
 #include "ResourceDownloadTask.h"
 
-#include "minecraft/PackProfile.h"
 #include "minecraft/mod/DataPackFolderModel.h"
 #include "minecraft/mod/ModFolderModel.h"
 
@@ -51,7 +50,7 @@ namespace ResourceDownload {
 
 ResourceDownloadDialog::ResourceDownloadDialog(QWidget* parent,
                                                ResourceFolderModel* baseModel,
-                                               MinecraftInstance* instance,
+                                               ServerInstance* instance,
                                                QString resourcesString,
                                                QString geometrySaveKey,
                                                bool suppressInitialSearch)
@@ -255,12 +254,12 @@ void ResourceDownloadDialog::addResource(const ModPlatform::IndexedPack::Ptr& pa
 {
     removeResource(pack->name);
     auto* model = getBaseModel();
-    auto* instance = dynamic_cast<MinecraftInstance*>(m_instance);
+    auto* instance = dynamic_cast<ServerInstance*>(m_instance);
     if (instance) {
         ResourceFolderModel* targetModel = nullptr;
         switch (pack->resourceType) {
             case ModPlatform::ResourceType::Mod:
-                targetModel = instance->loaderModList();
+                targetModel = instance->contentList();
                 break;
             case ModPlatform::ResourceType::DataPack:
                 targetModel = instance->dataPackList();
@@ -360,7 +359,7 @@ GetModDependenciesTask::Ptr ResourceDownloadDialog::getModDependenciesTask()
 
 ResourceDownloadDialog* ResourceDownloadDialog::createMod(QWidget* parent,
                                                           ResourceFolderModel* mods,
-                                                          MinecraftInstance* instance,
+                                                          ServerInstance* instance,
                                                           bool suppressInitialSearch)
 {
     auto* dialog = new ResourceDownloadDialog(parent, mods, instance, tr("mods"), "ModDownloadGeometry", suppressInitialSearch);
@@ -378,7 +377,7 @@ ResourceDownloadDialog* ResourceDownloadDialog::createMod(QWidget* parent,
         }
     }
 
-    auto loaders = instance->getPackProfile()->getSupportedModLoaders().value_or(ModPlatform::ModLoaderTypes(0));
+    auto loaders = instance->supportedModLoaders().value_or(ModPlatform::ModLoaderTypes(0));
 
     if (ModrinthAPI::validateModLoaders(loaders)) {
         auto* page = Modrinth::createModPage(dialog, *instance);
@@ -396,7 +395,7 @@ ResourceDownloadDialog* ResourceDownloadDialog::createMod(QWidget* parent,
 
 ResourceDownloadDialog* ResourceDownloadDialog::createDataPack(QWidget* parent,
                                                                ResourceFolderModel* mods,
-                                                               MinecraftInstance* instance,
+                                                               ServerInstance* instance,
                                                                bool suppressInitialSearch)
 {
     auto* dialog = new ResourceDownloadDialog(parent, mods, instance, tr("data packs"), "DataPackDownloadGeometry", suppressInitialSearch);

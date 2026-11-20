@@ -17,7 +17,7 @@ class ResourceUpdateDialog final : public ReviewMessageBox {
     Q_OBJECT
    public:
     explicit ResourceUpdateDialog(QWidget* parent,
-                                  MinecraftInstance* instance,
+                                  ServerInstance* instance,
                                   ResourceFolderModel* resourceModel,
                                   QList<Resource*>& searchFor,
                                   bool includeDeps,
@@ -60,7 +60,7 @@ class ResourceUpdateDialog final : public ReviewMessageBox {
     QList<std::tuple<Resource*, QString, QUrl>> m_failedCheckUpdate;
 
     QHash<QString, ResourceDownloadTask::Ptr> m_tasks;
-    MinecraftInstance* m_instance;
+    ServerInstance* m_instance;
 
     bool m_noUpdates = false;
     bool m_aborted = false;

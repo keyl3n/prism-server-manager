@@ -3,8 +3,6 @@
 #include <QDir>
 
 #include "Application.h"
-#include "minecraft/MinecraftInstance.h"
-#include "minecraft/MinecraftLoadAndCheck.h"
 #include "settings/SettingsObject.h"
 #include "tasks/SequentialTask.h"
 #include "ui/dialogs/CustomMessageBox.h"
@@ -131,44 +129,6 @@ void InstanceTask::scheduleToDelete(QWidget* parent, const QDir& dir, const QStr
             m_filesToRemove.append(dir.absoluteFilePath(path + ".disabled"));
         }
     }
-}
-
-void InstanceTask::downloadFiles(MinecraftInstance* inst)
-{
-    if (!APPLICATION->settings()->get("DownloadGameFilesDuringInstanceCreation").toBool()) {
-        emitSucceeded();
-        return;
-    }
-    setAbortable(true);
-    setAbortButtonText(tr("Skip"));
-    qDebug() << "Downloading game files";
-
-    auto updateTasks = inst->createUpdateTask();
-    if (updateTasks.isEmpty()) {
-        emitSucceeded();
-        return;
-    }
-    auto task = makeShared<SequentialTask>();
-    task->addTask(makeShared<MinecraftLoadAndCheck>(inst, Net::Mode::Online));
-    for (const auto& t : updateTasks) {
-        task->addTask(t);
-    }
-    connect(task.get(), &Task::finished, this, [this, task] {
-        if (!isRunning()) {
-            return;
-        }
-        if (!task->wasSuccessful()) {
-            CustomMessageBox::selectable(QApplication::activeWindow(), tr("Error"),
-                                         tr("Could not download game files: %1").arg(task->failReason()), QMessageBox::Warning)
-                ->show();
-        }
-        emitSucceeded();
-    });
-    propagateFromOther(task.get());
-    setDetails(tr("Downloading game files"));
-
-    m_gameFilesTask = task;
-    m_gameFilesTask->start();
 }
 
 bool InstanceTask::abort()

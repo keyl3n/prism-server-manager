@@ -54,7 +54,7 @@ class QLabel;
 class QTextEdit;
 class QToolButton;
 class InstanceProxyModel;
-class MinecraftInstance;
+class ServerInstance;
 class MinecraftLauncher;
 class BaseProfilerFactory;
 class InstanceView;
@@ -249,7 +249,7 @@ class MainWindow : public QMainWindow {
 
     unique_qobject_ptr<NewsChecker> m_newsChecker;
 
-    MinecraftInstance* m_selectedInstance = nullptr;
+    ServerInstance* m_selectedInstance = nullptr;
     QString m_currentInstIcon;
 
     // managed by the application object

@@ -40,8 +40,8 @@
 #include <QDebug>
 
 #include "ParseUtils.h"
+#include "minecraft/LaunchProfile.h"
 #include "minecraft/Library.h"
-#include "minecraft/PackProfile.h"
 #include "minecraft/VersionFile.h"
 
 #include <Version.h>

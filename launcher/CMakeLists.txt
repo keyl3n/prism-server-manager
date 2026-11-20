@@ -139,14 +139,10 @@ set(NET_SOURCES
 set(LAUNCH_SOURCES
     launch/steps/CheckJava.cpp
     launch/steps/CheckJava.h
-    launch/steps/LookupServerAddress.cpp
-    launch/steps/LookupServerAddress.h
     launch/steps/LaunchCommand.cpp
     launch/steps/LaunchCommand.h
     launch/steps/TextPrint.cpp
     launch/steps/TextPrint.h
-    launch/steps/QuitAfterGameStop.cpp
-    launch/steps/QuitAfterGameStop.h
     launch/LaunchStep.cpp
     launch/LaunchStep.h
     launch/LaunchTask.cpp
@@ -198,58 +194,22 @@ set(MINECRAFT_SOURCES
     minecraft/Logging.cpp
 
     # Minecraft support
-    minecraft/auth/AuthSession.cpp
-    minecraft/auth/AuthSession.h
 
 
 
-    minecraft/update/AssetUpdateTask.h
-    minecraft/update/AssetUpdateTask.cpp
-    minecraft/update/LegacyFMLLibrariesTask.cpp
-    minecraft/update/LegacyFMLLibrariesTask.h
-    minecraft/update/FoldersTask.cpp
-    minecraft/update/FoldersTask.h
-    minecraft/update/LibrariesTask.cpp
-    minecraft/update/LibrariesTask.h
 
-    minecraft/launch/CreateGameFolders.cpp
-    minecraft/launch/CreateGameFolders.h
-    minecraft/launch/EnsureAvailableMemory.cpp
-    minecraft/launch/EnsureAvailableMemory.h
-    minecraft/launch/EnsureOfflineLibraries.cpp
-    minecraft/launch/EnsureOfflineLibraries.h
-    minecraft/launch/ModMinecraftJar.cpp
-    minecraft/launch/ModMinecraftJar.h
-    minecraft/launch/ExtractNatives.cpp
-    minecraft/launch/ExtractNatives.h
-    minecraft/launch/LauncherPartLaunch.cpp
-    minecraft/launch/LauncherPartLaunch.h
-    minecraft/launch/MinecraftTarget.cpp
-    minecraft/launch/MinecraftTarget.h
-    minecraft/launch/PrintInstanceInfo.cpp
-    minecraft/launch/PrintInstanceInfo.h
-    minecraft/launch/ReconstructAssets.cpp
-    minecraft/launch/ReconstructAssets.h
-    minecraft/launch/ScanModFolders.cpp
-    minecraft/launch/ScanModFolders.h
-    minecraft/launch/VerifyJavaInstall.cpp
-    minecraft/launch/VerifyJavaInstall.h
-    minecraft/launch/AutoInstallJava.cpp
-    minecraft/launch/AutoInstallJava.h
+    launch/steps/EnsureAvailableMemory.cpp
+    launch/steps/EnsureAvailableMemory.h
+    launch/steps/PrintInstanceInfo.cpp
+    launch/steps/PrintInstanceInfo.h
+    launch/steps/VerifyJavaInstall.cpp
+    launch/steps/VerifyJavaInstall.h
+    launch/steps/AutoInstallJava.cpp
+    launch/steps/AutoInstallJava.h
 
     minecraft/GradleSpecifier.h
-    minecraft/MinecraftInstance.cpp
-    minecraft/MinecraftInstance.h
     minecraft/LaunchProfile.cpp
     minecraft/LaunchProfile.h
-    minecraft/Component.cpp
-    minecraft/Component.h
-    minecraft/PackProfile.cpp
-    minecraft/PackProfile.h
-    minecraft/ComponentUpdateTask.cpp
-    minecraft/ComponentUpdateTask.h
-    minecraft/MinecraftLoadAndCheck.h
-    minecraft/MinecraftLoadAndCheck.cpp
     minecraft/MojangVersionFormat.cpp
     minecraft/MojangVersionFormat.h
     minecraft/Rule.cpp
@@ -258,19 +218,13 @@ set(MINECRAFT_SOURCES
     minecraft/OneSixVersionFormat.h
     minecraft/ParseUtils.cpp
     minecraft/ParseUtils.h
-    minecraft/ProfileUtils.cpp
-    minecraft/ProfileUtils.h
     minecraft/ShortcutUtils.cpp
     minecraft/ShortcutUtils.h
     minecraft/Library.cpp
     minecraft/Library.h
     minecraft/MojangDownloadInfo.h
-    minecraft/VanillaInstanceCreationTask.cpp
-    minecraft/VanillaInstanceCreationTask.h
     minecraft/VersionFile.cpp
     minecraft/VersionFile.h
-    minecraft/VersionFilterData.h
-    minecraft/VersionFilterData.cpp
     minecraft/World.h
     minecraft/World.cpp
     minecraft/WorldList.h
@@ -310,8 +264,6 @@ set(MINECRAFT_SOURCES
     minecraft/mod/tasks/GetModDependenciesTask.cpp
 
     # Assets
-    minecraft/AssetsUtils.h
-    minecraft/AssetsUtils.cpp
 
     # Minecraft skins
 
@@ -620,6 +572,16 @@ endif()
 
 set(SERVER_SOURCES
     server/ServerApis.h
+    server/ServerCreationTask.h
+    server/ServerCreationTask.cpp
+    server/ServerInstance.h
+    server/ServerInstance.cpp
+    server/launch/CheckServerPorts.h
+    server/launch/CheckServerPorts.cpp
+    server/launch/InstallServer.h
+    server/launch/InstallServer.cpp
+    server/launch/ServerLaunch.h
+    server/launch/ServerLaunch.cpp
     server/ServerProperties.h
     server/ServerProperties.cpp
     server/ServerType.h
@@ -752,7 +714,6 @@ SET(LAUNCHER_SOURCES
     ui/themes/CatPainter.h
 
     # Processes
-    LaunchMode.h
     LaunchController.h
     LaunchController.cpp
 
@@ -771,14 +732,16 @@ SET(LAUNCHER_SOURCES
     # GUI - instance pages
     ui/pages/instance/ExternalResourcesPage.cpp
     ui/pages/instance/ExternalResourcesPage.h
-    ui/pages/instance/VersionPage.cpp
-    ui/pages/instance/VersionPage.h
     ui/pages/instance/DataPackPage.h
     ui/pages/instance/DataPackPage.cpp
     ui/pages/instance/ModFolderPage.cpp
     ui/pages/instance/ModFolderPage.h
     ui/pages/instance/NotesPage.cpp
     ui/pages/instance/NotesPage.h
+    ui/pages/instance/ServerSoftwarePage.cpp
+    ui/pages/instance/ServerSoftwarePage.h
+    ui/pages/server/ServerTypePage.cpp
+    ui/pages/server/ServerTypePage.h
     ui/pages/instance/LogPage.cpp
     ui/pages/instance/LogPage.h
     ui/pages/instance/InstanceSettingsPage.h
@@ -794,7 +757,6 @@ SET(LAUNCHER_SOURCES
     ui/pages/global/JavaPage.h
     ui/pages/global/LanguagePage.cpp
     ui/pages/global/LanguagePage.h
-    ui/pages/global/MinecraftPage.h
     ui/pages/global/LauncherPage.cpp
     ui/pages/global/LauncherPage.h
     ui/pages/global/AppearancePage.h
@@ -804,8 +766,6 @@ SET(LAUNCHER_SOURCES
     ui/pages/global/APIPage.h
 
     # GUI - platform pages
-    ui/pages/modplatform/CustomPage.cpp
-    ui/pages/modplatform/CustomPage.h
 
     ui/pages/modplatform/ResourcePage.cpp
     ui/pages/modplatform/ResourcePage.h
@@ -852,8 +812,8 @@ SET(LAUNCHER_SOURCES
     ui/dialogs/ImportResourceDialog.h
     ui/dialogs/NetworkJobFailedDialog.cpp
     ui/dialogs/NetworkJobFailedDialog.h
-    ui/dialogs/NewComponentDialog.cpp
-    ui/dialogs/NewComponentDialog.h
+    ui/dialogs/ServerSoftwareDialog.cpp
+    ui/dialogs/ServerSoftwareDialog.h
     ui/dialogs/NewInstanceDialog.cpp
     ui/dialogs/NewInstanceDialog.h
     ui/dialogs/NewsDialog.cpp
@@ -874,8 +834,6 @@ SET(LAUNCHER_SOURCES
     ui/dialogs/ChooseProviderDialog.cpp
     ui/dialogs/ResourceUpdateDialog.cpp
     ui/dialogs/ResourceUpdateDialog.h
-    ui/dialogs/InstallLoaderDialog.cpp
-    ui/dialogs/InstallLoaderDialog.h
     ui/dialogs/UntrustedModsDialog.cpp
     ui/dialogs/UntrustedModsDialog.h
 
@@ -886,6 +844,9 @@ SET(LAUNCHER_SOURCES
     ui/widgets/CheckComboBox.h
     ui/widgets/Common.cpp
     ui/widgets/Common.h
+    ui/widgets/ServerSettingsWidget.cpp
+    ui/widgets/ServerSettingsWidget.h
+    ui/pages/global/ServerPage.h
     ui/widgets/CustomCommands.cpp
     ui/widgets/CustomCommands.h
     ui/widgets/EnvironmentVariables.cpp
@@ -923,8 +884,6 @@ SET(LAUNCHER_SOURCES
     ui/widgets/WideBar.cpp
     ui/widgets/AppearanceWidget.h
     ui/widgets/AppearanceWidget.cpp
-    ui/widgets/MinecraftSettingsWidget.h
-    ui/widgets/MinecraftSettingsWidget.cpp
     ui/widgets/JavaSettingsWidget.h
     ui/widgets/JavaSettingsWidget.cpp
     ui/widgets/EditableLabel.h

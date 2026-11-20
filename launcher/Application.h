@@ -49,7 +49,6 @@
 
 #include "QObjectPtr.h"
 
-#include "LaunchMode.h"
 
 class LaunchController;
 class LocalPeer;
@@ -72,11 +71,10 @@ class ITheme;
 class ThemeManager;
 class IconTheme;
 class BaseInstance;
-class MinecraftInstance;
+class ServerInstance;
 
 class LogModel;
 
-struct MinecraftTarget;
 
 namespace Meta {
 class Index;
@@ -103,7 +101,6 @@ class Application : public QApplication {
 
         SupportsFlame = 1U << 1U,
         SupportsGameMode = 1U << 2U,
-        SupportsMangoHud = 1U << 3U,
     };
     Q_DECLARE_FLAGS(Capabilities, Capability)
 
@@ -147,7 +144,6 @@ class Application : public QApplication {
 
     void updateCapabilities();
 
-    void detectLibraries();
 
     /*!
      * Finds and returns the full path to a jar file.
@@ -178,7 +174,7 @@ class Application : public QApplication {
      */
     bool openJsonEditor(const QString& filename);
 
-    InstanceWindow* showInstanceWindow(MinecraftInstance* instance, const QString& page = QString());
+    InstanceWindow* showInstanceWindow(ServerInstance* instance, const QString& page = QString());
     MainWindow* showMainWindow(bool minimized = false);
     ViewLogWindow* showLogWindow();
 
@@ -204,9 +200,12 @@ class Application : public QApplication {
 #endif
 
    public slots:
-    bool launch(MinecraftInstance* instance,
-                LaunchMode mode = LaunchMode::Normal,
-                std::shared_ptr<MinecraftTarget> targetToJoin = nullptr);
+    bool launch(ServerInstance* instance);
+    /// Asks a running server to shut down gracefully
+    bool stop(ServerInstance* instance);
+    /// Stops all running servers. Returns the number of servers asked to stop.
+    int stopAll();
+    int runningInstanceCount() const { return static_cast<int>(m_runningInstances); }
     bool kill(BaseInstance* instance);
     static void closeCurrentWindow();
 
@@ -275,12 +274,7 @@ class Application : public QApplication {
     LocalPeer* m_peerInstance = nullptr;
 
    public:
-    QString m_detectedGLFWPath;
-    QString m_detectedOpenALPath;
-    QString m_detectedSDLPath;
     QString m_instanceIdToLaunch;
-    QString m_serverToJoin;
-    QString m_worldToJoin;
     bool m_liveCheck = false;
     QList<QUrl> m_urlsToImport;
     QString m_instanceIdToShowWindowOf;

@@ -24,8 +24,7 @@
 #include "Application.h"
 
 #include "FileSystem.h"
-#include "minecraft/MinecraftInstance.h"
-#include "minecraft/PackProfile.h"
+#include "server/ServerInstance.h"
 #include "minecraft/mod/ResourceFolderModel.h"
 
 #include "modplatform/ModIndex.h"
@@ -34,17 +33,16 @@
 #include "net/ChecksumValidator.h"
 
 namespace {
-Net::ModrinthDownloadMeta createModrinthMeta(MinecraftInstance* instance, QString reason, QString dependentOn)
+Net::ModrinthDownloadMeta createModrinthMeta(ServerInstance* instance, QString reason, QString dependentOn)
 {
-    auto* profile = instance->getPackProfile();
-    if (!profile) {
+    if (!instance) {
         return {};
     }
 
-    auto loaders = profile->getModLoadersList();
+    auto loaders = instance->modLoadersList();
 
     return { .reason = std::move(reason),
-             .gameVersion = profile->getComponentVersion("net.minecraft"),
+             .gameVersion = instance->minecraftVersion(),
              .loader = !loaders.isEmpty() ? ModPlatform::getModLoaderAsString(loaders.first()) : "",
              .dependentOn = std::move(dependentOn) };
 }

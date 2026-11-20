@@ -61,26 +61,51 @@ void LaunchController::executeTask()
         return;
     }
 
-    if (!JavaCommon::checkJVMArgs(m_instance->settings()->get("JvmArgs").toString(), m_parentWidget)) {
+    if (Server::isJava(m_instance->serverType()) &&
+        !JavaCommon::checkJVMArgs(m_instance->settings()->get("JvmArgs").toString(), m_parentWidget)) {
         emitFailed(tr("Invalid Java arguments specified. Please fix this first."));
         return;
     }
 
-    login();
+    if (!ensureEulaAccepted()) {
+        emitAborted();
+        return;
+    }
+
+    launchInstance();
 }
 
-void LaunchController::login()
+bool LaunchController::ensureEulaAccepted()
 {
-    m_session = std::make_shared<AuthSession>();
-    m_session->MakeOffline("Player");
-    m_session->launchMode = LaunchMode::Normal;
-    launchInstance();
+    if (!m_instance->needsEula() || m_instance->eulaAccepted()) {
+        return true;
+    }
+    QMessageBox box(m_parentWidget);
+    box.setWindowTitle(tr("Minecraft EULA"));
+    box.setIcon(QMessageBox::Question);
+    box.setTextFormat(Qt::RichText);
+    box.setText(tr("To run a Minecraft server you need to agree to the "
+                   "<a href=\"https://aka.ms/MinecraftEULA\">Minecraft End User License Agreement</a>.<br><br>"
+                   "Do you agree to the EULA for the server \"%1\"?")
+                    .arg(m_instance->name().toHtmlEscaped()));
+    box.setTextInteractionFlags(Qt::TextBrowserInteraction);
+    auto* agree = box.addButton(tr("I Agree"), QMessageBox::AcceptRole);
+    box.addButton(QMessageBox::Cancel);
+    box.setDefaultButton(agree);
+    box.exec();
+    if (box.clickedButton() != agree) {
+        return false;
+    }
+    if (!m_instance->acceptEula()) {
+        QMessageBox::critical(m_parentWidget, tr("Error"), tr("Could not write eula.txt in the server folder."));
+        return false;
+    }
+    return true;
 }
 
 void LaunchController::launchInstance()
 {
     Q_ASSERT(m_instance != nullptr);
-    Q_ASSERT(m_session.get() != nullptr);
 
     if (!m_instance->reloadSettings()) {
         QMessageBox::critical(m_parentWidget, tr("Error!"), tr("Couldn't load the instance profile."));
@@ -88,7 +113,7 @@ void LaunchController::launchInstance()
         return;
     }
 
-    m_launcher = m_instance->createLaunchTask(m_session, m_targetToJoin);
+    m_launcher = m_instance->createLaunchTask();
     if (!m_launcher) {
         emitFailed(tr("Couldn't instantiate a launcher."));
         return;
@@ -131,9 +156,7 @@ void LaunchController::readyForLaunch()
 
     connect(profilerInstance, &BaseProfiler::readyToLaunch, this, [this](const QString& message) {
         QMessageBox msg(m_parentWidget);
-        msg.setText(tr("The game launch is delayed until you press the "
-                       "button. This is the right time to setup the profiler, as the "
-                       "profiler server is running now.\n\n%1")
+        msg.setText(tr("The profiler is ready. The server keeps running while you attach it.\n\n%1")
                         .arg(message));
         msg.setWindowTitle(tr("Waiting."));
         msg.setIcon(QMessageBox::Information);
@@ -190,10 +213,11 @@ bool LaunchController::abort()
     if (!m_launcher->canAbort()) {
         return false;
     }
-    auto response = CustomMessageBox::selectable(m_parentWidget, tr("Kill Minecraft?"),
-                                                 tr("This can cause the instance to get corrupted and should only be used if Minecraft "
-                                                    "is frozen for some reason"),
-                                                 QMessageBox::Question, QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes)
+    auto response = CustomMessageBox::selectable(m_parentWidget, tr("Kill server?"),
+                                                 tr("Killing the server can corrupt its worlds because it gets no chance to save them. "
+                                                    "Only do this if the server is frozen and does not react to the stop command.\n\n"
+                                                    "Kill the server anyway?"),
+                                                 QMessageBox::Question, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
                         ->exec();
     if (response == QMessageBox::Yes) {
         return m_launcher->abort();

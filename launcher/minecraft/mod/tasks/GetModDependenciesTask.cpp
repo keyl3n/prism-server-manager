@@ -25,7 +25,6 @@
 #include "Json.h"
 #include "QObjectPtr.h"
 #include "Result.h"
-#include "minecraft/PackProfile.h"
 #include "minecraft/mod/MetadataHandler.h"
 #include "minecraft/mod/ModFolderModel.h"
 #include "minecraft/mod/ResourceFolderModel.h"
@@ -36,14 +35,14 @@
 
 namespace {
 
-Version mcVersion(MinecraftInstance* inst)
+Version mcVersion(ServerInstance* inst)
 {
-    return inst->getPackProfile()->getComponent("net.minecraft")->getVersion();
+    return Version(inst->minecraftVersion());
 }
 
-ModPlatform::ModLoaderTypes mcLoaders(MinecraftInstance* inst)
+ModPlatform::ModLoaderTypes mcLoaders(ServerInstance* inst)
 {
-    return inst->getPackProfile()->getSupportedModLoaders().value_or(ModPlatform::ModLoaderTypes(0));
+    return inst->supportedModLoaders().value_or(ModPlatform::ModLoaderTypes(0));
 }
 
 bool checkDependencies(const std::shared_ptr<GetModDependenciesTask::PackDependency>& sel,
@@ -85,7 +84,7 @@ bool laxCompare(const QString& fsfilename, const QString& metadataFilename, bool
 };
 }  // namespace
 
-GetModDependenciesTask::GetModDependenciesTask(MinecraftInstance* instance,
+GetModDependenciesTask::GetModDependenciesTask(ServerInstance* instance,
                                                ModFolderModel* folder,
                                                QList<std::shared_ptr<PackDependency>> selected)
     : SequentialTask(tr("Get dependencies"))

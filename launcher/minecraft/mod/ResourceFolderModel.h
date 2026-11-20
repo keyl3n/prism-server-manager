@@ -12,7 +12,7 @@
 #include "tasks/Task.h"
 #include "ui/MultiDecorationItemDelegate.h"
 
-class MinecraftInstance;
+class ServerInstance;
 class QSortFilterProxyModel;
 
 /* A macro to define useful functions to handle Resource* -> T* more easily on derived classes */
@@ -57,7 +57,7 @@ class QSortFilterProxyModel;
 class ResourceFolderModel : public QAbstractListModel {
     Q_OBJECT
    public:
-    ResourceFolderModel(const QDir& dir, MinecraftInstance* instance, bool isIndexed, bool createDir, QObject* parent = nullptr);
+    ResourceFolderModel(const QDir& dir, ServerInstance* instance, bool isIndexed, bool createDir, QObject* parent = nullptr);
     ~ResourceFolderModel() override;
 
     virtual QString id() const { return "resource"; }
@@ -192,7 +192,7 @@ class ResourceFolderModel : public QAbstractListModel {
     };
 
     QString instDirPath() const;
-    MinecraftInstance* instance() const { return m_instance; }
+    ServerInstance* instance() const { return m_instance; }
 
     bool setUpdateLock(const QModelIndexList& indexes, EnableAction action);
 
@@ -266,7 +266,7 @@ class ResourceFolderModel : public QAbstractListModel {
     QList<bool> m_columnsHideable = { false, false, true, true, true, true, true };
 
     QDir m_dir;
-    MinecraftInstance* m_instance;
+    ServerInstance* m_instance;
     QFileSystemWatcher m_watcher;
     bool m_isWatching = false;
 

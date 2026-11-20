@@ -49,8 +49,6 @@
 
 #include "QObjectPtr.h"
 #include "RuntimeContext.h"
-#include "minecraft/auth/AuthSession.h"
-#include "minecraft/launch/MinecraftTarget.h"
 #include "settings/SettingsObject.h"
 #include "tasks/Task.h"
 
@@ -199,7 +197,7 @@ class BaseInstance : public QObject {
     virtual QList<Task::Ptr> createUpdateTask() = 0;
 
     /// returns a valid launcher (task container)
-    virtual LaunchTask* createLaunchTask(AuthSessionPtr account, MinecraftTarget::Ptr targetToJoin) = 0;
+    virtual LaunchTask* createLaunchTask() = 0;
 
     /// returns the current launch task (if any)
     LaunchTask* getLaunchTask();
@@ -263,7 +261,7 @@ class BaseInstance : public QObject {
     /**
      * 'print' a verbose description of the instance into a QStringList
      */
-    virtual QStringList verboseDescription(AuthSessionPtr session, MinecraftTarget::Ptr targetToJoin) = 0;
+    virtual QStringList verboseDescription() = 0;
 
     Status currentStatus() const;
 

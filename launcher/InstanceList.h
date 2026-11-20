@@ -44,14 +44,14 @@
 #include <QStack>
 #include <cstdint>
 
-#include "minecraft/MinecraftInstance.h"
+#include "server/ServerInstance.h"
 
 class QFileSystemWatcher;
 class InstanceTask;
 
 using InstanceId = QString;
 using GroupId = QString;
-using InstanceLocator = std::pair<MinecraftInstance*, int>;
+using InstanceLocator = std::pair<ServerInstance*, int>;
 
 struct TrashShortcutItem {
     ShortcutData data;
@@ -98,7 +98,7 @@ class InstanceList : public QAbstractListModel {
      */
     enum InstListError : std::uint8_t { NoError = 0, UnknownError };
 
-    MinecraftInstance* at(int i) const { return m_instances.at(i).get(); }
+    ServerInstance* at(int i) const { return m_instances.at(i).get(); }
 
     int count() const { return static_cast<int>(m_instances.size()); }
 
@@ -106,10 +106,10 @@ class InstanceList : public QAbstractListModel {
     void saveNow();
 
     /* O(n) */
-    MinecraftInstance* getInstanceById(const QString& id) const;
-    int getInstIndex(MinecraftInstance* inst) const;
+    ServerInstance* getInstanceById(const QString& id) const;
+    int getInstIndex(ServerInstance* inst) const;
     /* O(n) */
-    MinecraftInstance* getInstanceByManagedName(const QString& managedName) const;
+    ServerInstance* getInstanceByManagedName(const QString& managedName) const;
     QModelIndex getInstanceIndexById(const QString& id) const;
     QStringList getGroups();
     bool isGroupCollapsed(const QString& groupName);
@@ -170,22 +170,22 @@ class InstanceList : public QAbstractListModel {
     void on_GroupStateChanged(const QString& group, bool collapsed);
 
    private slots:
-    void propertiesChanged(MinecraftInstance* inst);
+    void propertiesChanged(ServerInstance* inst);
     void instanceDirContentsChanged(const QString& path);
 
    private:
     void migrateTotalPlayTime();
-    void add(std::vector<std::unique_ptr<MinecraftInstance>>& list);
+    void add(std::vector<std::unique_ptr<ServerInstance>>& list);
     void loadGroupList();
     void saveGroupList();
     QList<InstanceId> discoverInstances();
-    std::unique_ptr<MinecraftInstance> loadInstance(const InstanceId& id);
+    std::unique_ptr<ServerInstance> loadInstance(const InstanceId& id);
 
     void increaseGroupCount(const QString& group);
     void decreaseGroupCount(const QString& group);
 
    private:
-    std::vector<std::unique_ptr<MinecraftInstance>> m_instances;
+    std::vector<std::unique_ptr<ServerInstance>> m_instances;
     // id -> refs
     QMap<QString, GroupData> m_groupDataCache;
 

@@ -33,6 +33,16 @@ class LaunchStep : public Task {
     void readyForLaunch();
     void progressReportingRequest();
 
+   public:
+    /// Sends a line of input to the process run by this step. Returns false if the step doesn't run one.
+    virtual bool sendInput(const QString& line)
+    {
+        Q_UNUSED(line)
+        return false;
+    }
+    /// Asks the process run by this step to shut down gracefully. Returns false if not supported.
+    virtual bool requestStop() { return false; }
+
    public slots:
     virtual void proceed() {};
     // called in the opposite order than the Task launch(), used to clean up or otherwise undo things after the launch ends

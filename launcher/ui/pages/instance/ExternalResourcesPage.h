@@ -4,7 +4,7 @@
 #include <QSortFilterProxyModel>
 
 #include "Application.h"
-#include "minecraft/MinecraftInstance.h"
+#include "server/ServerInstance.h"
 #include "ui/pages/BasePage.h"
 
 class ResourceFolderModel;
@@ -19,7 +19,7 @@ class ExternalResourcesPage : public QMainWindow, public BasePage {
     Q_OBJECT
 
    public:
-    explicit ExternalResourcesPage(MinecraftInstance* instance, ResourceFolderModel* model, QWidget* parent = nullptr);
+    explicit ExternalResourcesPage(ServerInstance* instance, ResourceFolderModel* model, QWidget* parent = nullptr);
     ~ExternalResourcesPage() override;
 
     QString displayName() const override = 0;
@@ -70,7 +70,7 @@ class ExternalResourcesPage : public QMainWindow, public BasePage {
     void updateCounts();
 
    protected:
-    MinecraftInstance* m_instance = nullptr;
+    ServerInstance* m_instance = nullptr;
 
     Ui::ExternalResourcesPage* m_ui = nullptr;
     ResourceFolderModel* m_model;

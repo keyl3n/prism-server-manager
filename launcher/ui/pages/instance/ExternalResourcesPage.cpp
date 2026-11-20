@@ -48,7 +48,7 @@
 #include <QStyledItemDelegate>
 #include <algorithm>
 
-ExternalResourcesPage::ExternalResourcesPage(MinecraftInstance* instance, ResourceFolderModel* model, QWidget* parent)
+ExternalResourcesPage::ExternalResourcesPage(ServerInstance* instance, ResourceFolderModel* model, QWidget* parent)
     : QMainWindow(parent)
     , m_instance(instance)
     , m_ui(new Ui::ExternalResourcesPage)

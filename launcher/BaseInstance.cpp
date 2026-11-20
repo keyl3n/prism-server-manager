@@ -495,7 +495,6 @@ QString BaseInstance::windowTitle() const
     return BuildConfig.LAUNCHER_DISPLAYNAME + ": " + name();
 }
 
-// FIXME: why is this here? move it to MinecraftInstance!!!
 QStringList BaseInstance::extraArguments()
 {
     return Commandline::splitArgs(settings()->get("JvmArgs").toString());

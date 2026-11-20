@@ -9,8 +9,7 @@
 #include "FileSystem.h"
 #include "StringUtils.h"
 #include "Version.h"
-#include "minecraft/MinecraftInstance.h"
-#include "minecraft/PackProfile.h"
+#include "server/ServerInstance.h"
 
 Resource::Resource(const QFileInfo& fileInfo)
 {
@@ -149,7 +148,7 @@ QStringList Resource::issues() const
     return result;
 }
 
-void Resource::updateIssues(const MinecraftInstance* inst)
+void Resource::updateIssues(const ServerInstance* inst)
 {
     m_issues.clear();
 
@@ -157,8 +156,10 @@ void Resource::updateIssues(const MinecraftInstance* inst)
         return;
     }
 
-    auto* profile = inst->getPackProfile();
-    QString mcVersion = profile->getComponentVersion("net.minecraft");
+    QString mcVersion = inst->minecraftVersion();
+    if (mcVersion.isEmpty()) {
+        return;
+    }
 
     if (!m_metadata->mcVersions.empty() && !m_metadata->mcVersions.contains(mcVersion)) {
         // delay translation until issues() is called

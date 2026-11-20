@@ -50,7 +50,7 @@
 #include "net/Request.h"
 
 class Library;
-class MinecraftInstance;
+class ServerInstance;
 
 using LibraryPtr = std::shared_ptr<Library>;
 

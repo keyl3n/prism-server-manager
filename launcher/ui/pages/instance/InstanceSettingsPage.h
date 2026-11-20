@@ -36,15 +36,16 @@
 #pragma once
 
 #include <QWidget>
-#include "BaseInstance.h"
+#include "Application.h"
+#include "server/ServerInstance.h"
 #include "ui/pages/BasePage.h"
-#include "ui/widgets/MinecraftSettingsWidget.h"
+#include "ui/widgets/ServerSettingsWidget.h"
 
-class InstanceSettingsPage : public MinecraftSettingsWidget, public BasePage {
+class InstanceSettingsPage : public ServerSettingsWidget, public BasePage {
     Q_OBJECT
 
    public:
-    explicit InstanceSettingsPage(MinecraftInstance* instance, QWidget* parent = nullptr) : MinecraftSettingsWidget(instance, parent)
+    explicit InstanceSettingsPage(ServerInstance* instance, QWidget* parent = nullptr) : ServerSettingsWidget(instance, parent)
     {
         connect(APPLICATION, &Application::globalSettingsAboutToOpen, this, &InstanceSettingsPage::apply);
         connect(APPLICATION, &Application::globalSettingsApplied, this, &InstanceSettingsPage::loadSettings);
@@ -59,5 +60,5 @@ class InstanceSettingsPage : public MinecraftSettingsWidget, public BasePage {
         saveSettings();
         return true;
     }
-    QString helpPage() const override { return "Instance-settings"; }
+    QString helpPage() const override { return "Server-settings"; }
 };

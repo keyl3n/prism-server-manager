@@ -34,8 +34,7 @@
 #include "java/download/ManifestDownloadTask.h"
 #include "meta/Index.h"
 #include "meta/VersionList.h"
-#include "minecraft/MinecraftInstance.h"
-#include "minecraft/PackProfile.h"
+#include "server/ServerInstance.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/ProgressDialog.h"
 #include "ui/java/VersionList.h"
@@ -196,7 +195,7 @@ QStringList getRecommendedJavaVersionsFromVersionList(const Meta::VersionList::P
 }  // namespace
 namespace Java {
 
-InstallDialog::InstallDialog(const QString& uid, MinecraftInstance* instance, QWidget* parent)
+InstallDialog::InstallDialog(const QString& uid, ServerInstance* instance, QWidget* parent)
     : QDialog(parent), m_container(new PageContainer(this, QString(), this)), m_buttons(new QDialogButtonBox(this))
 {
     auto* layout = new QVBoxLayout(this);
@@ -246,14 +245,9 @@ InstallDialog::InstallDialog(const QString& uid, MinecraftInstance* instance, QW
 
     QStringList recommendedJavas;
     if (instance != nullptr) {
-        auto mc = instance->getPackProfile()->getComponent("net.minecraft");
-        if (mc) {
-            auto file = mc->getVersionFile();  // no need for load as it should already be loaded
-            if (file) {
-                for (auto major : file->compatibleJavaMajors) {
-                    recommendedJavas.append(QString("Java %1").arg(major));
-                }
-            }
+        auto majors = instance->compatibleJavaMajors();
+        for (auto major : majors) {
+            recommendedJavas.append(QString("Java %1").arg(major));
         }
     } else {
         const auto versions = APPLICATION->metadataIndex()->get("net.minecraft.java");

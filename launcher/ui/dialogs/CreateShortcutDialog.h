@@ -17,7 +17,7 @@
 
 #include <QDialog>
 
-class MinecraftInstance;
+class ServerInstance;
 
 namespace Ui {
 class CreateShortcutDialog;
@@ -27,7 +27,7 @@ class CreateShortcutDialog : public QDialog {
     Q_OBJECT
 
    public:
-    explicit CreateShortcutDialog(MinecraftInstance* instance, QWidget* parent = nullptr);
+    explicit CreateShortcutDialog(ServerInstance* instance, QWidget* parent = nullptr);
     ~CreateShortcutDialog();
 
     void createShortcut();
@@ -48,7 +48,7 @@ class CreateShortcutDialog : public QDialog {
     // Data
     Ui::CreateShortcutDialog* ui;
     QString InstIconKey;
-    MinecraftInstance* m_instance;
+    ServerInstance* m_instance;
     bool m_QuickJoinSupported = false;
 
     // Functions

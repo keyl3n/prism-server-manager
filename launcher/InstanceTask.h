@@ -5,7 +5,6 @@
 #include "settings/SettingsObject.h"
 #include "tasks/Task.h"
 
-class MinecraftInstance;
 
 /* Helpers */
 enum class InstanceNameChange : std::uint8_t { ShouldChange, ShouldKeep };
@@ -53,7 +52,6 @@ class InstanceTask : public Task {
     void setOverride(bool override, const QString& instanceIdToOverride = {});
 
     void scheduleToDelete(QWidget* parent, const QDir& dir, const QString& path, bool checkDisabled = false);
-    void downloadFiles(MinecraftInstance* inst);
 
    public slots:
     bool abort() override;

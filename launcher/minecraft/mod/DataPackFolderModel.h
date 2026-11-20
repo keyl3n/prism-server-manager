@@ -55,7 +55,7 @@ class DataPackFolderModel : public ResourceFolderModel {
     };
 
     explicit DataPackFolderModel(const QString& dir,
-                                 MinecraftInstance* instance,
+                                 ServerInstance* instance,
                                  bool isIndexed,
                                  bool createDir,
                                  QObject* parent = nullptr);

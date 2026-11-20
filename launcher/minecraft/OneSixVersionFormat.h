@@ -2,7 +2,6 @@
 
 #include <ProblemProvider.h>
 #include <minecraft/Library.h>
-#include <minecraft/PackProfile.h>
 #include <minecraft/VersionFile.h>
 #include <QJsonDocument>
 

@@ -16,8 +16,7 @@
 
 #include "tasks/ConcurrentTask.h"
 
-#include "minecraft/MinecraftInstance.h"
-#include "minecraft/PackProfile.h"
+#include "server/ServerInstance.h"
 
 #include "modplatform/EnsureMetadataTask.h"
 #include "modplatform/flame/FlameCheckUpdate.h"
@@ -31,9 +30,9 @@
 #include <optional>
 
 namespace {
-std::vector<Version> mcVersions(MinecraftInstance* inst)
+std::vector<Version> mcVersions(ServerInstance* inst)
 {
-    return { inst->getPackProfile()->getComponent("net.minecraft")->getVersion() };
+    return { Version(inst->minecraftVersion()) };
 }
 ModPlatform::ResourceProvider next(ModPlatform::ResourceProvider p)
 {
@@ -50,7 +49,7 @@ ModPlatform::ResourceProvider next(ModPlatform::ResourceProvider p)
 }  // namespace
 
 ResourceUpdateDialog::ResourceUpdateDialog(QWidget* parent,
-                                           MinecraftInstance* instance,
+                                           ServerInstance* instance,
                                            ResourceFolderModel* resourceModel,
                                            QList<Resource*>& searchFor,
                                            bool includeDeps,

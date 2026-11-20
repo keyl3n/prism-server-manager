@@ -40,7 +40,7 @@
 #include <QWidget>
 #include "JavaCommon.h"
 
-class MinecraftInstance;
+class ServerInstance;
 class QLineEdit;
 
 namespace Ui {
@@ -52,7 +52,7 @@ class JavaSettingsWidget : public QWidget {
 
    public:
     explicit JavaSettingsWidget(QWidget* parent = nullptr) : JavaSettingsWidget(nullptr, parent) {}
-    explicit JavaSettingsWidget(MinecraftInstance* instance, QWidget* parent = nullptr);
+    explicit JavaSettingsWidget(ServerInstance* instance, QWidget* parent = nullptr);
     ~JavaSettingsWidget() override;
 
     void loadSettings();
@@ -70,7 +70,7 @@ class JavaSettingsWidget : public QWidget {
     void setupPinnedJavaRows();
     void warnAboutUnresolvablePinnedPaths() const;
 
-    MinecraftInstance* m_instance;
+    ServerInstance* m_instance;
     Ui::JavaSettingsWidget* m_ui;
     unique_qobject_ptr<JavaCommon::TestCheck> m_checker;
     QMap<int, QLineEdit*> m_pinnedJavaEdits;

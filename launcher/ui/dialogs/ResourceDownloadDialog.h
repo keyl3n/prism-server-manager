@@ -49,11 +49,11 @@ class ResourceDownloadDialog : public QDialog, public BasePageProvider {
 
     static ResourceDownloadDialog* createMod(QWidget* parent,
                                              ResourceFolderModel* mods,
-                                             MinecraftInstance* instance,
+                                             ServerInstance* instance,
                                              bool suppressInitialSearch = false);
     static ResourceDownloadDialog* createDataPack(QWidget* parent,
                                                   ResourceFolderModel* mods,
-                                                  MinecraftInstance* instance,
+                                                  ServerInstance* instance,
                                                   bool suppressInitialSearch = false);
 
     void initializeContainer();
@@ -92,7 +92,7 @@ class ResourceDownloadDialog : public QDialog, public BasePageProvider {
    protected:
     ResourceDownloadDialog(QWidget* parent,
                            ResourceFolderModel* baseModel,
-                           MinecraftInstance* instance,
+                           ServerInstance* instance,
                            QString resourcesString = tr("resources"),
                            QString geometrySaveKey = "",
                            bool suppressInitialSearch = false);
@@ -113,7 +113,7 @@ class ResourceDownloadDialog : public QDialog, public BasePageProvider {
     QVBoxLayout m_verticalLayout;
 
     bool m_suppressInitialSearch = false;
-    MinecraftInstance* m_instance = nullptr;
+    ServerInstance* m_instance = nullptr;
 
     QString m_resourcesString;
     QString m_geometrySaveKey;
