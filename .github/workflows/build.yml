@@ -1,6 +1,9 @@
 name: Build
 
-# Builds the Windows release: a zip, a portable zip and an installer.
+# Builds the release for every platform:
+# - Windows x64: a zip, a portable zip and an installer
+# - Linux x86_64: an AppImage and a portable tarball
+# - macOS (Intel and Apple Silicon): a disk image and a zip
 # Runs for releases (see release.yml) and can be started by hand from the Actions tab.
 
 on:
@@ -26,14 +29,16 @@ concurrency:
 
 env:
   QT_VERSION: 6.10.2
-  VCPKG_TRIPLET: x64-mingw-static-release
-  # vcpkg's built C++ dependencies are cached between runs, building them takes a while
-  VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}\vcpkg-cache
 
 jobs:
   windows:
     name: Windows (x64)
     runs-on: windows-2022
+
+    env:
+      VCPKG_TRIPLET: x64-mingw-static-release
+      # vcpkg's built C++ dependencies are cached between runs, building them takes a while
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}\vcpkg-cache
 
     defaults:
       run:
@@ -144,5 +149,221 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: windows-x64
+          path: dist/*
+          if-no-files-found: error
+
+  linux:
+    name: Linux (x86_64)
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          submodules: true
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get -y update
+          sudo apt-get -y install \
+            ninja-build extra-cmake-modules pkg-config scdoc \
+            cmark gamemode-dev libarchive-dev libcmark-dev zlib1g-dev \
+            libxcb-cursor-dev libtomlplusplus-dev
+
+      - name: Install Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: zulu
+          java-version: 17
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          aqtversion: "==3.3.*"
+          version: ${{ env.QT_VERSION }}
+          modules: qtimageformats
+          cache: true
+
+      - name: Install packaging tools
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p ~/bin
+          # sharun bundles the program with every library it needs, so it runs on any distribution
+          gh release download --repo VHSgunzo/sharun --pattern "sharun-x86_64-aio" --output ~/bin/sharun
+          gh release download continuous --repo DioEgizio/go-appimage --pattern "mkappimage-*-x86_64.AppImage" --output ~/bin/mkappimage
+          chmod +x ~/bin/*
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Configure
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DENABLE_LTO=OFF \
+            -DLauncher_ENABLE_JAVA_DOWNLOADER=ON \
+            -DLauncher_BUILD_PLATFORM=github \
+            "-DLauncher_RELEASE_VERSION=$VERSION" \
+            -DBUILD_TESTING=ON
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Package
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          name="PrismServerManager-Linux-x86_64"
+          app_id="io.github.keyl3n.PrismServerManager"
+          mkdir dist
+
+          # Qt plugins the program doesn't use
+          rm -rf "$QT_PLUGIN_PATH"/{printsupport,sqldrivers,help,designer,qmltooling,qmlls,qmllint}
+          rm -f "$QT_PLUGIN_PATH"/platformthemes/libqgtk3.so
+
+          bundle() {
+            sharun lib4bin --with-hooks --hard-links --dst-dir "$1" "$1"/bin/* "$QT_PLUGIN_PATH"/*/*.so
+            # gamemode is for games and doesn't work well from a bundle
+            find "$1" -name '*gamemode*' -exec rm {} +
+          }
+
+          # portable tarball: keeps its data next to the program
+          cmake --install build --prefix install-portable
+          cmake --install build --prefix install-portable --component portable
+          bundle install-portable
+          tar -C install-portable -czf "dist/$name-Portable-$VERSION.tar.gz" .
+
+          # AppImage: keeps its data in ~/.local/share/PrismServerManager
+          cmake --install build --prefix appdir
+          bundle appdir
+          echo "QT_QPA_PLATFORMTHEME=xdgdesktopportal" >> appdir/.env
+          ln -s "$app_id.metainfo.xml" "appdir/share/metainfo/$app_id.appdata.xml"
+          ln -s "share/applications/$app_id.desktop" appdir/
+          ln -s "share/icons/hicolor/256x256/apps/$app_id.png" appdir/
+          mv appdir/sharun appdir/AppRun
+          mkappimage appdir "dist/$name-$VERSION.AppImage"
+
+          ls -la dist
+
+      - name: Upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux-x86_64
+          path: dist/*
+          if-no-files-found: error
+
+  macos:
+    name: macOS (Universal)
+    runs-on: macos-26
+
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "12.0"
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/vcpkg-cache
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          submodules: true
+
+      - name: Install dependencies
+        run: |
+          brew update
+          brew install ninja extra-cmake-modules
+          mkdir -p "$VCPKG_DEFAULT_BINARY_CACHE"
+
+      - name: Install Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: zulu
+          java-version: 17
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          aqtversion: "==3.3.*"
+          version: ${{ env.QT_VERSION }}
+          modules: qtimageformats
+          cache: true
+
+      - name: Restore vcpkg cache
+        id: vcpkg-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
+          key: vcpkg-universal-osx-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'cmake/vcpkg-ports/**', 'cmake/vcpkg-triplets/**') }}
+          restore-keys: vcpkg-universal-osx-
+
+      - name: Configure
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            "-DCMAKE_TOOLCHAIN_FILE=$VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" \
+            -DVCPKG_TARGET_TRIPLET=universal-osx \
+            "-DCMAKE_OSX_ARCHITECTURES=x86_64;arm64" \
+            "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR" \
+            -DCMAKE_INSTALL_PREFIX=install \
+            -DENABLE_LTO=OFF \
+            -DLauncher_ENABLE_JAVA_DOWNLOADER=ON \
+            -DLauncher_BUILD_PLATFORM=github \
+            "-DLauncher_RELEASE_VERSION=$VERSION" \
+            -DBUILD_TESTING=ON
+
+      # saved right away (configure installs the dependencies), so a failing build doesn't lose it
+      - name: Save vcpkg cache
+        if: steps.vcpkg-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
+          key: ${{ steps.vcpkg-cache.outputs.cache-primary-key }}
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Package
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          name="PrismServerManager-macOS"
+          cmake --install build
+          mkdir dist
+
+          cd install
+          mv PrismServerManager.app "Prism Server Manager.app"
+          app="Prism Server Manager.app"
+          chmod +x "$app/Contents/MacOS/prismservermanager"
+          # ad-hoc signature: not notarized, but Apple Silicon Macs refuse to run unsigned programs at all
+          codesign --sign - --deep --force --entitlements ../program_info/AdhocSignedApp.entitlements \
+            --options runtime "$app"
+
+          ditto -c -k --sequesterRsrc --keepParent "$app" "../dist/$name-$VERSION.zip"
+
+          mkdir dmg
+          cp -R "$app" dmg/
+          ln -s /Applications dmg/
+          hdiutil create -volname "Prism Server Manager $VERSION" -srcfolder dmg -ov -format ULMO "../dist/$name-$VERSION.dmg"
+          cd ..
+
+          ls -la dist
+
+      - name: Upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: macos
           path: dist/*
           if-no-files-found: error

@@ -31,9 +31,21 @@ $notes
 
 ### Downloads
 
+**Windows (x64)**
+
 - \`PrismServerManager-Windows-x64-Setup-$version.exe\`: installer
 - \`PrismServerManager-Windows-x64-$version.zip\`: the program, keeps its data in \`%APPDATA%\\PrismServerManager\`
 - \`PrismServerManager-Windows-x64-Portable-$version.zip\`: portable, keeps its data next to the program
 
-The builds aren't code signed, so Windows SmartScreen may warn when starting them.
+**Linux (x86_64)**
+
+- \`PrismServerManager-Linux-x86_64-$version.AppImage\`: make it executable and run it, keeps its data in \`~/.local/share/PrismServerManager\`
+- \`PrismServerManager-Linux-x86_64-Portable-$version.tar.gz\`: portable, keeps its data next to the program
+
+**macOS (Intel and Apple Silicon, macOS 12 or newer)**
+
+- \`PrismServerManager-macOS-$version.dmg\`: disk image, drag the app to Applications
+- \`PrismServerManager-macOS-$version.zip\`: the app in a zip
+
+The builds aren't code signed. Windows SmartScreen may warn when starting them. On macOS, open the app the first time with right-click → Open, or run \`xattr -cr "/Applications/Prism Server Manager.app"\`.
 EOF
