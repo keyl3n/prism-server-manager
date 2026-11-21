@@ -178,7 +178,7 @@ QVariant InstanceList::data(const QModelIndex& index, int role) const
             return pdata->name();
         }
         case Qt::AccessibleTextRole: {
-            return tr("%1 Instance").arg(pdata->name());
+            return tr("%1 Server").arg(pdata->name());
         }
         case Qt::ToolTipRole: {
             return pdata->instanceRoot();
@@ -963,7 +963,7 @@ class InstanceStaging : public Task {
         // we actually failed, retry?
         if (sleepTime == maxBackoff) {
             m_backoffTimer.stop();
-            emitFailed(tr("Failed to commit instance, even after multiple retries. It is being blocked by something."));
+            emitFailed(tr("Failed to commit server, even after multiple retries. It is being blocked by something."));
             return;
         }
         qDebug() << "Failed to commit instance" << m_child->name() << "Initiating backoff:" << sleepTime;

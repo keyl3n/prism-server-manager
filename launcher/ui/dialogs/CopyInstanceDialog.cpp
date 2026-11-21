@@ -75,6 +75,7 @@ CopyInstanceDialog::CopyInstanceDialog(BaseInstance* original, QWidget* parent)
     ui->copySavesCheckbox->setChecked(m_selectedOptions.isCopySavesEnabled());
     ui->keepPlaytimeCheckbox->setChecked(m_selectedOptions.isKeepPlaytimeEnabled());
     ui->copyGameOptionsCheckbox->setChecked(m_selectedOptions.isCopyGameOptionsEnabled());
+    ui->copyGameOptionsCheckbox->hide();  // servers have no game options
     ui->copyResPacksCheckbox->setChecked(m_selectedOptions.isCopyResourcePacksEnabled());
     ui->copyShaderPacksCheckbox->setChecked(m_selectedOptions.isCopyShaderPacksEnabled());
     ui->copyServersCheckbox->setChecked(m_selectedOptions.isCopyServersEnabled());

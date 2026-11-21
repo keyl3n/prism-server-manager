@@ -80,7 +80,7 @@ void InstanceImportTask::executeTask()
         m_archivePath = m_sourceUrl.toLocalFile();
         processZipPack();
     } else {
-        setStatus(tr("Downloading instance archive:\n%1").arg(m_sourceUrl.toString()));
+        setStatus(tr("Downloading server archive:\n%1").arg(m_sourceUrl.toString()));
 
         downloadFromUrl();
     }
@@ -118,7 +118,7 @@ QString cleanPath(QString path)
 
 void InstanceImportTask::processZipPack()
 {
-    setStatus(tr("Attempting to determine instance type"));
+    setStatus(tr("Attempting to determine server type"));
     QDir extractDir(m_stagingPath);
     qDebug() << "Attempting to create instance from" << m_archivePath;
 
@@ -146,10 +146,10 @@ void InstanceImportTask::processZipPack()
         return;
     }
     if (!found) {
-        emitFailed(tr("Archive does not contain an exported instance (instance.cfg was not found)."));
+        emitFailed(tr("Archive does not contain an exported server (instance.cfg was not found)."));
         return;
     }
-    setStatus(tr("Extracting instance"));
+    setStatus(tr("Extracting server"));
 
     // make sure we extract just the pack
     auto zipTask = makeShared<MMCZip::ExtractZipTask>(m_archivePath, extractDir, root);

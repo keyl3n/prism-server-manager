@@ -132,7 +132,7 @@ void ModFolderPage::removeItems(const QItemSelection& selection)
 {
     if (m_instance != nullptr && m_instance->isRunning()) {
         auto response = CustomMessageBox::selectable(this, tr("Confirm Delete"),
-                                                     tr("If you remove mods while the game is running it may crash your game.\n"
+                                                     tr("If you remove mods or plugins while the server is running it may crash your server.\n"
                                                         "Are you sure you want to do this?"),
                                                      QMessageBox::Warning, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
                             ->exec();
@@ -238,7 +238,7 @@ void ModFolderPage::updateMods(bool includeDeps)
     if (m_instance != nullptr && m_instance->isRunning()) {
         auto response =
             CustomMessageBox::selectable(this, tr("Confirm Update"),
-                                         tr("Updating mods while the game is running may cause mod duplication and game crashes.\n"
+                                         tr("Updating mods or plugins while the server is running may cause duplicates and server crashes.\n"
                                             "The old files may not be deleted as they are in use.\n"
                                             "Are you sure you want to do this?"),
                                          QMessageBox::Warning, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)

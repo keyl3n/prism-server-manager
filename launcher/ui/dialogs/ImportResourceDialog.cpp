@@ -43,7 +43,7 @@ ImportResourceDialog::ImportResourceDialog(QString file_path, ModPlatform::Resou
     connect(contentsWidget->selectionModel(), &QItemSelectionModel::selectionChanged, this, &ImportResourceDialog::selectionChanged);
 
     ui->label->setText(
-        tr("Choose the instance you would like to import this %1 to.").arg(ModPlatform::ResourceTypeUtils::getName(m_resource_type)));
+        tr("Choose the server you would like to import this %1 to.").arg(ModPlatform::ResourceTypeUtils::getName(m_resource_type)));
     ui->label_file_path->setText(tr("File: %1").arg(m_file_path));
 
     ui->buttonBox->button(QDialogButtonBox::Cancel)->setText(tr("Cancel"));

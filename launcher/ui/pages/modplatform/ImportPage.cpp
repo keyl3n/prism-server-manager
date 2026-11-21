@@ -151,7 +151,7 @@ void ImportPage::on_modpackBtn_clicked()
 {
     const QMimeType zip = QMimeDatabase().mimeTypeForName("application/zip");
     auto filter = zip.filterString();
-    const QUrl url = QFileDialog::getOpenFileUrl(this, tr("Choose exported instance"), modpackUrl(), filter);
+    const QUrl url = QFileDialog::getOpenFileUrl(this, tr("Choose exported server"), modpackUrl(), filter);
     if (url.isValid()) {
         if (url.isLocalFile()) {
             ui->modpackEdit->setText(url.toLocalFile());

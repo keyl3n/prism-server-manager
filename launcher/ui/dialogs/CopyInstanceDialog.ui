@@ -14,7 +14,7 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>Copy Instance</string>
+   <string>Copy Server</string>
   </property>
   <property name="windowIcon">
    <iconset>
@@ -115,7 +115,7 @@
    <item>
     <widget class="QGroupBox" name="copyOptionsGroup">
      <property name="title">
-      <string>Instance Copy Options</string>
+      <string>Server Copy Options</string>
      </property>
      <layout class="QGridLayout" name="copyOptionsLayout">
       <item row="1" column="0">
@@ -285,7 +285,7 @@
              <bool>false</bool>
             </property>
             <property name="toolTip">
-             <string>If &quot;copy saves&quot; is selected world save data will be copied instead of linked and thus not shared between instances.</string>
+             <string>If &quot;copy saves&quot; is selected world save data will be copied instead of linked and thus not shared between servers.</string>
             </property>
             <property name="text">
              <string>Don't link saves</string>

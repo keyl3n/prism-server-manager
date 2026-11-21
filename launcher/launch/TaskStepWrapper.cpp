@@ -38,7 +38,7 @@ void TaskStepWrapper::updateFinished()
         m_task.reset();
         emitSucceeded();
     } else {
-        QString reason = tr("Instance update failed because: %1\n\n").arg(m_task->failReason());
+        QString reason = tr("Server update failed because: %1\n\n").arg(m_task->failReason());
         m_task.reset();
         emit logLine(reason, MessageLevel::Fatal);
         emitFailed(reason);

@@ -14,7 +14,7 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>Create Instance Shortcut</string>
+   <string>Create Server Shortcut</string>
   </property>
   <property name="modal">
    <bool>true</bool>
@@ -162,7 +162,7 @@
    <item>
     <widget class="QLabel" name="noteLabel">
      <property name="text">
-      <string>Note: If a shortcut is moved after creation, it won't be deleted when deleting the instance.</string>
+      <string>Note: If a shortcut is moved after creation, it won't be deleted when deleting the server.</string>
      </property>
     </widget>
    </item>

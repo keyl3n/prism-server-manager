@@ -37,7 +37,7 @@ InstanceCopyTask::InstanceCopyTask(BaseInstance* origInstance, const InstanceCop
 
 void InstanceCopyTask::executeTask()
 {
-    setStatus(tr("Copying instance %1").arg(m_origInstance->name()));
+    setStatus(tr("Copying server %1").arg(m_origInstance->name()));
 
     m_copyFuture = QtConcurrent::run(QThreadPool::globalInstance(), [this] {
         if (m_useClone) {
@@ -141,7 +141,7 @@ void InstanceCopyTask::copyFinished()
 {
     auto successful = m_copyFuture.result();
     if (!successful) {
-        emitFailed(tr("Instance folder copy failed."));
+        emitFailed(tr("Server folder copy failed."));
         return;
     }
 
@@ -184,7 +184,7 @@ void InstanceCopyTask::copyFinished()
 
 void InstanceCopyTask::copyAborted()
 {
-    emitFailed(tr("Instance folder copy has been aborted."));
+    emitFailed(tr("Server folder copy has been aborted."));
     return;
 }
 

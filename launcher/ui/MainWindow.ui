@@ -87,7 +87,7 @@
   </widget>
   <widget class="WideBar" name="instanceToolBar">
    <property name="windowTitle">
-    <string>Instance Toolbar</string>
+    <string>Server Toolbar</string>
    </property>
    <property name="allowedAreas">
     <set>Qt::LeftToolBarArea|Qt::RightToolBarArea</set>
@@ -275,7 +275,7 @@
     <bool>false</bool>
    </property>
    <property name="text">
-    <string>&amp;Undo Last Instance Deletion</string>
+    <string>&amp;Undo Last Server Deletion</string>
    </property>
   </action>
   <action name="actionAddInstance">
@@ -283,10 +283,10 @@
     <iconset theme="new"/>
    </property>
    <property name="text">
-    <string>Add Instanc&amp;e...</string>
+    <string>Add Se&amp;rver...</string>
    </property>
    <property name="toolTip">
-    <string>Add a new instance.</string>
+    <string>Add a new server.</string>
    </property>
   </action>
   <action name="actionCheckUpdate">
@@ -372,7 +372,7 @@
     <string>Rename</string>
    </property>
    <property name="toolTip">
-    <string>Rename the selected instance.</string>
+    <string>Rename the selected server.</string>
    </property>
   </action>
   <action name="actionChangeInstGroup">
@@ -383,7 +383,7 @@
     <string>&amp;Change Group...</string>
    </property>
    <property name="toolTip">
-    <string>Change the selected instance's group.</string>
+    <string>Change the selected server's group.</string>
    </property>
    <property name="shortcut">
     <string>Ctrl+G</string>
@@ -394,7 +394,7 @@
     <string>Change Icon</string>
    </property>
    <property name="toolTip">
-    <string>Change the selected instance's icon.</string>
+    <string>Change the selected server's icon.</string>
    </property>
   </action>
   <action name="actionEditInstance">
@@ -405,7 +405,7 @@
     <string>&amp;Edit...</string>
    </property>
    <property name="toolTip">
-    <string>Change the instance settings, mods and versions.</string>
+    <string>Change the server settings, software, properties and content.</string>
    </property>
    <property name="shortcut">
     <string>Ctrl+I</string>
@@ -419,7 +419,7 @@
     <string>&amp;Folder</string>
    </property>
    <property name="toolTip">
-    <string>Open the selected instance's root folder in a file browser.</string>
+    <string>Open the selected server's root folder in a file browser.</string>
    </property>
   </action>
   <action name="actionDeleteInstance">
@@ -430,7 +430,7 @@
     <string>Dele&amp;te</string>
    </property>
    <property name="toolTip">
-    <string>Delete the selected instance.</string>
+    <string>Delete the selected server.</string>
    </property>
    <property name="autoRepeat">
     <bool>false</bool>
@@ -444,7 +444,7 @@
     <string>Cop&amp;y...</string>
    </property>
    <property name="toolTip">
-    <string>Copy the selected instance.</string>
+    <string>Copy the selected server.</string>
    </property>
    <property name="shortcut">
     <string>Ctrl+D</string>
@@ -458,7 +458,7 @@
     <string>E&amp;xport...</string>
    </property>
    <property name="toolTip">
-    <string>Export the selected instance to supported formats.</string>
+    <string>Export the selected server to supported formats.</string>
    </property>
   </action>
   <action name="actionExportInstanceZip">
@@ -466,7 +466,7 @@
     <iconset theme="launcher"/>
    </property>
    <property name="text">
-    <string>Prism Launcher (zip)</string>
+    <string>Prism Server Manager (zip)</string>
    </property>
   </action>
   <action name="actionCreateInstanceShortcut">
@@ -477,7 +477,7 @@
     <string>Create Shortcut</string>
    </property>
    <property name="toolTip">
-    <string>Creates a shortcut on a selected folder to launch the selected instance.</string>
+    <string>Creates a shortcut on a selected folder to start the selected server.</string>
    </property>
   </action>
   <action name="actionCloseWindow">
@@ -499,10 +499,10 @@
     <iconset theme="viewfolder"/>
    </property>
    <property name="text">
-    <string>&amp;Instances</string>
+    <string>&amp;Servers</string>
    </property>
    <property name="toolTip">
-    <string>Open the instances folder in a file browser.</string>
+    <string>Open the servers folder in a file browser.</string>
    </property>
   </action>
   <action name="actionViewLauncherRootFolder">
@@ -532,10 +532,10 @@
     <iconset theme="viewfolder"/>
    </property>
    <property name="text">
-    <string>Instance Icons</string>
+    <string>Server Icons</string>
    </property>
    <property name="toolTip">
-    <string>Open the instance icons folder in a file browser.</string>
+    <string>Open the server icons folder in a file browser.</string>
    </property>
   </action>
   <action name="actionViewLogsFolder">
@@ -654,7 +654,7 @@
     <string>Folders</string>
    </property>
    <property name="toolTip">
-    <string>Open one of the folders shared between instances.</string>
+    <string>Open one of the folders shared between servers.</string>
    </property>
   </action>
   <action name="actionHelpButton">
@@ -665,7 +665,7 @@
     <string>Help</string>
    </property>
    <property name="toolTip">
-    <string>Get help with %1 or Minecraft.</string>
+    <string>Get help with %1 or Minecraft servers.</string>
    </property>
   </action>
   <action name="actionOpenWiki">

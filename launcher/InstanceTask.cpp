@@ -10,8 +10,8 @@
 InstanceNameChange askForChangingInstanceName(QWidget* parent, const QString& old_name, const QString& new_name)
 {
     auto dialog =
-        CustomMessageBox::selectable(parent, QObject::tr("Change instance name"),
-                                     QObject::tr("The instance's name seems to include the old version. Would you like to update it?\n\n"
+        CustomMessageBox::selectable(parent, QObject::tr("Change server name"),
+                                     QObject::tr("The server's name seems to include the old version. Would you like to update it?\n\n"
                                                  "Old name: %1\n"
                                                  "New name: %2")
                                          .arg(old_name, new_name),
@@ -31,13 +31,13 @@ ShouldUpdate askIfShouldUpdate(QWidget* parent, QString original_version_name)
     auto info = CustomMessageBox::selectable(
         parent, QObject::tr("Similar modpack was found!"),
         QObject::tr(
-            "One or more of your instances are from this same modpack%1. Do you want to create a "
-            "separate instance, or update the existing one?\n\nNOTE: Make sure you made a backup of your important instance data before "
+            "One or more of your servers are from this same modpack%1. Do you want to create a "
+            "separate server, or update the existing one?\n\nNOTE: Make sure you made a backup of your important server data before "
             "updating, as worlds can be corrupted and some configuration may be lost (due to pack overrides).")
             .arg(original_version_name),
         QMessageBox::Information, QMessageBox::Cancel);
-    QAbstractButton* update = info->addButton(QObject::tr("Update existing instance"), QMessageBox::AcceptRole);
-    QAbstractButton* skip = info->addButton(QObject::tr("Create new instance"), QMessageBox::ResetRole);
+    QAbstractButton* update = info->addButton(QObject::tr("Update existing server"), QMessageBox::AcceptRole);
+    QAbstractButton* skip = info->addButton(QObject::tr("Create new server"), QMessageBox::ResetRole);
 
     info->exec();
 

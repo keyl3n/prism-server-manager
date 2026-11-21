@@ -61,15 +61,15 @@ QString askToUpdateInstanceDirName(BaseInstance* instance, const QString& oldNam
 
     // Check for conflict
     if (QDir(newRoot).exists()) {
-        QMessageBox::warning(parent, QObject::tr("Cannot rename instance"),
-                             QObject::tr("New instance root (%1) already exists. <br />Only the metadata will be renamed.").arg(newRoot));
+        QMessageBox::warning(parent, QObject::tr("Cannot rename server"),
+                             QObject::tr("New server root (%1) already exists. <br />Only the metadata will be renamed.").arg(newRoot));
         return QString();
     }
 
     if (instance->isRunning()) {
-        QMessageBox::warning(parent, QObject::tr("Cannot rename instance folder"),
-                             QObject::tr("The instance folder cannot be renamed while the instance is running.\n\n"
-                                         "Only the instance name will be changed. The folder will keep its current name."));
+        QMessageBox::warning(parent, QObject::tr("Cannot rename server folder"),
+                             QObject::tr("The server folder cannot be renamed while the server is running.\n\n"
+                                         "Only the server name will be changed. The folder will keep its current name."));
         return QString();
     }
 
@@ -77,8 +77,8 @@ QString askToUpdateInstanceDirName(BaseInstance* instance, const QString& oldNam
     if (renamingMode == "AskEverytime") {
         auto checkBox = new QCheckBox(QObject::tr("&Remember my choice"), parent);
         auto dialog =
-            CustomMessageBox::selectable(parent, QObject::tr("Rename instance folder"),
-                                         QObject::tr("Would you also like to rename the instance folder?\n\n"
+            CustomMessageBox::selectable(parent, QObject::tr("Rename server folder"),
+                                         QObject::tr("Would you also like to rename the server folder?\n\n"
                                                      "Old name: %1\n"
                                                      "New name: %2")
                                              .arg(oldName, newName),
@@ -101,10 +101,10 @@ QString askToUpdateInstanceDirName(BaseInstance* instance, const QString& oldNam
 
     // Now we can confirm that a renaming is happening
     if (!instance->syncInstanceDirName(newRoot)) {
-        QMessageBox::warning(parent, QObject::tr("Cannot rename instance"),
+        QMessageBox::warning(parent, QObject::tr("Cannot rename server"),
                              QObject::tr("An error occurred when performing the following renaming operation: <br/>"
-                                         " - Old instance root: %1<br/>"
-                                         " - New instance root: %2<br/>"
+                                         " - Old server root: %1<br/>"
+                                         " - New server root: %2<br/>"
                                          "Only the metadata is renamed.")
                                  .arg(oldRoot, newRoot));
         return QString();
@@ -116,10 +116,10 @@ bool checkLinkedInstances(const QString& id, QWidget* parent, const QString& ver
 {
     auto linkedInstances = APPLICATION->instances()->getLinkedInstancesById(id);
     if (!linkedInstances.empty()) {
-        auto response = CustomMessageBox::selectable(parent, QObject::tr("There are linked instances"),
-                                                     QObject::tr("The following instance(s) might reference files in this instance:\n\n"
+        auto response = CustomMessageBox::selectable(parent, QObject::tr("There are linked servers"),
+                                                     QObject::tr("The following server(s) might reference files in this server:\n\n"
                                                                  "%1\n\n"
-                                                                 "%2 it could break the other instance(s), \n\n"
+                                                                 "%2 it could break the other server(s), \n\n"
                                                                  "Do you wish to proceed?",
                                                                  nullptr, linkedInstances.count())
                                                          .arg(linkedInstances.join("\n"))

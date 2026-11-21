@@ -357,7 +357,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     // When the global settings page closes, we want to know about it and update our state
     connect(APPLICATION, &Application::globalSettingsApplied, this, &MainWindow::globalSettingsClosed);
 
-    m_statusLeft = new QLabel(tr("No instance selected"), this);
+    m_statusLeft = new QLabel(tr("No server selected"), this);
     m_statusCenter = new QLabel(tr("Total playtime: 0s"), this);
     statusBar()->addPermanentWidget(m_statusLeft, 1);
     statusBar()->addPermanentWidget(m_statusCenter, 0);
@@ -409,7 +409,7 @@ void MainWindow::retranslateUi()
     if (m_selectedInstance) {
         m_statusLeft->setText(m_selectedInstance->getStatusbarDescription());
     } else {
-        m_statusLeft->setText(tr("No instance selected"));
+        m_statusLeft->setText(tr("No server selected"));
     }
 
     ui->retranslateUi(this);
@@ -508,7 +508,7 @@ void MainWindow::showInstanceContextMenu(const QPoint& pos)
         QAction* actionVoid = new QAction(group.isNull() ? BuildConfig.LAUNCHER_DISPLAYNAME : group, this);
         actionVoid->setEnabled(false);
 
-        QAction* actionCreateInstance = new QAction(tr("&Create instance"), this);
+        QAction* actionCreateInstance = new QAction(tr("&Create server"), this);
         actionCreateInstance->setToolTip(ui->actionAddInstance->toolTip());
         if (!group.isNull()) {
             QVariantMap instance_action_data;
@@ -824,8 +824,8 @@ void MainWindow::processURLs(QList<QUrl> urls)
         }
 
         if (APPLICATION->instances()->count() <= 0) {
-            CustomMessageBox::selectable(this, tr("No instance!"),
-                                         tr("No instance available to add the resource to.\nPlease create a new instance before "
+            CustomMessageBox::selectable(this, tr("No server!"),
+                                         tr("No server available to add the resource to.\nPlease create a new server before "
                                             "attempting to install this resource again."),
                                          QMessageBox::Critical)
                 ->show();
@@ -980,8 +980,8 @@ void MainWindow::undoTrashInstance()
 {
     if (!APPLICATION->instances()->undoTrashInstance())
         QMessageBox::warning(
-            this, tr("Failed to undo trashing instance"),
-            tr("Some instances and shortcuts could not be restored.\nPlease check your trashbin to manually restore them."));
+            this, tr("Failed to undo trashing server"),
+            tr("Some servers and shortcuts could not be restored.\nPlease check your trashbin to manually restore them."));
     ui->actionUndoTrashInstance->setEnabled(APPLICATION->instances()->trashedSomething());
 }
 
@@ -1074,8 +1074,8 @@ void MainWindow::on_actionEditInstance_triggered()
     if (m_selectedInstance->canEdit()) {
         APPLICATION->showInstanceWindow(m_selectedInstance);
     } else {
-        CustomMessageBox::selectable(this, tr("Instance not editable"),
-                                     tr("This instance is not editable. It may be broken, invalid, or too old. Check logs for details."),
+        CustomMessageBox::selectable(this, tr("Server not editable"),
+                                     tr("This server is not editable. It may be broken, invalid, or too old. Check logs for details."),
                                      QMessageBox::Critical)
             ->show();
     }
@@ -1161,8 +1161,8 @@ void MainWindow::on_actionDeleteInstance_triggered()
     }
 
     if (m_selectedInstance->isRunning()) {
-        CustomMessageBox::selectable(this, tr("Cannot Delete Running Instance"),
-                                     tr("The selected instance is currently running and cannot be deleted. Please stop the instance before "
+        CustomMessageBox::selectable(this, tr("Cannot Delete Running Server"),
+                                     tr("The selected server is currently running and cannot be deleted. Please stop the server before "
                                         "attempting to delete it."),
                                      QMessageBox::Warning, QMessageBox::Ok)
             ->exec();
@@ -1176,7 +1176,7 @@ void MainWindow::on_actionDeleteInstance_triggered()
         shortcutStr = tr(" and its %n registered shortcut(s)", "", shortcuts.size());
     auto response = CustomMessageBox::selectable(this, tr("Confirm Deletion"),
                                                  tr("You are about to delete \"%1\"%2.\n"
-                                                    "This may be permanent and will completely delete the instance.\n\n"
+                                                    "This may be permanent and will completely delete the server.\n\n"
                                                     "Are you sure?")
                                                      .arg(m_selectedInstance->name(), shortcutStr),
                                                  QMessageBox::Warning, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
@@ -1391,13 +1391,13 @@ void MainWindow::selectionBad()
 {
     // start by reseting everything...
     m_selectedInstance = nullptr;
-    m_statusLeft->setText(tr("No instance selected"));
+    m_statusLeft->setText(tr("No server selected"));
 
     statusBar()->clearMessage();
     ui->instanceToolBar->setEnabled(false);
     setInstanceActionsEnabled(false);
     updateLaunchButton();
-    renameButton->setText(tr("Rename Instance"));
+    renameButton->setText(tr("Rename Server"));
     updateInstanceToolIcon("grass");
 
     // ...and then see if we can enable the previously selected instance
@@ -1409,9 +1409,9 @@ void MainWindow::checkInstancePathForProblems()
     QString instanceFolder = APPLICATION->settings()->get("InstanceDir").toString();
     if (FS::checkProblemticPathJava(QDir(instanceFolder))) {
         QMessageBox warning(this);
-        warning.setText(tr("Your instance folder contains \'!\' and this is known to cause Java problems!"));
+        warning.setText(tr("Your server folder contains \'!\' and this is known to cause Java problems!"));
         warning.setInformativeText(tr("You have now two options: <br/>"
-                                      " - change the instance folder in the settings <br/>"
+                                      " - change the server folder in the settings <br/>"
                                       " - move this installation of %1 to a different folder")
                                        .arg(BuildConfig.LAUNCHER_DISPLAYNAME));
         warning.setDefaultButton(QMessageBox::Ok);
@@ -1424,13 +1424,13 @@ void MainWindow::checkInstancePathForProblems()
     QString pathfoldername = QDir(instanceFolder).absolutePath();
     if (pathfoldername.contains("Rar$", Qt::CaseInsensitive)) {
         QMessageBox warning(this);
-        warning.setText(tr("Your instance folder contains \'Rar$\' - that means you haven't extracted the launcher archive!"));
+        warning.setText(tr("Your server folder contains \'Rar$\' - that means you haven't extracted the archive!"));
         warning.setInformativeText(tempFolderText);
         warning.setDefaultButton(QMessageBox::Ok);
         warning.exec();
     } else if (pathfoldername.startsWith(QDir::tempPath()) || pathfoldername.contains("/TempState/")) {
         QMessageBox warning(this);
-        warning.setText(tr("Your instance folder is in a temporary folder: \'%1\'!").arg(QDir::tempPath()));
+        warning.setText(tr("Your server folder is in a temporary folder: \'%1\'!").arg(QDir::tempPath()));
         warning.setInformativeText(tempFolderText);
         warning.setDefaultButton(QMessageBox::Ok);
         warning.exec();

@@ -56,7 +56,7 @@ LaunchController::LaunchController() = default;
 void LaunchController::executeTask()
 {
     if (!m_instance) {
-        emitFailed(tr("No instance specified!"));
+        emitFailed(tr("No server specified!"));
         return;
     }
 
@@ -107,8 +107,8 @@ void LaunchController::launchInstance()
     Q_ASSERT(m_instance != nullptr);
 
     if (!m_instance->reloadSettings()) {
-        QMessageBox::critical(m_parentWidget, tr("Error!"), tr("Couldn't load the instance profile."));
-        emitFailed(tr("Couldn't load the instance profile."));
+        QMessageBox::critical(m_parentWidget, tr("Error!"), tr("Couldn't load the server profile."));
+        emitFailed(tr("Couldn't load the server profile."));
         return;
     }
 
@@ -159,7 +159,7 @@ void LaunchController::readyForLaunch()
                         .arg(message));
         msg.setWindowTitle(tr("Waiting."));
         msg.setIcon(QMessageBox::Information);
-        msg.addButton(tr("&Launch"), QMessageBox::AcceptRole);
+        msg.addButton(tr("&Continue"), QMessageBox::AcceptRole);
         msg.exec();
         m_launcher->proceed();
     });

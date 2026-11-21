@@ -131,7 +131,7 @@
           <item>
            <widget class="QLabel" name="mceditLink">
             <property name="text">
-             <string notr="true">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;a href=&quot;https://www.mcedit.net/&quot;&gt;MCEdit Website&lt;/a&gt; - Used as world editor in the instance Worlds menu.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+             <string notr="true">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;a href=&quot;https://www.mcedit.net/&quot;&gt;MCEdit Website&lt;/a&gt; - Used as world editor in the server Worlds menu.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
             </property>
            </widget>
           </item>
@@ -147,7 +147,7 @@
           <item>
            <widget class="QLabel" name="labelJsonEditor">
             <property name="text">
-             <string>Profilers are accessible through the Launch dropdown menu.</string>
+             <string>Profilers are accessible through the Start dropdown menu.</string>
             </property>
             <property name="buddy">
              <cstring>jsonEditorTextBox</cstring>

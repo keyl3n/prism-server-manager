@@ -11,13 +11,13 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>Choose instance to import to</string>
+   <string>Choose server to import to</string>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout">
    <item>
     <widget class="QLabel" name="label">
      <property name="text">
-      <string>Choose the instance you would like to import this resource pack to.</string>
+      <string>Choose the server you would like to import this resource pack to.</string>
      </property>
     </widget>
    </item>

@@ -49,7 +49,7 @@ class NullInstance : public BaseInstance {
     virtual ~NullInstance() = default;
     void saveNow() override {}
     void loadSpecificSettings() override { setSpecificSettingsLoaded(true); }
-    QString getStatusbarDescription() override { return tr("Unknown instance type"); };
+    QString getStatusbarDescription() override { return tr("Unknown server type"); };
     QSet<QString> traits() const override { return {}; };
     QString instanceConfigFolder() const override { return instanceRoot(); };
     LaunchTask* createLaunchTask() override { return nullptr; }

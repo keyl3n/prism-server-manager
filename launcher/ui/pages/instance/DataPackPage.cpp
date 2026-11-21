@@ -127,7 +127,7 @@ void DataPackPage::updateDataPacks()
     if (m_instance != nullptr && m_instance->isRunning()) {
         auto response =
             CustomMessageBox::selectable(this, tr("Confirm Update"),
-                                         tr("Updating data packs while the game is running may cause pack duplication and game crashes.\n"
+                                         tr("Updating data packs while the server is running may cause pack duplication and server crashes.\n"
                                             "The old files may not be deleted as they are in use.\n"
                                             "Are you sure you want to do this?"),
                                          QMessageBox::Warning, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)

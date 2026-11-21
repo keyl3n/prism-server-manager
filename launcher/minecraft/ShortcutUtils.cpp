@@ -199,7 +199,7 @@ bool createInstanceShortcutInApplications(const Shortcut& shortcut)
     QDir applicationsDirQ(applicationsDir);
     if (!applicationsDirQ.mkpath(".")) {
         QMessageBox::critical(shortcut.parent, QObject::tr("Create Shortcut"),
-                              QObject::tr("Failed to create instances folder in applications folder!"));
+                              QObject::tr("Failed to create servers folder in applications folder!"));
         return false;
     }
 #endif

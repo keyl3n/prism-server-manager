@@ -268,7 +268,7 @@ void ExternalResourcesPage::removeItems(const QItemSelection& selection)
 {
     if (m_instance != nullptr && m_instance->isRunning()) {
         auto response = CustomMessageBox::selectable(this, tr("Confirm Delete"),
-                                                     tr("If you remove this resource while the game is running it may crash your game.\n"
+                                                     tr("If you remove this resource while the server is running it may crash your server.\n"
                                                         "Are you sure you want to do this?"),
                                                      QMessageBox::Warning, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
                             ->exec();

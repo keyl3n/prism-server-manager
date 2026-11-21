@@ -127,7 +127,7 @@
       <item row="4" column="0">
        <widget class="QCheckBox" name="skipCompatibilityCheckBox">
         <property name="toolTip">
-         <string>If enabled, the launcher will not check if an instance is compatible with the selected Java version.</string>
+         <string>If enabled, the launcher will not check if a server is compatible with the selected Java version.</string>
         </property>
         <property name="text">
          <string>Skip Java compatibility checks</string>
