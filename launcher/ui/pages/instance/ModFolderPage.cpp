@@ -165,11 +165,10 @@ void ModFolderPage::removeItems(const QItemSelection& selection)
 
 void ModFolderPage::downloadMods()
 {
-    if (m_instance->typeName() != "Minecraft") {
-        return;  // this is a null instance or a legacy instance
+    auto* server = dynamic_cast<ServerInstance*>(m_instance);
+    if (!server) {
+        return;
     }
-
-    auto* server = static_cast<ServerInstance*>(m_instance);
     if (!server->supportedModLoaders().has_value() && handleNoModLoader()) {
         return;
     }
@@ -223,11 +222,10 @@ void ModFolderPage::downloadDialogFinished(int result)
 
 void ModFolderPage::updateMods(bool includeDeps)
 {
-    if (m_instance->typeName() != "Minecraft") {
-        return;  // this is a null instance or a legacy instance
+    auto* server = dynamic_cast<ServerInstance*>(m_instance);
+    if (!server) {
+        return;
     }
-
-    auto* server = static_cast<ServerInstance*>(m_instance);
     if (!server->supportedModLoaders().has_value() && handleNoModLoader()) {
         return;
     }
@@ -331,11 +329,10 @@ void ModFolderPage::deleteModMetadata()
 
 void ModFolderPage::changeModVersion()
 {
-    if (m_instance->typeName() != "Minecraft") {
-        return;  // this is a null instance or a legacy instance
+    auto* server = dynamic_cast<ServerInstance*>(m_instance);
+    if (!server) {
+        return;
     }
-
-    auto* server = static_cast<ServerInstance*>(m_instance);
     if (!server->supportedModLoaders().has_value() && handleNoModLoader()) {
         return;
     }
