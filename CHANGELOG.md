@@ -2,6 +2,12 @@
 
 Each release's section is used as its release notes. Add a `## X.Y.Z` section here before tagging a new version.
 
+## 0.1.3
+
+### Fixed
+
+- The plugins page listed the folders plugins keep their configs in, like `plugins/LuckPerms`, as if they were plugins. It now only lists plugin files.
+
 ## 0.1.2
 
 ### Added
