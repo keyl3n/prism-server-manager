@@ -47,6 +47,15 @@ ResourceFolderModel::ResourceFolderModel(const QDir& dir, BaseInstance* instance
     }
 }
 
+void ResourceFolderModel::setListsDirectories(bool listsDirectories)
+{
+    auto filter = QDir::Readable | QDir::NoDotAndDotDot | QDir::Files;
+    if (listsDirectories) {
+        filter |= QDir::Dirs;
+    }
+    m_dir.setFilter(filter);
+}
+
 ResourceFolderModel::~ResourceFolderModel()
 {
     while (!QThreadPool::globalInstance()->waitForDone(100))

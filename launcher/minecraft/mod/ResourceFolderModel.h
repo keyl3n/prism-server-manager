@@ -127,6 +127,9 @@ class ResourceFolderModel : public QAbstractListModel {
 
     QDir const& dir() const { return m_dir; }
 
+    /** Whether folders inside the directory are listed as resources, alongside files. On by default. */
+    void setListsDirectories(bool listsDirectories);
+
     /** Checks whether there's any parse tasks being done.
      *
      *  Since they can be quite expensive, and are usually done in a separate thread, if we were to destroy the model while having

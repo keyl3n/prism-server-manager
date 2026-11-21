@@ -668,6 +668,10 @@ ModFolderModel* ServerInstance::contentList()
     if (!m_contentList) {
         bool isIndexed = !APPLICATION->settings()->get("ModMetadataDisabled").toBool();
         m_contentList.reset(new ModFolderModel(modsRoot(), this, isIndexed, true));
+        if (typeInfo().content == Server::Content::Plugins) {
+            // plugins keep their configs and data in folders next to their jars, e.g. plugins/LuckPerms/, and those aren't plugins
+            m_contentList->setListsDirectories(false);
+        }
     }
     return m_contentList.get();
 }
