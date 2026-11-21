@@ -42,6 +42,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QScrollBar>
+#include <QTimer>
 
 #include "ui/widgets/PageContainer.h"
 
@@ -92,6 +93,12 @@ InstanceWindow::InstanceWindow(ServerInstance* instance, QWidget* parent) : QMai
         m_launchButton->setMinimumWidth(80);  // HACK!!
         horizontalLayout->addWidget(m_launchButton);
         connect(m_launchButton, &QPushButton::clicked, this, [this] { APPLICATION->launch(m_instance); });
+
+        m_restartButton = new QPushButton(this);
+        m_restartButton->setText(tr("&Restart"));
+        m_restartButton->setToolTip(tr("Stop the server gracefully and start it again"));
+        horizontalLayout->addWidget(m_restartButton);
+        connect(m_restartButton, &QPushButton::clicked, this, &InstanceWindow::restartInstance);
 
         m_stopButton = new QPushButton(this);
         m_stopButton->setText(tr("S&top"));
@@ -163,6 +170,8 @@ void InstanceWindow::updateButtons()
     m_killButton->setEnabled(running);
     m_stopButton->setVisible(running);
     m_stopButton->setEnabled(running && !stopping);
+    m_restartButton->setVisible(running);
+    m_restartButton->setEnabled(running && !stopping && !m_restartQueued);
 
     QMenu* launchMenu = m_launchButton->menu();
     if (launchMenu)
@@ -184,7 +193,25 @@ void InstanceWindow::runningStateChanged(bool running)
     m_container->refreshContainer();
     if (running) {
         selectPage("log");
+    } else if (m_restartQueued) {
+        m_restartQueued = false;
+        // start again once the finished launch has been cleaned up
+        QTimer::singleShot(0, this, [this] {
+            if (!m_instance->isRunning()) {
+                APPLICATION->launch(m_instance);
+            }
+            updateButtons();
+        });
     }
+}
+
+void InstanceWindow::restartInstance()
+{
+    if (!m_instance->isRunning()) {
+        return;
+    }
+    m_restartQueued = APPLICATION->stop(m_instance);
+    updateButtons();
 }
 
 void InstanceWindow::closeEvent(QCloseEvent* event)

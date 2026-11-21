@@ -75,6 +75,7 @@ class InstanceWindow : public QMainWindow, public BasePageContainer {
    private slots:
     void instanceLaunchTaskChanged(LaunchTask* proc);
     void runningStateChanged(bool running);
+    void restartInstance();
     void on_instanceStatusChanged(BaseInstance::Status, BaseInstance::Status newStatus);
 
    protected:
@@ -91,5 +92,7 @@ class InstanceWindow : public QMainWindow, public BasePageContainer {
     QPushButton* m_closeButton = nullptr;
     QToolButton* m_launchButton = nullptr;
     QPushButton* m_stopButton = nullptr;
+    QPushButton* m_restartButton = nullptr;
+    bool m_restartQueued = false;
     QPushButton* m_killButton = nullptr;
 };
