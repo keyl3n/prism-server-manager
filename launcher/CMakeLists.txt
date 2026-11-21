@@ -174,19 +174,16 @@ set(LAUNCH_SOURCES
     logs/LogParser.h
 )
 
-# Old update system
+# Update system
 set(UPDATE_SOURCES
     updater/ExternalUpdater.h
+    updater/GitHubUpdater.h
+    updater/GitHubUpdater.cpp
 )
 
 set(MAC_UPDATE_SOURCES
     updater/MacSparkleUpdater.h
     updater/MacSparkleUpdater.mm
-)
-
-set(PRISM_UPDATE_SOURCES
-    updater/PrismExternalUpdater.h
-    updater/PrismExternalUpdater.cpp
 )
 
 # Icon interface
@@ -618,8 +615,6 @@ set(LOGIC_SOURCES
 
 if(APPLE AND Launcher_ENABLE_UPDATER)
     set (LOGIC_SOURCES ${LOGIC_SOURCES} ${MAC_UPDATE_SOURCES})
-else()
-    set (LOGIC_SOURCES ${LOGIC_SOURCES} ${PRISM_UPDATE_SOURCES})
 endif()
 
 SET(LAUNCHER_SOURCES

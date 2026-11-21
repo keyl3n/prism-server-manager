@@ -95,6 +95,7 @@ jobs:
             -DENABLE_LTO=OFF `
             -DLauncher_ENABLE_JAVA_DOWNLOADER=ON `
             -DLauncher_BUILD_PLATFORM=github `
+            -DLauncher_BUILD_ARTIFACT=Windows-x64 `
             "-DLauncher_RELEASE_VERSION=$env:VERSION" `
             -DBUILD_TESTING=ON
           if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -121,13 +122,25 @@ jobs:
           $ErrorActionPreference = "Stop"
           $name = "PrismServerManager-Windows-x64"
 
+          # the updater replaces the files listed in manifest.txt
+          function Write-Manifest($dir) {
+            $root = (Resolve-Path $dir).Path
+            Get-ChildItem -Recurse -File $dir |
+              ForEach-Object { $_.FullName.Substring($root.Length + 1).Replace('\', '/') } |
+              Where-Object { $_ -ne "manifest.txt" } |
+              Set-Content -Encoding utf8NoBOM (Join-Path $dir "manifest.txt")
+          }
+
           cmake --install build --prefix install
           if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (-not (Test-Path "install\prismservermanager_updater.exe")) { throw "The updater was not built." }
 
           # portable: same files plus the marker that keeps data next to the program
           Copy-Item -Recurse install install-portable
           cmake --install build --prefix install-portable --component portable
           if ($LASTEXITCODE -ne 0) { exit 1 }
+          Write-Manifest install
+          Write-Manifest install-portable
 
           New-Item -ItemType Directory dist | Out-Null
           Compress-Archive -Path install\* -DestinationPath "dist\$name-$env:VERSION.zip"
@@ -204,6 +217,7 @@ jobs:
             -DENABLE_LTO=OFF \
             -DLauncher_ENABLE_JAVA_DOWNLOADER=ON \
             -DLauncher_BUILD_PLATFORM=github \
+            -DLauncher_BUILD_ARTIFACT=Linux-x86_64 \
             "-DLauncher_RELEASE_VERSION=$VERSION" \
             -DBUILD_TESTING=ON
 
@@ -237,7 +251,10 @@ jobs:
           # portable tarball: keeps its data next to the program
           cmake --install build --prefix install-portable
           cmake --install build --prefix install-portable --component portable
+          test -x install-portable/bin/prismservermanager_updater
           bundle install-portable
+          # the updater replaces the files listed in manifest.txt
+          (cd install-portable && find . \( -type f -o -type l \) ! -name manifest.txt | sed 's|^\./||' | sort > manifest.txt)
           tar -C install-portable -czf "dist/$name-Portable-$VERSION.tar.gz" .
 
           # AppImage: keeps its data in ~/.local/share/PrismServerManager
@@ -315,6 +332,7 @@ jobs:
             -DENABLE_LTO=OFF \
             -DLauncher_ENABLE_JAVA_DOWNLOADER=ON \
             -DLauncher_BUILD_PLATFORM=github \
+            -DLauncher_BUILD_ARTIFACT=macOS \
             "-DLauncher_RELEASE_VERSION=$VERSION" \
             -DBUILD_TESTING=ON
 

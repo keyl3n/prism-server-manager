@@ -83,7 +83,7 @@ PrismUpdaterApp::PrismUpdaterApp(int& argc, char** argv) : QApplication(argc, ar
 
     // Command line parsing
     QCommandLineParser parser;
-    parser.setApplicationDescription(QObject::tr("An auto-updater for Prism Launcher"));
+    parser.setApplicationDescription(QObject::tr("An auto-updater for %1").arg(BuildConfig.LAUNCHER_DISPLAYNAME));
 
     parser.addOptions(
         { { { "d", "dir" }, tr("Use a custom path as application root (use '.' for current directory)."), tr("directory") },
@@ -448,7 +448,7 @@ void PrismUpdaterApp::run()
 
     if (m_isFlatpak) {
         showFatalErrorMessage(tr("Updating flatpack not supported"), tr("Actions outside of checking if an update is available are not "
-                                                                        "supported when running the flatpak version of Prism Launcher."));
+                                                                        "supported when running the flatpak version of %1.").arg(BuildConfig.LAUNCHER_DISPLAYNAME));
         return;
     }
     if (m_isAppimage) {
@@ -866,7 +866,7 @@ void PrismUpdaterApp::performInstall(QFileInfo file)
                "\n"
                "This likely means that a previous update attempt failed. Please ensure your installation is in working order before "
                "proceeding.\n"
-               "Check the Prism Launcher updater log at: \n"
+               "Check the updater log at: \n"
                "%7\n"
                "for details on the last update attempt.\n"
                "\n"
@@ -971,13 +971,14 @@ void PrismUpdaterApp::backupAppDir()
     if (file_list.isEmpty()) {
         // best guess
         if (BuildConfig.BUILD_ARTIFACT.toLower().contains("linux")) {
-            file_list.append({ "PrismLauncher", "bin", "share", "lib" });
+            file_list.append({ BuildConfig.LAUNCHER_NAME, "bin", "share", "lib", "plugins" });
         } else {  // windows by process of elimination
+            const auto binary = BuildConfig.LAUNCHER_APP_BINARY_NAME;
             file_list.append({
                 "jars",
-                "prismlauncher.exe",
-                "prismlauncher_filelink.exe",
-                "prismlauncher_updater.exe",
+                binary + ".exe",
+                binary + "_filelink.exe",
+                binary + "_updater.exe",
                 "qtlogging.ini",
                 "imageformats",
                 "iconengines",
@@ -985,7 +986,7 @@ void PrismUpdaterApp::backupAppDir()
                 "styles",
                 "tls",
                 "qt.conf",
-                "Qt*.dll",
+                "*.dll",
             });
         }
         logUpdate("manifest.txt empty or missing. making best guess at files to back up.");

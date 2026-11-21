@@ -141,13 +141,10 @@
 #include <sys/types.h>
 #endif
 
-#if defined(Q_OS_MAC)
-#if defined(SPARKLE_ENABLED)
+#if defined(Q_OS_MAC) && defined(SPARKLE_ENABLED)
 #include "updater/MacSparkleUpdater.h"
 #endif
-#else
-#include "updater/PrismExternalUpdater.h"
-#endif
+#include "updater/GitHubUpdater.h"
 
 #if defined Q_OS_WIN32
 #ifndef WIN32_LEAN_AND_MEAN
@@ -599,6 +596,12 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
         m_settings->registerSetting("MenuBarInsteadOfToolBar", false);
 
+        // Updates of the program itself (see GitHubUpdater)
+        m_settings->registerSetting("UpdateCheckAutomatically", true);
+        m_settings->registerSetting("UpdateCheckInterval", 24 * 60 * 60);
+        m_settings->registerSetting("UpdateLastCheck", QString());
+        m_settings->registerSetting("UpdateSkippedVersion", QString());
+
         m_settings->registerSetting("NumberOfConcurrentTasks", 10);
         m_settings->registerSetting("NumberOfConcurrentDownloads", 6);
         m_settings->registerSetting("NumberOfManualRetries", 1);
@@ -967,7 +970,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
                               "\n"
                               "This likely means that a update attempt failed. Please ensure your installation is in working order before "
                               "proceeding.\n"
-                              "Check the Prism Launcher updater log at: \n"
+                              "Check the updater log at: \n"
                               "%7\n"
                               "for details on the last update attempt.\n"
                               "\n"
@@ -1003,7 +1006,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
                               "\n"
                               "Please ensure your installation is in working order before "
                               "proceeding.\n"
-                              "Check the Prism Launcher updater log at: \n"
+                              "Check the updater log at: \n"
                               "%1\n"
                               "for details on the last update attempt.")
                                .arg(update_log_path);
@@ -1034,7 +1037,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             auto infoMsg = tr("Update succeeded\n"
                               "\n"
                               "You are now running %1 .\n"
-                              "Check the Prism Launcher updater log at: \n"
+                              "Check the updater log at: \n"
                               "%2\n"
                               "for details.")
                                .arg(BuildConfig.printableVersionString())
@@ -1171,11 +1174,8 @@ bool Application::createSetupWizard()
 
 bool Application::updaterEnabled()
 {
-#if defined(Q_OS_MAC)
+    // release builds know their GitHub repository; without the updater program, updates are offered as downloads
     return BuildConfig.UPDATER_ENABLED;
-#else
-    return BuildConfig.UPDATER_ENABLED && QFileInfo(FS::PathCombine(m_rootPath, updaterBinaryName())).isFile();
-#endif
 }
 
 QString Application::updaterBinaryName()
@@ -1260,13 +1260,14 @@ void Application::performMainStartupAction()
     // initialize the updater
     if (updaterEnabled()) {
         qDebug() << "Initializing updater";
-#ifdef Q_OS_MAC
-#if defined(SPARKLE_ENABLED)
-        m_updater.reset(new MacSparkleUpdater());
+#if defined(Q_OS_MAC) && defined(SPARKLE_ENABLED)
+        if (!BuildConfig.MAC_SPARKLE_APPCAST_URL.isEmpty()) {
+            m_updater.reset(new MacSparkleUpdater());
+        }
 #endif
-#else
-        m_updater.reset(new PrismExternalUpdater(m_mainWindow, m_rootPath, m_dataPath));
-#endif
+        if (!m_updater) {
+            m_updater.reset(new GitHubUpdater(m_mainWindow, BuildConfig.UPDATER_GITHUB_REPO));
+        }
         qDebug() << "<> Updater started.";
     }
 
@@ -1569,7 +1570,6 @@ MainWindow* Application::showMainWindow(bool minimized)
         }
 
         m_mainWindow->checkInstancePathForProblems();
-        connect(this, &Application::updateAllowedChanged, m_mainWindow, &MainWindow::updatesAllowedChanged);
         connect(m_mainWindow, &MainWindow::isClosing, this, &Application::on_windowClose);
         m_openWindows++;
     }
