@@ -101,7 +101,6 @@ class WorldListPage : public QMainWindow, public BasePage {
     void on_actionReset_Icon_triggered();
     void worldChanged(const QModelIndex& current, const QModelIndex& previous);
     void mceditState(LoggedProcess::State state);
-    void on_actionJoin_triggered();
 
     void ShowContextMenu(const QPoint& pos);
 };

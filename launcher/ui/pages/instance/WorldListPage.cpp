@@ -117,10 +117,6 @@ void WorldListPage::openedImpl()
 {
     m_worlds->startWatching();
 
-    if (!m_inst || !m_inst->traits().contains("feature:is_quick_play_singleplayer")) {
-        ui->toolBar->removeAction(ui->actionJoin);
-    }
-
     const auto setting_name = QString("WideBarVisibility_%1").arg(id());
     m_wide_bar_setting = APPLICATION->settings()->getOrRegisterSetting(setting_name);
 
@@ -380,13 +376,6 @@ void WorldListPage::worldChanged([[maybe_unused]] const QModelIndex& current, [[
     ui->actionData_Packs->setEnabled(enable);
     bool hasIcon = !index.data(WorldList::IconFileRole).isNull();
     ui->actionReset_Icon->setEnabled(enable && hasIcon);
-
-    auto supportsJoin = m_inst && m_inst->traits().contains("feature:is_quick_play_singleplayer");
-    ui->actionJoin->setEnabled(enable && supportsJoin);
-
-    if (!supportsJoin) {
-        ui->toolBar->removeAction(ui->actionJoin);
-    }
 }
 
 void WorldListPage::on_actionAdd_triggered()
@@ -411,7 +400,7 @@ bool WorldListPage::worldSafetyNagQuestion(const QString& actionType)
 {
     if (!isWorldSafe(getSelectedWorld())) {
         auto result = QMessageBox::question(
-            this, actionType, tr("Changing a world while Minecraft is running is potentially unsafe.\nDo you wish to proceed?"));
+            this, actionType, tr("Changing a world while the server is running is potentially unsafe.\nDo you wish to proceed?"));
         if (result == QMessageBox::No) {
             return false;
         }
@@ -464,18 +453,6 @@ void WorldListPage::on_actionRename_triggered()
 void WorldListPage::on_actionRefresh_triggered()
 {
     m_worlds->update();
-}
-
-void WorldListPage::on_actionJoin_triggered()
-{
-    QModelIndex index = getSelectedWorld();
-    if (!index.isValid()) {
-        return;
-    }
-    auto worldVariant = m_worlds->data(index, WorldList::ObjectRole);
-    auto world = (World*)worldVariant.value<void*>();
-    Q_UNUSED(world)
-    APPLICATION->launch(m_inst);
 }
 
 #include "WorldListPage.moc"
