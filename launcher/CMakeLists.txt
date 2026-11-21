@@ -585,6 +585,8 @@ endif()
 set(SERVER_SOURCES
     server/Expected.h
     server/ServerApis.h
+    server/PlayerLists.h
+    server/PlayerLists.cpp
     server/ServerCreationTask.h
     server/ServerCreationTask.cpp
     server/ServerInstance.h
@@ -749,6 +751,8 @@ SET(LAUNCHER_SOURCES
     ui/pages/instance/NotesPage.h
     ui/pages/instance/ServerPropertiesPage.cpp
     ui/pages/instance/ServerPropertiesPage.h
+    ui/pages/instance/PlayersPage.cpp
+    ui/pages/instance/PlayersPage.h
     ui/pages/instance/ServerSoftwarePage.cpp
     ui/pages/instance/ServerSoftwarePage.h
     ui/pages/server/ServerTypePage.cpp

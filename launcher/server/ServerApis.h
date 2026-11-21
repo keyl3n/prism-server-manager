@@ -31,6 +31,12 @@ inline QString mojangManifestUrl()
     return "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
 }
 
+/// Profile (UUID and exact name) of a Java Edition account; 404 if there is none
+inline QString mojangProfileUrl(const QString& name)
+{
+    return "https://api.mojang.com/users/profiles/minecraft/" + name;
+}
+
 // Fabric
 inline QString fabricMetaUrl()
 {
