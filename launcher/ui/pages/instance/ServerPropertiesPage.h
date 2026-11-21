@@ -28,6 +28,7 @@ class ServerInstance;
 class QLabel;
 class QLineEdit;
 class QPlainTextEdit;
+class QPushButton;
 class QTableWidget;
 class QTabWidget;
 
@@ -50,6 +51,7 @@ class ServerPropertiesPage : public QWidget, public BasePage {
     void addOtherProperty();
     void removeOtherProperty();
     void updateRunningHint();
+    void markModified();
 
    private:
     struct Editor {
@@ -60,6 +62,8 @@ class ServerPropertiesPage : public QWidget, public BasePage {
     QString filePath() const;
     bool usesForm() const;
     void buildForm(QWidget* container);
+    void connectModified(QWidget* widget, Server::PropertySpec::Kind kind);
+    void setModified(bool modified);
     void load();
     void propsToForm();
     void formToProps();
@@ -77,5 +81,9 @@ class ServerPropertiesPage : public QWidget, public BasePage {
     QTableWidget* m_otherTable = nullptr;
     QPlainTextEdit* m_rawEdit = nullptr;
     QLabel* m_runningHint = nullptr;
+    QPushButton* m_saveButton = nullptr;
+    QPushButton* m_revertButton = nullptr;
+    QLabel* m_unsavedLabel = nullptr;
     int m_rawTabIndex = -1;
+    bool m_updating = false;  //!< set while the page fills its widgets, so that doesn't count as an edit
 };

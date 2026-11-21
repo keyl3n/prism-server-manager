@@ -33,6 +33,8 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSaveFile>
+#include <QShortcut>
+#include <QScopedValueRollback>
 #include <QScrollArea>
 #include <QSpinBox>
 #include <QTabWidget>
@@ -95,7 +97,7 @@ ServerPropertiesPage::ServerPropertiesPage(ServerInstance* instance, QWidget* pa
     layout->addWidget(m_runningHint);
 
     m_tabs = new QTabWidget(this);
-    layout->addWidget(m_tabs);
+    layout->addWidget(m_tabs, 1);
 
     if (usesForm()) {
         auto* formContent = new QWidget();
@@ -112,6 +114,28 @@ ServerPropertiesPage::ServerPropertiesPage(ServerInstance* instance, QWidget* pa
     m_rawEdit->setLineWrapMode(QPlainTextEdit::NoWrap);
     m_rawTabIndex = m_tabs->addTab(m_rawEdit, usesForm() ? tr("File") : QFileInfo(filePath()).fileName());
 
+    // kept outside the tabs and the scroll area so it is always visible
+    auto* buttonBar = new QHBoxLayout();
+    buttonBar->setContentsMargins(6, 0, 6, 6);
+    m_unsavedLabel = new QLabel(tr("You have unsaved changes."), this);
+    m_revertButton = new QPushButton(tr("Revert"), this);
+    m_revertButton->setToolTip(tr("Discard unsaved changes and reload the file"));
+    m_saveButton = new QPushButton(tr("Save"), this);
+    m_saveButton->setToolTip(tr("Save the changes (Ctrl+S)"));
+    m_saveButton->setDefault(true);
+    buttonBar->addWidget(m_unsavedLabel);
+    buttonBar->addStretch(1);
+    buttonBar->addWidget(m_revertButton);
+    buttonBar->addWidget(m_saveButton);
+    layout->addLayout(buttonBar);
+
+    connect(m_saveButton, &QPushButton::clicked, this, [this] { apply(); });
+    connect(m_revertButton, &QPushButton::clicked, this, &ServerPropertiesPage::load);
+    auto* saveShortcut = new QShortcut(QKeySequence::Save, this);
+    saveShortcut->setContext(Qt::WidgetWithChildrenShortcut);
+    connect(saveShortcut, &QShortcut::activated, this, [this] { apply(); });
+
+    connect(m_rawEdit, &QPlainTextEdit::textChanged, this, &ServerPropertiesPage::markModified);
     connect(m_tabs, &QTabWidget::currentChanged, this, &ServerPropertiesPage::tabChanged);
     connect(m_instance, &BaseInstance::runningStatusChanged, this, &ServerPropertiesPage::updateRunningHint);
     load();
@@ -188,6 +212,7 @@ void ServerPropertiesPage::buildForm(QWidget* container)
                 break;
             }
         }
+        connectModified(widget, spec.kind);
         auto tooltip = QString("<b>%1</b><br>%2").arg(spec.key.toHtmlEscaped(), spec.description.toHtmlEscaped());
         widget->setToolTip(tooltip);
         auto* label = new QLabel(humanize(spec.key) + ":", container);
@@ -219,6 +244,43 @@ void ServerPropertiesPage::buildForm(QWidget* container)
 
     connect(add, &QPushButton::clicked, this, &ServerPropertiesPage::addOtherProperty);
     connect(remove, &QPushButton::clicked, this, &ServerPropertiesPage::removeOtherProperty);
+    connect(m_otherTable, &QTableWidget::itemChanged, this, &ServerPropertiesPage::markModified);
+}
+
+void ServerPropertiesPage::connectModified(QWidget* widget, Server::PropertySpec::Kind kind)
+{
+    switch (kind) {
+        case Server::PropertySpec::Kind::Bool:
+            connect(static_cast<QCheckBox*>(widget), &QCheckBox::toggled, this, &ServerPropertiesPage::markModified);
+            break;
+        case Server::PropertySpec::Kind::Int:
+            connect(static_cast<QSpinBox*>(widget), &QSpinBox::valueChanged, this, &ServerPropertiesPage::markModified);
+            break;
+        case Server::PropertySpec::Kind::Enum:
+            connect(static_cast<QComboBox*>(widget), &QComboBox::currentTextChanged, this, &ServerPropertiesPage::markModified);
+            break;
+        case Server::PropertySpec::Kind::Password:
+        case Server::PropertySpec::Kind::String:
+            connect(static_cast<QLineEdit*>(widget), &QLineEdit::textChanged, this, &ServerPropertiesPage::markModified);
+            break;
+    }
+}
+
+void ServerPropertiesPage::markModified()
+{
+    if (!m_updating) {
+        setModified(true);
+    }
+}
+
+void ServerPropertiesPage::setModified(bool modified)
+{
+    if (!m_saveButton) {
+        return;  // still building the page
+    }
+    m_saveButton->setEnabled(modified);
+    m_revertButton->setEnabled(modified);
+    m_unsavedLabel->setVisible(modified);
 }
 
 void ServerPropertiesPage::openedImpl()
@@ -234,6 +296,7 @@ void ServerPropertiesPage::updateRunningHint()
 
 void ServerPropertiesPage::load()
 {
+    QScopedValueRollback updating(m_updating, true);
     QFile file(filePath());
     QByteArray data;
     if (file.open(QIODevice::ReadOnly)) {
@@ -246,6 +309,7 @@ void ServerPropertiesPage::load()
     if (usesForm()) {
         propsToForm();
     }
+    setModified(false);
 }
 
 QString ServerPropertiesPage::editorValue(const Editor& editor) const
@@ -349,6 +413,7 @@ void ServerPropertiesPage::tabChanged(int index)
     if (!usesForm()) {
         return;
     }
+    QScopedValueRollback updating(m_updating, true);
     if (index == m_rawTabIndex) {
         formToProps();
         m_rawEdit->setPlainText(QString::fromUtf8(m_props.serialize()));
@@ -371,6 +436,7 @@ void ServerPropertiesPage::addOtherProperty()
     m_otherTable->setItem(row, 0, new QTableWidgetItem());
     m_otherTable->setItem(row, 1, new QTableWidgetItem());
     m_otherTable->editItem(m_otherTable->item(row, 0));
+    markModified();
 }
 
 void ServerPropertiesPage::removeOtherProperty()
@@ -387,6 +453,9 @@ void ServerPropertiesPage::removeOtherProperty()
     for (int row : indexes) {
         m_otherTable->removeRow(row);
     }
+    if (!indexes.isEmpty()) {
+        markModified();
+    }
 }
 
 bool ServerPropertiesPage::apply()
@@ -394,6 +463,7 @@ bool ServerPropertiesPage::apply()
     QByteArray output;
     if (!usesForm() || m_tabs->currentIndex() == m_rawTabIndex) {
         if (!m_rawEdit->document()->isModified()) {
+            setModified(false);
             return true;
         }
         output = m_rawEdit->toPlainText().toUtf8();
@@ -402,6 +472,7 @@ bool ServerPropertiesPage::apply()
         output = m_props.serialize();
     }
     if (QString::fromUtf8(output) == m_loadedText) {
+        setModified(false);
         return true;
     }
 
