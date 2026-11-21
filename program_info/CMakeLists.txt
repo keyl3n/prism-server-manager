@@ -10,8 +10,8 @@ endif()
 
 set(Launcher_CommonName "PrismServerManager")
 set(Launcher_DisplayName "Prism Server Manager")
-set(Launcher_AppID "org.prismlauncher.PrismLauncher")
-set(Launcher_Domain "prismlauncher.org")
+set(Launcher_AppID "io.github.keyl3n.PrismServerManager")
+set(Launcher_Domain "keyl3n.github.io")
 set(Launcher_Git "https://github.com/keyl3n/prism-server-manager")
 
 set(Launcher_Name "${Launcher_CommonName}" PARENT_SCOPE)
@@ -30,7 +30,6 @@ set(Launcher_AppID "${Launcher_AppID}" PARENT_SCOPE)
 set(Launcher_SVGFileName "${Launcher_SVGFileName}" PARENT_SCOPE)
 
 set(Launcher_Desktop "program_info/${Launcher_AppID}.desktop" PARENT_SCOPE)
-set(Launcher_MIMEInfo "program_info/${Launcher_AppID}.xml" PARENT_SCOPE)
 set(Launcher_MetaInfo "program_info/${Launcher_AppID}.metainfo.xml" PARENT_SCOPE)
 set(Launcher_PNG_256 "program_info/${Launcher_AppID}_256.png" PARENT_SCOPE)
 set(Launcher_SVG "program_info/${Launcher_SVGFileName}" PARENT_SCOPE)
@@ -51,7 +50,6 @@ configure_file(${Launcher_APP_BINARY_NAME}.qrc.in ${Launcher_APP_BINARY_NAME}.qr
 configure_file(${Launcher_APP_BINARY_NAME}.manifest.in ${Launcher_APP_BINARY_NAME}.manifest @ONLY)
 configure_file(${Launcher_APP_BINARY_NAME}.ico ${Launcher_APP_BINARY_NAME}.ico COPYONLY)
 configure_file(${Launcher_SVGFileName} ${Launcher_SVGFileName} COPYONLY)
-configure_file(${Launcher_AppID}.mime.xml ${Launcher_AppID}.xml COPYONLY)
 
 if(MSVC)
     set(Launcher_MSVC_Redist_NSIS_Section [=[
