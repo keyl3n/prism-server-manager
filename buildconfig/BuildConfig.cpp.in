@@ -104,10 +104,6 @@ Config::Config()
         VERSION_CHANNEL = "unknown";
     }
 
-    NEWS_RSS_URL = "@Launcher_NEWS_RSS_URL@";
-    NEWS_OPEN_URL = "@Launcher_NEWS_OPEN_URL@";
-    WIKI_URL = "@Launcher_WIKI_URL@";
-    HELP_URL = "@Launcher_HELP_URL@";
     FLAME_API_KEY = "@Launcher_CURSEFORGE_API_KEY@";
     META_URL = "@Launcher_META_URL@";
     LEGACY_FMLLIBS_BASE_URL = "@Launcher_LEGACY_FMLLIBS_BASE_URL@";
@@ -116,11 +112,7 @@ Config::Config()
     OPENAL_LIBRARY_NAME = "@Launcher_OPENAL_LIBRARY_NAME@";
 
     BUG_TRACKER_URL = "@Launcher_BUG_TRACKER_URL@";
-    TRANSLATIONS_URL = "@Launcher_TRANSLATIONS_URL@";
     TRANSLATION_FILES_URL = "@Launcher_TRANSLATION_FILES_URL@";
-    MATRIX_URL = "@Launcher_MATRIX_URL@";
-    DISCORD_URL = "@Launcher_DISCORD_URL@";
-    SUBREDDIT_URL = "@Launcher_SUBREDDIT_URL@";
 }
 
 QString Config::versionString() const

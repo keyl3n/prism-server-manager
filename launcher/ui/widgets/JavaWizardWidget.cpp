@@ -231,32 +231,29 @@ JavaWizardWidget::ValidationStatus JavaWizardWidget::validate()
                     button = CustomMessageBox::selectable(
                                  this, tr("32-bit Java detected"),
                                  tr("You selected a 32-bit installation of Java, but allocated more than 2048MiB as maximum memory.\n"
-                                    "%1 will not be able to start Minecraft.\n"
+                                    "%1 will not be able to start Java servers.\n"
                                     "Do you wish to proceed?"
                                     "\n\n"
                                     "You can change the Java version in the settings later.\n")
                                      .arg(BuildConfig.LAUNCHER_DISPLAYNAME),
-                                 QMessageBox::Warning, QMessageBox::Yes | QMessageBox::No | QMessageBox::Help, QMessageBox::NoButton)
+                                 QMessageBox::Warning, QMessageBox::Yes | QMessageBox::No, QMessageBox::NoButton)
                                  ->exec();
 
                 } else {
                     button = CustomMessageBox::selectable(this, tr("No Java version selected"),
                                                           tr("You either didn't select a Java version or selected one that does not work.\n"
-                                                             "%1 will not be able to start Minecraft.\n"
+                                                             "%1 will not be able to start Java servers.\n"
                                                              "Do you wish to proceed without a functional version of Java?"
                                                              "\n\n"
                                                              "You can change the Java version in the settings later.\n")
                                                               .arg(BuildConfig.LAUNCHER_DISPLAYNAME),
-                                                          QMessageBox::Warning, QMessageBox::Yes | QMessageBox::No | QMessageBox::Help,
+                                                          QMessageBox::Warning, QMessageBox::Yes | QMessageBox::No,
                                                           QMessageBox::NoButton)
                                  ->exec();
                 }
                 switch (button) {
                     case QMessageBox::Yes:
                         return ValidationStatus::JavaBad;
-                    case QMessageBox::Help:
-                        DesktopServices::openUrl(QUrl(BuildConfig.HELP_URL.arg("java-wizard")));
-                        [[fallthrough]];
                     case QMessageBox::No:
                     /* fallthrough */
                     default:

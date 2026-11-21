@@ -118,27 +118,6 @@ class Config {
     QString GIT_REFSPEC;
 
     /**
-     * This is used to fetch the news RSS feed.
-     * It defaults in CMakeLists.txt to "https://multimc.org/rss.xml"
-     */
-    QString NEWS_RSS_URL;
-
-    /**
-     * URL that gets opened when the user clicks "More News"
-     */
-    QString NEWS_OPEN_URL;
-
-    /**
-     * URL that gets opened when the user clicks 'Launcher Help'
-     */
-    QString WIKI_URL;
-
-    /**
-     * URL (with arg %1 to be substituted with page-id) that gets opened when the user requests help in a dialog window
-     */
-    QString HELP_URL;
-
-    /**
      * Client API key for CurseForge
      */
     QString FLAME_API_KEY;
@@ -152,10 +131,6 @@ class Config {
     QString OPENAL_LIBRARY_NAME;
 
     QString BUG_TRACKER_URL;
-    QString TRANSLATIONS_URL;
-    QString MATRIX_URL;
-    QString DISCORD_URL;
-    QString SUBREDDIT_URL;
 
     QString DEFAULT_RESOURCE_BASE = "https://resources.download.minecraft.net/";
     QString LIBRARY_BASE = "https://libraries.minecraft.net/";
