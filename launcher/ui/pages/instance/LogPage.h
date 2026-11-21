@@ -36,6 +36,7 @@
 #pragma once
 
 #include <QIdentityProxyModel>
+#include <QSortFilterProxyModel>
 #include <QWidget>
 
 #include "BaseInstance.h"
@@ -48,6 +49,24 @@ class LogPage;
 class QTextCharFormat;
 class QLineEdit;
 class QPushButton;
+class QComboBox;
+
+/// Hides log lines below a minimum level
+class LogLevelFilterModel : public QSortFilterProxyModel {
+    Q_OBJECT
+   public:
+    enum class Filter { All, HideDebug, WarningsAndErrors, ErrorsOnly };
+
+    explicit LogLevelFilterModel(QObject* parent = nullptr) : QSortFilterProxyModel(parent) {}
+    void setFilter(Filter filter);
+    Filter filter() const { return m_filter; }
+
+   protected:
+    bool filterAcceptsRow(int sourceRow, const QModelIndex& sourceParent) const override;
+
+   private:
+    Filter m_filter = Filter::All;
+};
 
 class LogFormatProxyModel : public QIdentityProxyModel {
    public:
@@ -93,6 +112,7 @@ class LogPage : public QWidget, public BasePage {
     void onInstanceLaunchTaskChanged(LaunchTask* proc);
     void sendCommand();
     void updateCommandInput();
+    void levelFilterChanged(int index);
 
    protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
@@ -101,17 +121,30 @@ class LogPage : public QWidget, public BasePage {
     void modelStateToUI();
     void UIToModelState();
     void setInstanceLaunchTaskChanged(LaunchTask* proc, bool initial);
+    /// Completes the word at the cursor of the command input; repeated calls cycle through the matches
+    void completeCommand();
+    QStringList completionCandidates(bool firstWord) const;
+    void saveCommandHistory();
 
    private:
     Ui::LogPage* ui;
     BaseInstance* m_instance;
     LaunchTask* m_process;
 
+    LogLevelFilterModel* m_levelFilter;
     LogFormatProxyModel* m_proxy;
     shared_qobject_ptr<LogModel> m_model;
 
+    QComboBox* m_levelFilterBox = nullptr;
     QLineEdit* m_commandInput = nullptr;
     QPushButton* m_sendButton = nullptr;
     QStringList m_commandHistory;
     int m_historyIndex = 0;
+
+    // tab completion state
+    QStringList m_completions;
+    int m_completionIndex = -1;
+    int m_completionStart = 0;
+    int m_completionEnd = 0;
+    QString m_completionBase;
 };

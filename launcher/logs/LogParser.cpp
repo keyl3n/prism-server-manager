@@ -322,11 +322,17 @@ std::optional<LogParser::ParsedItem> LogParser::parseLog4J()
 
 MessageLevel LogParser::guessLevel(const QString& line, MessageLevel previous)
 {
-    static const QRegularExpression LINE_WITH_LEVEL("^\\[(?<timestamp>[0-9:]+)\\] \\[[^/]+/(?<level>[^\\]]+)\\]");
+    // Vanilla, Fabric and Forge: "[12:00:00] [Server thread/INFO]: ..." or "[21Nov2026 12:00:00.123] [main/WARN] [...]: ..."
+    static const QRegularExpression LINE_WITH_LEVEL("^\\[(?<timestamp>[^\\]]+)\\] \\[[^/\\]]+/(?<level>[^\\]]+)\\]");
+    // Paper, Velocity and Bedrock: "[12:00:00 INFO]: ..." or "[2026-01-01 12:00:00:000 WARN] ..."
+    static const QRegularExpression LINE_WITH_INLINE_LEVEL(
+        "^\\[(?<timestamp>[0-9:. \\-]+) (?<level>TRACE|DEBUG|INFO|WARN|WARNING|ERROR|FATAL)\\]");
     auto match = LINE_WITH_LEVEL.match(line);
+    if (!match.hasMatch()) {
+        match = LINE_WITH_INLINE_LEVEL.match(line);
+    }
     if (match.hasMatch()) {
         // New style logs from log4j
-        QString timestamp = match.captured("timestamp");
         QString levelStr = match.captured("level");
 
         return MessageLevel::fromName(levelStr);

@@ -35,7 +35,10 @@
  *      limitations under the License.
  */
 
+#include <QComboBox>
 #include <QGridLayout>
+#include <QJsonArray>
+#include <QJsonDocument>
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QPushButton>
@@ -56,6 +59,62 @@
 #include "ui/themes/ThemeManager.h"
 
 #include <BuildConfig.h>
+
+namespace {
+// commands of the Java server, plus the most used ones of popular server software
+const QStringList s_javaCommands = {
+    "advancement", "attribute", "ban",        "ban-ip",   "banlist",     "bossbar",        "clear",       "clone",
+    "damage",      "data",      "datapack",   "debug",    "defaultgamemode", "deop",       "difficulty",  "effect",
+    "enchant",     "execute",   "experience", "fill",     "fillbiome",   "forceload",      "function",    "gamemode",
+    "gamerule",    "give",      "help",       "item",     "jfr",         "kick",           "kill",        "list",
+    "locate",      "loot",      "me",         "msg",      "op",          "pardon",         "pardon-ip",   "particle",
+    "perf",        "place",     "playsound",  "random",   "recipe",      "reload",         "ride",        "save-all",
+    "save-off",    "save-on",   "say",        "schedule", "scoreboard",  "seed",           "setblock",    "setidletimeout",
+    "setworldspawn", "spawnpoint", "spectate", "spreadplayers", "stop",  "stopsound",      "summon",      "tag",
+    "team",        "teammsg",   "teleport",   "tell",     "tellraw",     "tick",           "time",        "title",
+    "tm",          "tp",        "transfer",   "trigger",  "w",           "weather",        "whitelist",   "worldborder",
+    "xp",
+};
+const QStringList s_pluginServerCommands = { "plugins", "pl", "version", "ver", "tps", "mspt", "timings", "restart" };
+const QStringList s_velocityCommands = { "velocity", "server", "glist", "send", "shutdown", "end", "callback" };
+const QStringList s_bedrockCommands = {
+    "allowlist", "changesetting", "clear",    "clearspawnpoint", "clone",    "damage",  "deop",     "difficulty",
+    "effect",    "enchant",       "execute",  "fill",            "gamemode", "gamerule", "give",    "kick",
+    "kill",      "list",          "locate",   "me",              "msg",      "op",      "permission", "playsound",
+    "reload",    "save",          "say",      "scoreboard",      "setblock", "setmaxplayers", "setworldspawn",
+    "spawnpoint", "stop",         "summon",   "tag",             "teleport", "tell",    "tellraw",  "time",
+    "title",     "tp",            "transfer", "weather",         "xp",
+};
+}  // namespace
+
+void LogLevelFilterModel::setFilter(Filter filter)
+{
+    if (m_filter == filter) {
+        return;
+    }
+    m_filter = filter;
+    invalidateRowsFilter();
+}
+
+bool LogLevelFilterModel::filterAcceptsRow(int sourceRow, const QModelIndex& sourceParent) const
+{
+    if (m_filter == Filter::All) {
+        return true;
+    }
+    auto value = sourceModel()->index(sourceRow, 0, sourceParent).data(LogModel::LevelRole).toInt();
+    MessageLevel level(static_cast<MessageLevel::Enum>(value));
+    switch (m_filter) {
+        case Filter::All:
+            return true;
+        case Filter::HideDebug:
+            return level != MessageLevel::Trace && level != MessageLevel::Debug;
+        case Filter::WarningsAndErrors:
+            return level >= MessageLevel::Warning || level == MessageLevel::StdErr;
+        case Filter::ErrorsOnly:
+            return level >= MessageLevel::Error || level == MessageLevel::StdErr;
+    }
+    return true;
+}
 
 QVariant LogFormatProxyModel::data(const QModelIndex& index, int role) const
 {
@@ -137,7 +196,19 @@ LogPage::LogPage(BaseInstance* instance, QWidget* parent) : QWidget(parent), ui(
 {
     ui->setupUi(this);
 
+    m_levelFilter = new LogLevelFilterModel(this);
     m_proxy = new LogFormatProxyModel(this);
+    m_proxy->setSourceModel(m_levelFilter);
+
+    // which lines to show
+    m_levelFilterBox = new QComboBox(this);
+    m_levelFilterBox->addItem(tr("All messages"));
+    m_levelFilterBox->addItem(tr("Hide debug messages"));
+    m_levelFilterBox->addItem(tr("Warnings and errors"));
+    m_levelFilterBox->addItem(tr("Errors only"));
+    m_levelFilterBox->setToolTip(tr("Show only messages of these levels"));
+    ui->horizontalLayout->insertWidget(3, m_levelFilterBox);
+    connect(m_levelFilterBox, &QComboBox::currentIndexChanged, this, &LogPage::levelFilterChanged);
 
     // set up fonts in the log proxy
     {
@@ -167,7 +238,19 @@ LogPage::LogPage(BaseInstance* instance, QWidget* parent) : QWidget(parent), ui(
         m_commandInput = new QLineEdit(this);
         m_commandInput->setPlaceholderText(tr("Type a server command and press Enter (e.g. \"say Hello\" or \"op Steve\")"));
         m_commandInput->setClearButtonEnabled(true);
+        m_commandInput->setToolTip(tr("Up and Down go through earlier commands, Tab completes commands and player names."));
         m_commandInput->installEventFilter(this);
+        // typing ends a tab completion cycle
+        connect(m_commandInput, &QLineEdit::textEdited, this, [this] { m_completions.clear(); });
+
+        // earlier commands of this server
+        auto history = QJsonDocument::fromJson(m_instance->settings()->get("ConsoleHistory").toString().toUtf8()).array();
+        for (const auto& entry : history) {
+            if (entry.isString()) {
+                m_commandHistory.append(entry.toString());
+            }
+        }
+        m_historyIndex = m_commandHistory.size();
         m_sendButton = new QPushButton(tr("Send"), this);
         if (grid) {
             grid->addWidget(m_commandInput, 3, 0, 1, 4);
@@ -237,12 +320,112 @@ void LogPage::sendCommand()
     }
     m_historyIndex = m_commandHistory.size();
     m_commandInput->clear();
+    m_completions.clear();
+    saveCommandHistory();
+}
+
+void LogPage::saveCommandHistory()
+{
+    m_instance->settings()->set("ConsoleHistory",
+                                QString::fromUtf8(QJsonDocument(QJsonArray::fromStringList(m_commandHistory)).toJson(QJsonDocument::Compact)));
+}
+
+QStringList LogPage::completionCandidates(bool firstWord) const
+{
+    auto* server = static_cast<ServerInstance*>(m_instance);
+    const auto type = server->serverType();
+    if (firstWord) {
+        if (type == Server::Type::Bedrock) {
+            return s_bedrockCommands;
+        }
+        if (type == Server::Type::Velocity) {
+            return s_velocityCommands;
+        }
+        QStringList commands = s_javaCommands;
+        switch (server->typeInfo().content) {
+            case Server::Content::Plugins:
+                commands << s_pluginServerCommands;
+                break;
+            case Server::Content::Mods:
+                if (type == Server::Type::Forge) {
+                    commands << "forge";
+                } else if (type == Server::Type::NeoForge) {
+                    commands << "neoforge";
+                }
+                break;
+            case Server::Content::None:
+                break;
+        }
+        return commands;
+    }
+    QStringList arguments = server->onlinePlayers();
+    if (Server::isJava(type) && !server->typeInfo().proxy) {
+        arguments << "@a" << "@e" << "@p" << "@r" << "@s";
+    }
+    return arguments;
+}
+
+void LogPage::completeCommand()
+{
+    if (m_completions.isEmpty()) {
+        // start a new completion for the word in front of the cursor
+        const auto text = m_commandInput->text();
+        const int cursor = m_commandInput->cursorPosition();
+        const int start = text.lastIndexOf(' ', cursor - 1) + 1;
+        const auto prefix = text.mid(start, cursor - start);
+        // commands typed with a leading slash still complete
+        const bool firstWord = text.left(start).trimmed().isEmpty();
+        const auto word = firstWord && prefix.startsWith('/') ? prefix.mid(1) : prefix;
+
+        QStringList matches;
+        for (const auto& candidate : completionCandidates(firstWord)) {
+            if (candidate.startsWith(word, Qt::CaseInsensitive) && !matches.contains(candidate)) {
+                matches.append(candidate);
+            }
+        }
+        if (matches.isEmpty()) {
+            return;
+        }
+        std::sort(matches.begin(), matches.end(), [](const QString& a, const QString& b) { return a.compare(b, Qt::CaseInsensitive) < 0; });
+        m_completions = matches;
+        m_completionIndex = -1;
+        m_completionStart = firstWord && prefix.startsWith('/') ? start + 1 : start;
+        m_completionEnd = cursor;
+        m_completionBase = text;
+    }
+
+    m_completionIndex = (m_completionIndex + 1) % m_completions.size();
+    auto completion = m_completions.at(m_completionIndex);
+    // a single match is final: add a space to go on with the next argument
+    if (m_completions.size() == 1 && !m_completionBase.mid(m_completionEnd).startsWith(' ')) {
+        completion += ' ';
+    }
+    m_commandInput->setText(m_completionBase.left(m_completionStart) + completion + m_completionBase.mid(m_completionEnd));
+    m_commandInput->setCursorPosition(m_completionStart + completion.size());
+    if (m_completions.size() == 1) {
+        m_completions.clear();
+    }
+}
+
+void LogPage::levelFilterChanged(int index)
+{
+    // the log view only understands appended lines, so it is filled again from scratch
+    ui->text->setModel(nullptr);
+    m_levelFilter->setFilter(static_cast<LogLevelFilterModel::Filter>(index));
+    ui->text->setModel(m_proxy);
 }
 
 bool LogPage::eventFilter(QObject* watched, QEvent* event)
 {
     if (watched == m_commandInput && event->type() == QEvent::KeyPress) {
         auto* key = static_cast<QKeyEvent*>(event);
+        if (key->key() == Qt::Key_Tab && key->modifiers() == Qt::NoModifier) {
+            completeCommand();
+            return true;
+        }
+        if (key->key() != Qt::Key_Shift) {
+            m_completions.clear();
+        }
         if (key->key() == Qt::Key_Up && !m_commandHistory.isEmpty()) {
             m_historyIndex = qMax(0, m_historyIndex - 1);
             m_commandInput->setText(m_commandHistory.at(m_historyIndex));
@@ -295,14 +478,14 @@ void LogPage::setInstanceLaunchTaskChanged(LaunchTask* proc, bool initial)
     m_process = proc;
     if (m_process) {
         m_model = proc->getLogModel();
-        m_proxy->setSourceModel(m_model.get());
+        m_levelFilter->setSourceModel(m_model.get());
         if (initial) {
             modelStateToUI();
         } else {
             UIToModelState();
         }
     } else {
-        m_proxy->setSourceModel(nullptr);
+        m_levelFilter->setSourceModel(nullptr);
         m_model.reset();
     }
 }

@@ -66,6 +66,7 @@ ServerInstance::ServerInstance(SettingsObject* globalSettings, std::unique_ptr<S
     m_settings->registerSetting("StopCommand", "");
     m_settings->registerSetting("StartWithManager", false);
     m_settings->registerSetting("EulaAccepted", false);
+    m_settings->registerSetting("ConsoleHistory", "");
 }
 
 ServerInstance::~ServerInstance() = default;
