@@ -2,6 +2,23 @@
 
 Each release's section is used as its release notes. Add a `## X.Y.Z` section here before tagging a new version.
 
+## 0.1.2
+
+### Added
+
+- Linux (x86_64) builds: an AppImage and a portable tarball.
+- macOS builds for Intel and Apple Silicon (macOS 12 or newer): a disk image and a zip.
+
+### Changed
+
+- The mod browser only shows mods that run on a server by default. Client-only mods like minimaps and shaders are hidden; untick "Server" in the filters to see everything.
+- Bedrock servers aren't offered on macOS, as Mojang only publishes the Bedrock Dedicated Server for Windows and Linux.
+- On Linux and macOS, building Spigot or CraftBukkit checks that Git is installed first and explains how to get it.
+
+### Fixed
+
+- A deleted server stayed in the list when some of its files couldn't be removed. It now disappears, and a message says where the leftover files are.
+
 ## 0.1.1
 
 ### Fixed
