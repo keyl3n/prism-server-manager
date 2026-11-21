@@ -2,6 +2,16 @@
 
 Each release's section is used as its release notes. Add a `## X.Y.Z` section here before tagging a new version.
 
+## 0.1.1
+
+### Fixed
+
+- The Download, Check for Updates and Change Version buttons on the Mods/Plugins and Data Packs pages did nothing.
+
+### Changed
+
+- The server properties editor has Save and Revert buttons that are always visible, and Ctrl+S saves. Changes are still saved automatically when the window is closed or the server is started.
+
 ## 0.1.0
 
 The first release of Prism Server Manager, a Minecraft server manager based on Prism Launcher 11.1.1.

@@ -185,7 +185,7 @@ set(Launcher_LEGACY_FMLLIBS_BASE_URL "https://files.prismlauncher.org/fmllibs/" 
 
 ######## Set version numbers ########
 # Release builds get the version from the git tag, see .github/workflows/release.yml
-set(Launcher_RELEASE_VERSION "0.1.0" CACHE STRING "Version of Prism Server Manager (MAJOR.MINOR.PATCH)")
+set(Launcher_RELEASE_VERSION "0.1.1" CACHE STRING "Version of Prism Server Manager (MAJOR.MINOR.PATCH)")
 if(NOT Launcher_RELEASE_VERSION MATCHES "^v?([0-9]+)\\.([0-9]+)\\.([0-9]+)$")
     message(FATAL_ERROR "Launcher_RELEASE_VERSION must look like 1.2.3, not \"${Launcher_RELEASE_VERSION}\"")
 endif()
