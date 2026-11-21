@@ -3,43 +3,49 @@
 
 # NAME
 
-@Launcher_APP_BINARY_NAME@ - a launcher and instance manager for Minecraft.
+@Launcher_APP_BINARY_NAME@ - create, run and manage Minecraft servers.
 
 
 # SYNOPSIS
 
-*@Launcher_APP_BINARY_NAME@* [OPTIONS...]
+*@Launcher_APP_BINARY_NAME@* [OPTIONS...] [URL...]
 
 
 # DESCRIPTION
 
-Prism Launcher is a custom launcher for Minecraft that allows you to easily manage
-multiple installations of Minecraft at once. It also allows you to easily
-install and remove mods by simply dragging and dropping.
-Here are the current features of Prism Launcher.
+@Launcher_DisplayName@ creates, runs and manages Minecraft servers: Vanilla, Fabric,
+Quilt, Forge, NeoForge, Paper, Folia, Purpur, Spigot, CraftBukkit, Velocity,
+Bedrock and custom server JARs. Every server has its own folder, software,
+settings, console, backups and schedule.
 
 # OPTIONS
 
 *-d, --dir*=DIRECTORY
-	Use DIRECTORY as the Prism Launcher root.
+	Use DIRECTORY as the data folder.
 
-*-l, --launch*=INSTANCE_ID
-	Launch the instance specified by INSTANCE_ID.
+*-l, --launch*=SERVER_ID
+	Start the server with the folder name SERVER_ID.
 
-*--show*=INSTANCE_ID
-	Show the configuration window of the instance specified by INSTANCE_ID.
+*--show*=SERVER_ID
+	Show the window of the server with the folder name SERVER_ID.
+
+*--show-window*
+	Show the main window, also when combined with --launch.
+
+*--minimized*
+	Start with the main window minimized.
+
+*-I, --import*=URL
+	Import a server archive, mod or plugin from a local path or URL.
 
 *--alive*
-	Write a small 'live.check' file after Prism Launcher starts.
+	Write a small 'live.check' file after @Launcher_DisplayName@ starts.
 
 *-h, --help*
 	Display help text and exit.
 
 *-v, --version*
 	Display program version and exit.
-
-*-a, --profile*=PROFILE
-	Use the account specified by PROFILE (only valid in combination with --launch).
 
 # ENVIRONMENT
 
@@ -73,9 +79,7 @@ variables, besides other common Qt variables:
 
 # RESOURCES
 
-GitHub: @Launcher_Git@
-
-Main website: https://@Launcher_Domain@
+Source code: @Launcher_Git@
 
 # AUTHORS
 
