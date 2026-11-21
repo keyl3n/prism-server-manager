@@ -494,8 +494,13 @@ void ServerInstance::handleServerOutput(const QStringList& lines)
     // Velocity: "[12:00:00 INFO]: Done (1.23s)!"
     // Bedrock: "[2026-01-01 12:00:00:000 INFO] Server started."
     static const QRegularExpression s_ready(R"((\]:? Done \([\d.,]+m?s\)!)|(\] Server started\.))");
-    static const QRegularExpression s_joined(R"(\]: ([A-Za-z0-9_.]{1,16}) joined the game\s*$)");
-    static const QRegularExpression s_left(R"(\]: ([A-Za-z0-9_.]{1,16}) left the game\s*$)");
+    // newer versions log broadcasts as "]: System chat: Steve joined the game"
+    static const QRegularExpression s_joined(R"(\]: (?:System chat: )?([A-Za-z0-9_.]{1,16}) joined the game\s*$)");
+    static const QRegularExpression s_left(R"(\]: (?:System chat: )?([A-Za-z0-9_.]{1,16}) left the game\s*$)");
+    // "]: Steve[/127.0.0.1:51093] logged in with entity id 1 at (...)" and "]: Steve lost connection: Disconnected"
+    // are printed by every Java server, even when the join/leave broadcast is changed or hidden by a plugin
+    static const QRegularExpression s_loggedIn(R"(\]: ([A-Za-z0-9_.]{1,16})\[[^\]]*\] logged in with entity id )");
+    static const QRegularExpression s_lostConnection(R"(\]: ([A-Za-z0-9_.]{1,16}) lost connection: )");
     static const QRegularExpression s_bedrockJoined(R"(Player connected: (.+?), xuid)");
     static const QRegularExpression s_bedrockLeft(R"(Player disconnected: (.+?), xuid)");
     static const QRegularExpression s_stopping(R"((\]: Stopping (the )?server)|(\] Server stop requested\.))");
@@ -514,12 +519,20 @@ void ServerInstance::handleServerOutput(const QStringList& lines)
             // chat message, don't let players fake join/leave messages
             continue;
         }
-        if (auto match = s_joined.match(line); match.hasMatch()) {
-            if (!players.contains(match.captured(1))) {
-                players.append(match.captured(1));
+        auto joined = s_joined.match(line);
+        if (!joined.hasMatch()) {
+            joined = s_loggedIn.match(line);
+        }
+        auto left = s_left.match(line);
+        if (!left.hasMatch()) {
+            left = s_lostConnection.match(line);
+        }
+        if (joined.hasMatch()) {
+            if (!players.contains(joined.captured(1))) {
+                players.append(joined.captured(1));
             }
-        } else if (auto match = s_left.match(line); match.hasMatch()) {
-            players.removeAll(match.captured(1));
+        } else if (left.hasMatch()) {
+            players.removeAll(left.captured(1));
         } else if (auto match = s_bedrockJoined.match(line); match.hasMatch()) {
             if (!players.contains(match.captured(1))) {
                 players.append(match.captured(1));
