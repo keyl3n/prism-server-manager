@@ -22,6 +22,7 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QStandardPaths>
 
 #include "Application.h"
 #include "FileSystem.h"
@@ -571,6 +572,15 @@ void InstallServer::installBuildTools()
     // BuildTools keeps its git checkouts between runs, which makes rebuilding much faster
     const auto buildToolsDir = FS::PathCombine(APPLICATION->dataRoot(), "cache", "buildtools");
     const auto jar = FS::PathCombine(buildToolsDir, "BuildTools.jar");
+
+#ifndef Q_OS_WIN
+    // BuildTools downloads its own copy of Git only on Windows
+    if (QStandardPaths::findExecutable("git").isEmpty()) {
+        emitFailed(tr("Building Spigot and CraftBukkit needs Git, which wasn't found. Install Git (for example through your package "
+                      "manager, or on macOS with \"xcode-select --install\") and start the server again."));
+        return;
+    }
+#endif
 
     emit logLine(tr("Spigot and CraftBukkit can't be downloaded directly; they are compiled locally with SpigotMC BuildTools. "
                     "This takes a few minutes the first time."),

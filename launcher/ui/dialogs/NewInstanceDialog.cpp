@@ -165,6 +165,12 @@ QList<BasePage*> NewInstanceDialog::getPages()
     importPage = new ImportPage(this);
 
     for (const auto& type : Server::allTypes()) {
+#if !defined(Q_OS_WIN) && !defined(Q_OS_LINUX)
+        // Mojang only publishes the Bedrock Dedicated Server for Windows and Linux
+        if (type.type == Server::Type::Bedrock) {
+            continue;
+        }
+#endif
         pages.append(new ServerTypePage(this, type.type));
     }
     pages.append(importPage);
