@@ -1,0 +1,139 @@
+name: Build
+
+# Builds the Windows release: a zip, a portable zip and an installer.
+# Runs for releases (see release.yml) and can be started by hand from the Actions tab.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Version to build, e.g. 1.2.3
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to build, e.g. 1.2.3
+        type: string
+        default: 0.0.0
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.version }}
+  cancel-in-progress: true
+
+env:
+  QT_VERSION: 6.10.2
+  VCPKG_TRIPLET: x64-mingw-static-release
+  # vcpkg's built C++ dependencies are cached between runs, building them takes a while
+  VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}\vcpkg-cache
+
+jobs:
+  windows:
+    name: Windows (x64)
+    runs-on: windows-2022
+
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          submodules: true
+
+      - name: Install Java
+        # needed for the Java helper programs; newer JDKs can't target the Java version they need
+        uses: actions/setup-java@v5
+        with:
+          distribution: zulu
+          java-version: 17
+
+      - name: Install Qt and MinGW
+        uses: jurplel/install-qt-action@v4
+        with:
+          aqtversion: "==3.3.*"
+          version: ${{ env.QT_VERSION }}
+          arch: win64_mingw
+          modules: qtimageformats
+          tools: tools_mingw1310,qt.tools.win64_mingw1310 tools_ninja,qt.tools.ninja
+          cache: true
+
+      - name: Put MinGW and Ninja first on PATH
+        run: |
+          "$env:IQTA_TOOLS\mingw1310_64\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          "$env:IQTA_TOOLS\Ninja" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          New-Item -ItemType Directory -Force $env:VCPKG_DEFAULT_BINARY_CACHE | Out-Null
+
+      - name: Restore vcpkg cache
+        uses: actions/cache@v5
+        with:
+          path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
+          key: vcpkg-${{ env.VCPKG_TRIPLET }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'cmake/vcpkg-ports/**') }}
+          restore-keys: vcpkg-${{ env.VCPKG_TRIPLET }}-
+
+      - name: Configure
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          gcc --version | Select-Object -First 1
+          cmake -S . -B build -G Ninja `
+            -DCMAKE_BUILD_TYPE=Release `
+            "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT\scripts\buildsystems\vcpkg.cmake" `
+            "-DVCPKG_TARGET_TRIPLET=$env:VCPKG_TRIPLET" `
+            "-DVCPKG_HOST_TRIPLET=$env:VCPKG_TRIPLET" `
+            "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" `
+            -DENABLE_LTO=OFF `
+            -DLauncher_ENABLE_JAVA_DOWNLOADER=ON `
+            -DLauncher_BUILD_PLATFORM=github `
+            "-DLauncher_VERSION=$env:VERSION" `
+            -DBUILD_TESTING=ON
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Test
+        # the FileSystem test needs administrator rights for symbolic links
+        run: ctest --test-dir build -E FileSystem --output-on-failure
+
+      - name: Package
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $name = "PrismServerManager-Windows-x64"
+
+          cmake --install build --prefix install
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+          # portable: same files plus the marker that keeps data next to the program
+          Copy-Item -Recurse install install-portable
+          cmake --install build --prefix install-portable --component portable
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+          New-Item -ItemType Directory dist | Out-Null
+          Compress-Archive -Path install\* -DestinationPath "dist\$name-$env:VERSION.zip"
+          Compress-Archive -Path install-portable\* -DestinationPath "dist\$name-Portable-$env:VERSION.zip"
+
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
+            choco install nsis --no-progress -y
+            $env:PATH += ";${env:ProgramFiles(x86)}\NSIS"
+          }
+          Push-Location install
+          makensis -NOCD "$env:GITHUB_WORKSPACE\build\program_info\win_install.nsi"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Pop-Location
+          Move-Item PrismServerManager-Setup.exe "dist\$name-Setup-$env:VERSION.exe"
+
+          Get-ChildItem dist | Format-Table Name, Length
+
+      - name: Upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-x64
+          path: dist/*
+          if-no-files-found: error
