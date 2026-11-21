@@ -62,3 +62,6 @@ flatbuild
 
 # Snap
 *.snap
+
+# local vcpkg checkout used by scripts/build.ps1
+cmake/vcpkg/
