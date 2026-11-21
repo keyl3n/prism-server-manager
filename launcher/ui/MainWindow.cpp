@@ -1188,10 +1188,16 @@ void MainWindow::on_actionDeleteInstance_triggered()
     if (!checkLinkedInstances(id, this, tr("Deleting")))
         return;
 
+    auto root = m_selectedInstance->instanceRoot();
     if (APPLICATION->instances()->trashInstance(id)) {
         ui->actionUndoTrashInstance->setEnabled(APPLICATION->instances()->trashedSomething());
-    } else {
-        APPLICATION->instances()->deleteInstance(id);
+    } else if (!APPLICATION->instances()->deleteInstance(id)) {
+        CustomMessageBox::selectable(this, tr("Deletion Incomplete"),
+                                     tr("Some of the server's files could not be deleted, probably because another program is using them.\n\n"
+                                        "You can delete what's left yourself:\n%1")
+                                         .arg(QDir::toNativeSeparators(root)),
+                                     QMessageBox::Warning, QMessageBox::Ok)
+            ->exec();
     }
     APPLICATION->settings()->set("SelectedInstance", QString());
     selectionBad();

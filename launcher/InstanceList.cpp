@@ -420,12 +420,12 @@ bool InstanceList::undoTrashInstance()
     return ok;
 }
 
-void InstanceList::deleteInstance(const InstanceId& id)
+bool InstanceList::deleteInstance(const InstanceId& id)
 {
     auto inst = getInstanceById(id);
     if (!inst) {
         qWarning() << "Cannot delete instance" << id << ". No such instance is present (deleted externally?).";
-        return;
+        return false;
     }
 
     QString cachedGroupId = m_instanceGroupIndex[id];
@@ -436,20 +436,26 @@ void InstanceList::deleteInstance(const InstanceId& id)
     }
 
     qDebug() << "Will delete instance" << id;
+    auto shortcuts = inst->shortcuts();
     if (!FS::deletePath(inst->instanceRoot())) {
         qWarning() << "Deletion of instance" << id << "has not been completely successful...";
-        return;
+        // files that could be deleted are gone, possibly including instance.cfg. When only the folder itself is left,
+        // the instances folder doesn't change and the watcher doesn't notice, so reload the list here.
+        emit instancesChanged();
+        return false;
     }
 
     qDebug() << "Instance" << id << "has been deleted by the launcher.";
 
-    for (const auto& [name, filePath, target] : inst->shortcuts()) {
+    for (const auto& [name, filePath, target] : shortcuts) {
         if (!FS::deletePath(filePath)) {
             qWarning() << "Deletion of shortcut" << name << "at path" << filePath << "for instance" << id << "has not been successful...";
             continue;
         }
         qDebug() << "Shortcut" << name << "at path" << filePath << "for instance" << id << "has been deleted by the launcher.";
     }
+    emit instancesChanged();
+    return true;
 }
 
 static QMap<InstanceId, InstanceLocator> getIdMapping(const std::vector<std::unique_ptr<ServerInstance>>& list)

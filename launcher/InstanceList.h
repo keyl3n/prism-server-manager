@@ -119,7 +119,7 @@ class InstanceList : public QAbstractListModel {
     bool trashInstance(const InstanceId& id);
     bool trashedSomething() const;
     bool undoTrashInstance();
-    void deleteInstance(const InstanceId& id);
+    bool deleteInstance(const InstanceId& id);
 
     // Wrap an instance creation task in some more task machinery and make it ready to be used
     Task* wrapInstanceTask(InstanceTask* task);
