@@ -77,7 +77,8 @@ class ModrinthAPI : public ResourceAPI {
             case ModPlatform::Side::ClientSide:
                 return { R"("client_side:required","client_side:optional"],["server_side:optional","server_side:unsupported")" };
             case ModPlatform::Side::ServerSide:
-                return { R"("server_side:required","server_side:optional"],["client_side:optional","client_side:unsupported")" };
+                // anything that runs on a server, also mods that are needed on the client too
+                return { R"("server_side:required","server_side:optional")" };
             case ModPlatform::Side::UniversalSide:
                 return { R"("client_side:required"],["server_side:required")" };
             case ModPlatform::Side::NoSide:

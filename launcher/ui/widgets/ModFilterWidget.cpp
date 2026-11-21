@@ -175,9 +175,19 @@ ModFilterWidget::ModFilterWidget(ServerInstance* instance, bool extended)
     connect(ui->alphaCb, &QCheckBox::stateChanged, this, &ModFilterWidget::onReleaseFilterChanged);
     connect(ui->unknownCb, &QCheckBox::stateChanged, this, &ModFilterWidget::onReleaseFilterChanged);
 
+    ui->serverSide->setToolTip(tr("Only show mods that run on a server"));
+    ui->clientSide->setToolTip(tr("Only show mods that run on the client"));
+
     setHidden(true);
     loadVersionList();
     prepareBasicFilter();
+
+    // client-only mods (minimaps, shaders, ...) do nothing on a server, so they're hidden by default
+    if (extended && m_instance && !ModPlatform::isPluginLoaders(m_filter->loaders)) {
+        ui->serverSide->setChecked(true);
+        m_filter->side = ModPlatform::Side::ServerSide;
+        m_filter_changed = false;
+    }
 }
 
 auto ModFilterWidget::getFilter() -> std::shared_ptr<Filter>
