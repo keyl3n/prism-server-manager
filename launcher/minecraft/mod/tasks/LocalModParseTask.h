@@ -14,6 +14,10 @@ ModDetails ReadFabricModInfo(QByteArray contents);
 ModDetails ReadQuiltModInfo(QByteArray contents);
 ModDetails ReadForgeInfo(QByteArray contents);
 ModDetails ReadLiteModInfo(QByteArray contents);
+/// Reads the plugin.yml of Bukkit, Spigot and Paper plugins (also paper-plugin.yml and bungee.yml)
+ModDetails ReadBukkitPluginInfo(QByteArray contents);
+/// Reads the velocity-plugin.json of Velocity plugins
+ModDetails ReadVelocityPluginInfo(QByteArray contents);
 
 enum class ProcessingLevel { Full, BasicInfoOnly };
 

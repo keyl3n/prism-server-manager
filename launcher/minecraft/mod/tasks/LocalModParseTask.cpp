@@ -533,6 +533,127 @@ ModDetails ReadLiteModInfo(QByteArray contents)
 }
 
 // https://git.sleeping.town/unascribed/NilLoader/src/commit/d7fc87b255fc31019ff90f80d45894927fac6efc/src/main/java/nilloader/api/NilMetadata.java#L64
+namespace {
+QString unquoteYaml(QString value)
+{
+    value = value.trimmed();
+    if (value.size() >= 2 && ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith('\'') && value.endsWith('\'')))) {
+        value = value.mid(1, value.size() - 2);
+    }
+    return value;
+}
+
+QStringList yamlList(const QString& value)
+{
+    QStringList result;
+    auto inner = value.trimmed();
+    if (inner.startsWith('[') && inner.endsWith(']')) {
+        inner = inner.mid(1, inner.size() - 2);
+    }
+    for (const auto& item : inner.split(',', Qt::SkipEmptyParts)) {
+        auto entry = unquoteYaml(item);
+        if (!entry.isEmpty()) {
+            result << entry;
+        }
+    }
+    return result;
+}
+}  // namespace
+
+// https://docs.papermc.io/paper/dev/plugin-yml
+// Only the flat top level keys are needed, so this reads just those instead of being a full YAML parser.
+ModDetails ReadBukkitPluginInfo(QByteArray contents)
+{
+    ModDetails details;
+    QMap<QString, QString> values;
+    QMap<QString, QStringList> lists;
+
+    QString currentKey;
+    bool foldedValue = false;
+    for (const auto& rawLine : QString::fromUtf8(contents).split(s_newlineRegex)) {
+        if (rawLine.trimmed().isEmpty() || rawLine.trimmed().startsWith('#')) {
+            continue;
+        }
+        const bool indented = rawLine.front().isSpace();
+        if (!indented) {
+            currentKey.clear();
+            foldedValue = false;
+            const auto colon = rawLine.indexOf(':');
+            if (colon <= 0) {
+                continue;
+            }
+            const auto key = rawLine.left(colon).trimmed();
+            const auto value = rawLine.mid(colon + 1).trimmed();
+            currentKey = key;
+            if (value.isEmpty()) {
+                continue;  // block list or map follows
+            }
+            if (value == ">" || value == "|" || value == ">-" || value == "|-") {
+                foldedValue = true;
+                continue;
+            }
+            if (value.startsWith('[')) {
+                lists[key] = yamlList(value);
+            } else {
+                values[key] = unquoteYaml(value);
+            }
+            continue;
+        }
+        if (currentKey.isEmpty()) {
+            continue;
+        }
+        const auto line = rawLine.trimmed();
+        if (foldedValue) {
+            auto& text = values[currentKey];
+            text += (text.isEmpty() ? "" : " ") + line;
+        } else if (line.startsWith("- ")) {
+            lists[currentKey] << unquoteYaml(line.mid(2));
+        }
+    }
+
+    details.mod_id = values.value("name");
+    details.name = values.value("name");
+    details.version = values.value("version");
+    details.description = values.value("description");
+    details.homeurl = values.value("website");
+    details.authors = lists.value("authors");
+    if (values.contains("author")) {
+        details.authors.prepend(values.value("author"));
+    }
+    if (values.contains("authors")) {
+        details.authors << values.value("authors");
+    }
+    for (const auto& key : { QString("depend"), QString("dependencies") }) {
+        details.dependencies << lists.value(key);
+    }
+    return details;
+}
+
+// https://docs.papermc.io/velocity/dev/api-basics
+ModDetails ReadVelocityPluginInfo(QByteArray contents)
+{
+    ModDetails details;
+    QJsonParseError error;
+    auto doc = QJsonDocument::fromJson(contents, &error);
+    if (error.error != QJsonParseError::NoError || !doc.isObject()) {
+        qWarning() << "Invalid velocity-plugin.json:" << error.errorString();
+        return details;
+    }
+    auto object = doc.object();
+    details.mod_id = object.value("id").toString();
+    details.name = object.value("name").toString(details.mod_id);
+    details.version = object.value("version").toString();
+    details.description = object.value("description").toString();
+    details.homeurl = object.value("url").toString();
+    for (const auto& author : object.value("authors").toArray()) {
+        details.authors << author.toString();
+    }
+    for (const auto& dependency : object.value("dependencies").toArray()) {
+        details.dependencies << dependency.toObject().value("id").toString();
+    }
+    return details;
+}
+
 ModDetails ReadNilModInfo(QByteArray contents, QString fname)
 {
     ModDetails details;
@@ -585,10 +706,29 @@ bool processZIP(Mod& mod, [[maybe_unused]] ProcessingLevel level)
     QString manifestVersion = {};
     QByteArray nilData = {};
     QString nilFilePath = {};
+    // server plugin metadata, only used when the archive isn't also a mod
+    ModDetails pluginDetails;
+    bool isPlugin = false;
 
-    if (!zip.parse([&details, &baseForgePopulated, &manifestVersion, &isValid, &nilData, &isNilMod, &nilFilePath](
-                       MMCZip::ArchiveReader::File* file, bool& stop) {
+    if (!zip.parse([&details, &baseForgePopulated, &manifestVersion, &isValid, &nilData, &isNilMod, &nilFilePath, &pluginDetails,
+                    &isPlugin](MMCZip::ArchiveReader::File* file, bool& stop) {
             auto filePath = file->filename();
+
+            // paper-plugin.yml comes with a plugin.yml for older servers sometimes, either one is fine
+            if (filePath == "plugin.yml" || filePath == "paper-plugin.yml" || filePath == "bungee.yml") {
+                if (!isPlugin) {
+                    pluginDetails = ReadBukkitPluginInfo(file->readAll());
+                    isPlugin = true;
+                } else {
+                    file->skip();
+                }
+                return true;
+            }
+            if (filePath == "velocity-plugin.json") {
+                pluginDetails = ReadVelocityPluginInfo(file->readAll());
+                isPlugin = true;
+                return true;
+            }
 
             if (filePath == "META-INF/mods.toml" || filePath == "META-INF/neoforge.mods.toml") {
                 details = ReadMCModTOML(file->readAll());
@@ -668,6 +808,10 @@ bool processZIP(Mod& mod, [[maybe_unused]] ProcessingLevel level)
     }
     if (isNilMod) {
         details = ReadNilModInfo(nilData, nilFilePath);
+        isValid = true;
+    }
+    if (!isValid && isPlugin && !pluginDetails.name.isEmpty()) {
+        details = pluginDetails;
         isValid = true;
     }
     if (isValid) {
