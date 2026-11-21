@@ -121,3 +121,9 @@ void ModPage::addResourceToPage(ModPlatform::IndexedPack::Ptr pack,
 }
 
 }  // namespace ResourceDownload
+
+bool ResourceDownload::ModPage::isPluginPage() const
+{
+    auto* server = dynamic_cast<const ServerInstance*>(&m_baseInstance);
+    return server && server->typeInfo().content == Server::Content::Plugins;
+}

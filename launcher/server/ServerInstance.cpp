@@ -629,6 +629,19 @@ QList<ModPlatform::ModLoaderType> ServerInstance::modLoadersList() const
             return { ModPlatform::Forge };
         case Server::Type::NeoForge:
             return { ModPlatform::NeoForge };
+        // plugin servers also run the plugins of the platforms they are forked from
+        case Server::Type::Bukkit:
+            return { ModPlatform::Bukkit };
+        case Server::Type::Spigot:
+            return { ModPlatform::Spigot, ModPlatform::Bukkit };
+        case Server::Type::Paper:
+            return { ModPlatform::Paper, ModPlatform::Spigot, ModPlatform::Bukkit };
+        case Server::Type::Purpur:
+            return { ModPlatform::Purpur, ModPlatform::Paper, ModPlatform::Spigot, ModPlatform::Bukkit };
+        case Server::Type::Folia:
+            return { ModPlatform::Folia };
+        case Server::Type::Velocity:
+            return { ModPlatform::Velocity };
         default:
             return {};
     }

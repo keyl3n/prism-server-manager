@@ -44,7 +44,8 @@ class ModrinthAPI : public ResourceAPI {
         QStringList l;
         for (auto loader : { ModPlatform::NeoForge, ModPlatform::Forge, ModPlatform::Fabric, ModPlatform::Quilt, ModPlatform::LiteLoader,
                              ModPlatform::DataPack, ModPlatform::Babric, ModPlatform::BTA, ModPlatform::LegacyFabric, ModPlatform::Ornithe,
-                             ModPlatform::Rift }) {
+                             ModPlatform::Rift, ModPlatform::Bukkit, ModPlatform::Spigot, ModPlatform::Paper, ModPlatform::Purpur,
+                             ModPlatform::Folia, ModPlatform::Velocity }) {
             if ((types & loader) != 0U) {
                 l << getModLoaderAsString(loader);
             }
@@ -146,7 +147,12 @@ class ModrinthAPI : public ResourceAPI {
             facets_list.append("[\"open_source:true\"]");
         }
 
-        facets_list.append(QString("[\"project_type:%1\"]").arg(resourceTypeParameter(args.type)));
+        // plugins are their own project type on Modrinth, they are searched for like mods of a plugin platform
+        auto projectType = resourceTypeParameter(args.type);
+        if (args.type == ModPlatform::ResourceType::Mod && args.loaders.has_value() && ModPlatform::isPluginLoaders(args.loaders.value())) {
+            projectType = "plugin";
+        }
+        facets_list.append(QString("[\"project_type:%1\"]").arg(projectType));
 
         return QString("[%1]").arg(facets_list.join(','));
     }
@@ -214,7 +220,8 @@ class ModrinthAPI : public ResourceAPI {
     {
         return (loaders & (ModPlatform::NeoForge | ModPlatform::Forge | ModPlatform::Fabric | ModPlatform::Quilt | ModPlatform::LiteLoader |
                            ModPlatform::DataPack | ModPlatform::Babric | ModPlatform::BTA | ModPlatform::LegacyFabric |
-                           ModPlatform::Ornithe | ModPlatform::Rift)) != 0;
+                           ModPlatform::Ornithe | ModPlatform::Rift | ModPlatform::Bukkit | ModPlatform::Spigot | ModPlatform::Paper |
+                           ModPlatform::Purpur | ModPlatform::Folia | ModPlatform::Velocity)) != 0;
     }
 
     std::optional<QString> getDependencyURL(const DependencySearchArgs& args) const override

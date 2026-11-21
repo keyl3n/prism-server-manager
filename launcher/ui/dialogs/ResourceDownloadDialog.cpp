@@ -297,6 +297,15 @@ ModDownloadDialog::ModDownloadDialog(QWidget* parent, ModFolderModel* mods, Base
     }
 }
 
+QString ModDownloadDialog::resourcesString() const
+{
+    auto* server = dynamic_cast<ServerInstance*>(m_instance);
+    if (server && server->typeInfo().content == Server::Content::Plugins) {
+        return tr("plugins");
+    }
+    return tr("mods");
+}
+
 QList<BasePage*> ModDownloadDialog::getPages()
 {
     QList<BasePage*> pages;

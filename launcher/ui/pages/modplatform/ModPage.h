@@ -43,9 +43,11 @@ class ModPage : public ResourcePage {
     }
 
     //: The plural version of 'mod'
-    QString resourcesString() const override { return tr("mods"); }
+    QString resourcesString() const override { return isPluginPage() ? tr("plugins") : tr("mods"); }
     //: The singular version of 'mods'
-    QString resourceString() const override { return tr("mod"); }
+    QString resourceString() const override { return isPluginPage() ? tr("plugin") : tr("mod"); }
+    /// Whether this page downloads plugins for a plugin server rather than mods
+    bool isPluginPage() const;
 
     QMap<QString, QString> urlHandlers() const override;
 

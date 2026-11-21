@@ -27,15 +27,15 @@ namespace ModPlatform {
 
 ModLoaderType operator|(ModLoaderType lhs, ModLoaderType rhs)
 {
-    return static_cast<ModLoaderType>(static_cast<std::uint16_t>(lhs) | static_cast<std::uint16_t>(rhs));
+    return static_cast<ModLoaderType>(static_cast<std::uint32_t>(lhs) | static_cast<std::uint32_t>(rhs));
 }
 
 static const QMap<QString, IndexedVersionType> s_indexed_version_type_names = { { "release", IndexedVersionType::Release },
                                                                                 { "beta", IndexedVersionType::Beta },
                                                                                 { "alpha", IndexedVersionType::Alpha } };
 
-static const QList<ModLoaderType> loaderList = { NeoForge, Forge, Cauldron,     LiteLoader, Quilt, Fabric,
-                                                 Babric,   BTA,   LegacyFabric, Ornithe,    Rift };
+static const QList<ModLoaderType> loaderList = { NeoForge, Forge,  Cauldron, LiteLoader, Quilt,  Fabric, Babric, BTA,     LegacyFabric,
+                                                 Ornithe,  Rift,   Bukkit,   Spigot,     Paper,  Purpur, Folia,  Velocity };
 
 QList<ModLoaderType> modLoaderTypesToList(ModLoaderTypes flags)
 {
@@ -125,6 +125,18 @@ auto getModLoaderAsString(ModLoaderType type) -> const QString
             return "ornithe";
         case Rift:
             return "rift";
+        case Bukkit:
+            return "bukkit";
+        case Spigot:
+            return "spigot";
+        case Paper:
+            return "paper";
+        case Purpur:
+            return "purpur";
+        case Folia:
+            return "folia";
+        case Velocity:
+            return "velocity";
         default:
             break;
     }
@@ -155,6 +167,18 @@ auto getModLoaderFromString(QString type) -> ModLoaderType
         return Ornithe;
     if (type == "rift")
         return Rift;
+    if (type == "bukkit")
+        return Bukkit;
+    if (type == "spigot")
+        return Spigot;
+    if (type == "paper")
+        return Paper;
+    if (type == "purpur")
+        return Purpur;
+    if (type == "folia")
+        return Folia;
+    if (type == "velocity")
+        return Velocity;
     return {};
 }
 

@@ -31,7 +31,7 @@ class QIODevice;
 
 namespace ModPlatform {
 
-enum class ModLoaderType : std::uint16_t {
+enum class ModLoaderType : std::uint32_t {
     NeoForge = 1U << 0U,
     Forge = 1U << 1U,
     Cauldron = 1U << 2U,
@@ -43,7 +43,14 @@ enum class ModLoaderType : std::uint16_t {
     BTA = 1U << 8U,
     LegacyFabric = 1U << 9U,
     Ornithe = 1U << 10U,
-    Rift = 1U << 11U
+    Rift = 1U << 11U,
+    // server plugin platforms
+    Bukkit = 1U << 12U,
+    Spigot = 1U << 13U,
+    Paper = 1U << 14U,
+    Purpur = 1U << 15U,
+    Folia = 1U << 16U,
+    Velocity = 1U << 17U
 };
 
 ModLoaderType operator|(ModLoaderType lhs, ModLoaderType rhs);
@@ -51,6 +58,15 @@ ModLoaderType operator|(ModLoaderType lhs, ModLoaderType rhs);
 using enum ModLoaderType;
 
 Q_DECLARE_FLAGS(ModLoaderTypes, ModLoaderType)
+
+/// Plugin platforms of plugin servers and proxies, as opposed to mod loaders
+inline constexpr std::uint32_t PluginLoaderMask = (1U << 12U) | (1U << 13U) | (1U << 14U) | (1U << 15U) | (1U << 16U) | (1U << 17U);
+/// Whether all the given loaders are server plugin platforms
+inline bool isPluginLoaders(ModLoaderTypes loaders)
+{
+    const auto x = static_cast<std::uint32_t>(loaders.toInt());
+    return x != 0U && (x & ~PluginLoaderMask) == 0U;
+}
 QList<ModLoaderType> modLoaderTypesToList(ModLoaderTypes flags);
 
 enum class ResourceProvider : std::uint8_t { MODRINTH, FLAME };
@@ -225,7 +241,7 @@ auto getModLoaderFromString(QString type) -> ModLoaderType;
 
 constexpr bool hasSingleModLoaderSelected(ModLoaderTypes l) noexcept
 {
-    auto x = static_cast<std::uint16_t>(l);
+    auto x = static_cast<std::uint32_t>(l.toInt());
     return (x != 0U) && ((x & (x - 1U)) == 0U);
 }
 

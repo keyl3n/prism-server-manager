@@ -239,6 +239,11 @@ void ModFilterWidget::prepareBasicFilter()
         ui->ornithe->setChecked(loaders & ModPlatform::Ornithe);
         ui->rift->setChecked(loaders & ModPlatform::Rift);
         m_filter->loaders = loaders;
+        if (ModPlatform::isPluginLoaders(loaders)) {
+            // plugins always target the server's platform, and run on the server only
+            ui->loaderGroup->hide();
+            ui->environmentGroup->hide();
+        }
         auto def = m_instance->minecraftVersion();
         m_filter->versions.emplace_back(def);
         ui->versions->setCheckedItems({ def });

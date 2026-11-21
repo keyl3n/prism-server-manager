@@ -111,7 +111,7 @@ class FlameAPI : public ResourceAPI {
         get_arguments.append("sortOrder=desc");
         if (args.loaders.has_value()) {
             ModPlatform::ModLoaderTypes loaders = args.loaders.value();
-            loaders &= ~static_cast<std::uint16_t>(ModPlatform::ModLoaderType::DataPack);
+            loaders &= ~static_cast<std::uint32_t>(ModPlatform::ModLoaderType::DataPack);
             if (loaders != 0)
                 get_arguments.append(QString("modLoaderTypes=%1").arg(getModLoaderFilters(loaders)));
         }

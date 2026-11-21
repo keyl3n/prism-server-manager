@@ -104,7 +104,7 @@ class ModDownloadDialog final : public ResourceDownloadDialog {
     ~ModDownloadDialog() override = default;
 
     //: String that gets appended to the mod download dialog title ("Download " + resourcesString())
-    QString resourcesString() const override { return tr("mods"); }
+    QString resourcesString() const override;
     QString geometrySaveKey() const override { return "ModDownloadGeometry"; }
 
     QList<BasePage*> getPages() override;

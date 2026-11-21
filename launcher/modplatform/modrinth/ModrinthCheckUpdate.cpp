@@ -29,7 +29,7 @@ ModrinthCheckUpdate::ModrinthCheckUpdate(QList<Resource*>& resources,
             modLoaders |= m->metadata()->loaders;
         }
         for (auto l : m_loadersList) {
-            modLoaders &= ~static_cast<std::uint16_t>(l);
+            modLoaders &= ~static_cast<std::uint32_t>(l);
         }
         m_loadersList.append(ModPlatform::modLoaderTypesToList(modLoaders));
     }
