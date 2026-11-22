@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
-# Prints the release notes of a version: its section of CHANGELOG.md, or if there is none,
-# the commits since the previous release. Followed by a list of the downloads.
+# Prints the release notes of a version: its section of CHANGELOG.md, a collapsible list of the commits
+# since the previous release, and a list of the downloads.
 #   scripts/release-notes.sh VERSION [TAG]
+# The commit authors' GitHub names are looked up with the gh CLI (needs GH_TOKEN in GitHub Actions);
+# without it, the names from git are used.
 set -euo pipefail
 
 version="${1#v}"
 tag="${2:-$1}"
 cd "$(dirname "$0")/.."
+
+repo="${GITHUB_REPOSITORY:-$(git remote get-url origin | sed -E 's#(\.git)?/*$##; s#^.*github\.com[:/]##')}"
 
 # the "## 1.2.3" (or "## [1.2.3] - date") section, up to the next "## " heading
 notes="$(awk -v v="$version" '
@@ -20,15 +24,62 @@ notes="$(awk -v v="$version" '
     found { print }
 ' CHANGELOG.md 2>/dev/null | sed -e '/./,$!d' | sed -e ':a' -e '/^\n*$/{$d;N;ba' -e '}')"
 
-if [ -z "$notes" ]; then
-    previous="$(git describe --tags --abbrev=0 --match '[0-9]*.[0-9]*.[0-9]*' --match 'v[0-9]*.[0-9]*.[0-9]*' "$tag^" 2>/dev/null || true)"
-    range="${previous:+$previous..}$tag"
-    notes="### Changes"$'\n\n'"$(git log --no-merges --pretty='- %s' "$range")"
+# The previous release: the closest earlier tag that is on GitHub. (Local clones also have the tags of
+# Prism Launcher, which this repository doesn't publish.)
+release_tags="$(git ls-remote --tags origin 2>/dev/null | sed -n 's|.*refs/tags/\([^^]*\)$|\1|p' || true)"
+match_args=()
+for t in $release_tags; do
+    case "$t" in
+        [0-9]*.[0-9]*.[0-9]* | v[0-9]*.[0-9]*.[0-9]*) match_args+=(--match "$t") ;;
+    esac
+done
+if [ ${#match_args[@]} -eq 0 ]; then
+    match_args=(--match '[0-9]*.[0-9]*.[0-9]*' --match 'v[0-9]*.[0-9]*.[0-9]*')
+fi
+previous="$(git describe --tags --abbrev=0 "${match_args[@]}" "$tag^" 2>/dev/null || true)"
+
+# "- subject ([`abc1234`](link)) by @login", oldest first, like GitHub's generated release notes
+changes=""
+if [ -n "$previous" ]; then
+    declare -A logins=()
+    if command -v gh >/dev/null 2>&1; then
+        while read -r sha login; do
+            [ -n "$login" ] && logins["$sha"]="$login"
+        done < <(gh api --paginate "repos/$repo/compare/$previous...$tag?per_page=100" \
+            --jq '.commits[] | "\(.sha) \(.author.login // "")"' 2>/dev/null || true)
+    fi
+    while IFS=$'\t' read -r sha short author subject; do
+        if [ -n "${logins[$sha]:-}" ]; then
+            by="@${logins[$sha]}"
+        else
+            by="$author"
+        fi
+        changes+="- $subject ([\`$short\`](https://github.com/$repo/commit/$sha)) by $by"$'\n'
+    done < <(git log --reverse --no-merges --abbrev=7 --pretty=$'%H\t%h\t%an\t%s' "$previous..$tag")
+fi
+
+if [ -n "$notes" ]; then
+    printf '%s\n\n' "$notes"
+fi
+
+if [ -n "$changes" ]; then
+    count="$(printf '%s' "$changes" | grep -c '^- ')"
+    # open when there is no changelog section to show instead
+    open=""
+    [ -z "$notes" ] && open=" open"
+    cat <<EOF
+<details$open>
+<summary><strong>Changes</strong> ($count commits)</summary>
+
+$changes
+**Full changelog:** [\`$previous...$tag\`](https://github.com/$repo/compare/$previous...$tag)
+
+</details>
+
+EOF
 fi
 
 cat <<EOF
-$notes
-
 ### Downloads
 
 **Windows (x64)**

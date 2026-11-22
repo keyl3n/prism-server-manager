@@ -50,6 +50,8 @@ jobs:
 
       - name: Write release notes
         env:
+          # to look up the GitHub names of the commit authors
+          GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           bash scripts/release-notes.sh "$VERSION" "$GITHUB_REF_NAME" > notes.md
