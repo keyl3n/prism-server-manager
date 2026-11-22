@@ -6,6 +6,8 @@ project(application)
 
 set(CORE_SOURCES
     # LOGIC - Base classes and infrastructure
+    Autostart.h
+    Autostart.cpp
     BaseVersionList.h
     BaseVersionList.cpp
     InstanceList.h

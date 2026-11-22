@@ -42,6 +42,7 @@
 #include "java/JavaChecker.h"
 #include "ui/pages/BasePage.h"
 
+class QCheckBox;
 class QTextCharFormat;
 class SettingsObject;
 
@@ -77,4 +78,6 @@ class LauncherPage : public QWidget, public BasePage {
 
    private:
     Ui::LauncherPage* ui;
+    QCheckBox* m_autostart = nullptr;
+    QCheckBox* m_autostartMinimized = nullptr;
 };

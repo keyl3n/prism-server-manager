@@ -310,6 +310,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
           { { "l", "launch" }, "Launch the specified instance (by instance ID)", "instance" },
           { "alive", "Write a small '" + liveCheckFile + "' file after the launcher starts" },
           { "show-window", "Show the main launcher window (useful in combination with --launch)" },
+          { "minimized", "Start with the main window minimized (used when starting at login)" },
           { { "I", "import" }, "Import instance or resource from specified local path or URL", "url" },
           { "show", "Opens the window for the specified instance (by instance ID)", "show" } });
     // Has to be positional for some OS to handle that properly
@@ -325,6 +326,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
     m_instanceIdToShowWindowOf = parser.value("show");
     m_showMainWindow = parser.isSet("show-window");
+    m_startMinimized = parser.isSet("minimized");
 
     for (auto url : parser.values("import")) {
         m_urlsToImport.append(normalizeImportUrl(url));
@@ -1253,7 +1255,7 @@ void Application::performMainStartupAction()
     }
     if (!m_mainWindow) {
         // normal main window
-        showMainWindow(false);
+        showMainWindow(m_startMinimized);
         qDebug() << "<> Main window shown.";
     }
 

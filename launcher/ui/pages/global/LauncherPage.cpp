@@ -39,8 +39,11 @@
 #include "LauncherPage.h"
 #include "ui_LauncherPage.h"
 
+#include <QCheckBox>
 #include <QDir>
 #include <QFileDialog>
+#include <QGroupBox>
+#include <QVBoxLayout>
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QTextCharFormat>
@@ -53,6 +56,7 @@
 #include "ui/themes/ITheme.h"
 #include "ui/themes/ThemeManager.h"
 #include "updater/ExternalUpdater.h"
+#include "Autostart.h"
 
 #include <QApplication>
 #include <QProcess>
@@ -71,6 +75,21 @@ LauncherPage::LauncherPage(QWidget* parent) : QWidget(parent), ui(new Ui::Launch
 
     ui->sortingModeGroup->setId(ui->sortByNameBtn, Sort_Name);
     ui->sortingModeGroup->setId(ui->sortLastLaunchedBtn, Sort_LastLaunch);
+
+    // starting together with the computer, so servers that start with the manager come back after a reboot
+    if (Autostart::isSupported()) {
+        auto* startupBox = new QGroupBox(tr("Starting Up"), this);
+        auto* startupLayout = new QVBoxLayout(startupBox);
+        m_autostart = new QCheckBox(tr("Start %1 when you log in to this computer").arg(BuildConfig.LAUNCHER_DISPLAYNAME), startupBox);
+        m_autostart->setToolTip(tr("Together with \"Start this server when %1 starts\" in the settings of a server, servers come back "
+                                   "on their own after the computer restarts.")
+                                    .arg(BuildConfig.LAUNCHER_DISPLAYNAME));
+        m_autostartMinimized = new QCheckBox(tr("Start minimized"), startupBox);
+        startupLayout->addWidget(m_autostart);
+        startupLayout->addWidget(m_autostartMinimized);
+        connect(m_autostart, &QCheckBox::toggled, m_autostartMinimized, &QWidget::setEnabled);
+        ui->verticalLayout_8->insertWidget(1, startupBox);
+    }
 
     loadSettings();
 
@@ -180,6 +199,18 @@ void LauncherPage::on_metadataEnableBtn_clicked()
 
 void LauncherPage::applySettings()
 {
+    if (m_autostart) {
+        Autostart::State wanted{ m_autostart->isChecked(), m_autostartMinimized->isChecked() };
+        auto current = Autostart::state();
+        if (wanted.enabled != current.enabled || (wanted.enabled && wanted.minimized != current.minimized)) {
+            QString error;
+            if (!Autostart::apply(wanted, &error)) {
+                QMessageBox::warning(this, tr("Starting Up"), tr("Couldn't change whether %1 starts when you log in: %2")
+                                                                  .arg(BuildConfig.LAUNCHER_DISPLAYNAME, error));
+            }
+        }
+    }
+
     auto s = APPLICATION->settings();
 
     // Updates
@@ -237,6 +268,13 @@ void LauncherPage::applySettings()
 }
 void LauncherPage::loadSettings()
 {
+    if (m_autostart) {
+        auto state = Autostart::state();
+        m_autostart->setChecked(state.enabled);
+        m_autostartMinimized->setChecked(!state.enabled || state.minimized);
+        m_autostartMinimized->setEnabled(state.enabled);
+    }
+
     auto s = APPLICATION->settings();
     // Updates
     if (APPLICATION->updater()) {
