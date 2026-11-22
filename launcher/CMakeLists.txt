@@ -579,6 +579,12 @@ set(SERVER_SOURCES
     server/ServerApis.h
     server/ServerBackups.h
     server/ServerBackups.cpp
+    server/PlayerData.h
+    server/PlayerData.cpp
+    server/PlayerHeads.h
+    server/PlayerHeads.cpp
+    server/PlayerHistory.h
+    server/PlayerHistory.cpp
     server/PlayerLists.h
     server/PlayerLists.cpp
     server/ProcessStats.h
@@ -836,6 +842,8 @@ SET(LAUNCHER_SOURCES
     ui/dialogs/ServerSoftwareDialog.h
     ui/dialogs/NewInstanceDialog.cpp
     ui/dialogs/NewInstanceDialog.h
+    ui/dialogs/PlayerDataDialog.cpp
+    ui/dialogs/PlayerDataDialog.h
     ui/pagedialog/PageDialog.cpp
     ui/pagedialog/PageDialog.h
     ui/dialogs/ProgressDialog.cpp

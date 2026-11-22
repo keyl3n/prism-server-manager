@@ -35,6 +35,7 @@ class ServerMonitor;
 class WorldList;
 
 namespace Server {
+class PlayerHistory;
 class ServerBackups;
 class ServerScheduler;
 }
@@ -114,6 +115,8 @@ class ServerInstance : public BaseInstance {
     ServerMonitor* monitor() const { return m_monitor; }
     Server::ServerBackups* backups() const { return m_backups.get(); }
     Server::ServerScheduler* scheduler() const { return m_scheduler; }
+    /// when players were first and last seen, and from where
+    Server::PlayerHistory* playerHistory() const { return m_history; }
     /// Shows a message of the manager in the console of the server (if it was started)
     void logToConsole(const QString& message, MessageLevel level = MessageLevel::Launcher);
     QStringList onlinePlayers() const { return m_onlinePlayers; }
@@ -176,6 +179,7 @@ class ServerInstance : public BaseInstance {
     QDateTime m_startedAt;
     ServerMonitor* m_monitor = nullptr;
     Server::ServerScheduler* m_scheduler = nullptr;
+    Server::PlayerHistory* m_history = nullptr;
     bool m_stopRequested = false;
     QList<qint64> m_autoRestarts;
     QStringList m_onlinePlayers;

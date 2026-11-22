@@ -19,28 +19,39 @@
 #include "PlayersPage.h"
 
 #include <QCheckBox>
+#include <QDir>
 #include <QFileInfo>
 #include <QFileSystemWatcher>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QInputDialog>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
 #include <QListWidget>
+#include <QLocale>
+#include <QMenu>
 #include <QPushButton>
+#include <QSet>
 #include <QTabWidget>
 #include <QTimer>
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
 #include "Application.h"
+#include "BuildConfig.h"
 #include "FileSystem.h"
+#include "MMCTime.h"
 #include "net/ApiDownload.h"
+#include "server/PlayerData.h"
+#include "server/PlayerHeads.h"
+#include "server/PlayerHistory.h"
 #include "server/ServerApis.h"
 #include "server/ServerInstance.h"
 #include "server/ServerProperties.h"
 #include "ui/dialogs/CustomMessageBox.h"
+#include "ui/dialogs/PlayerDataDialog.h"
 
 using Server::PlayerList;
 
@@ -79,6 +90,25 @@ bool isBanList(PlayerList list)
 {
     return list == PlayerList::BannedPlayers || list == PlayerList::BannedIps;
 }
+
+/// sorts by the value in Qt::UserRole where there is one (dates, durations), by the text otherwise
+class SortableItem : public QTreeWidgetItem {
+   public:
+    using QTreeWidgetItem::QTreeWidgetItem;
+    bool operator<(const QTreeWidgetItem& other) const override
+    {
+        const int column = treeWidget() ? treeWidget()->sortColumn() : 0;
+        const auto a = data(column, Qt::UserRole);
+        const auto b = other.data(column, Qt::UserRole);
+        if (a.isValid() && b.isValid()) {
+            return QVariant::compare(a, b) == QPartialOrdering::Less;
+        }
+        if (a.isValid() != b.isValid()) {
+            return !a.isValid();
+        }
+        return text(column).compare(other.text(column), Qt::CaseInsensitive) < 0;
+    }
+};
 }  // namespace
 
 PlayersPage::PlayersPage(ServerInstance* instance, QWidget* parent) : QWidget(parent), m_instance(instance)
@@ -93,6 +123,7 @@ PlayersPage::PlayersPage(ServerInstance* instance, QWidget* parent) : QWidget(pa
     auto* tabs = new QTabWidget(this);
     layout->addWidget(tabs);
     tabs->addTab(createOnlineTab(), tr("Online"));
+    tabs->addTab(createAllPlayersTab(), tr("All Players"));
     for (auto list : { PlayerList::Operators, PlayerList::Whitelist, PlayerList::BannedPlayers, PlayerList::BannedIps }) {
         m_tabs.append(ListTab{ list });
     }
@@ -112,6 +143,8 @@ PlayersPage::PlayersPage(ServerInstance* instance, QWidget* parent) : QWidget(pa
 
     connect(m_instance, &ServerInstance::serverStateChanged, this, &PlayersPage::updateControls);
     connect(m_instance, &ServerInstance::onlinePlayersChanged, this, &PlayersPage::refresh);
+    connect(m_instance->playerHistory(), &Server::PlayerHistory::changed, this, &PlayersPage::scheduleRefresh);
+    connect(Server::PlayerHeads::instance(), &Server::PlayerHeads::headLoaded, this, &PlayersPage::refreshHeads);
 }
 
 bool PlayersPage::shouldDisplay() const
@@ -127,8 +160,17 @@ QWidget* PlayersPage::createOnlineTab()
 
     m_online = new QListWidget(widget);
     m_online->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    m_online->setIconSize(QSize(24, 24));
+    m_online->setContextMenuPolicy(Qt::CustomContextMenu);
+    m_online->setToolTip(tr("Right-click a player for more, or double-click to see their data"));
     layout->addWidget(m_online, 1);
     connect(m_online, &QListWidget::itemSelectionChanged, this, &PlayersPage::updateControls);
+    connect(m_online, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem* item) { openPlayerData(item->text()); });
+    connect(m_online, &QWidget::customContextMenuRequested, this, [this](const QPoint& position) {
+        if (auto* item = m_online->itemAt(position)) {
+            showPlayerMenu(item->text(), m_online->viewport()->mapToGlobal(position));
+        }
+    });
 
     auto* buttons = new QVBoxLayout();
     layout->addLayout(buttons);
@@ -189,6 +231,15 @@ QWidget* PlayersPage::createListTab(ListTab& listTab)
     listTab.tree->setSortingEnabled(true);
     listTab.tree->sortByColumn(0, Qt::AscendingOrder);
     layout->addWidget(listTab.tree, 1);
+    if (list != PlayerList::BannedIps) {
+        auto* tree = listTab.tree;
+        tree->setContextMenuPolicy(Qt::CustomContextMenu);
+        connect(tree, &QWidget::customContextMenuRequested, this, [this, tree](const QPoint& position) {
+            if (auto* item = tree->itemAt(position)) {
+                showPlayerMenu(item->text(0), tree->viewport()->mapToGlobal(position));
+            }
+        });
+    }
     connect(listTab.tree, &QTreeWidget::itemSelectionChanged, this, &PlayersPage::updateControls);
 
     auto* buttons = new QVBoxLayout();
@@ -261,10 +312,12 @@ void PlayersPage::refresh()
         }
     }
 
+    refreshKnownPlayers();
+
     auto selected = selectedOnlinePlayers();
     m_online->clear();
     for (const auto& player : m_instance->onlinePlayers()) {
-        auto* item = new QListWidgetItem(player, m_online);
+        auto* item = new QListWidgetItem(Server::PlayerHeads::instance()->head(uuidFor(player)), player, m_online);
         item->setSelected(selected.contains(player));
     }
 
@@ -507,4 +560,262 @@ void PlayersPage::setWhitelistEnabled(bool enabled)
             ->show();
     }
     refresh();
+}
+
+QWidget* PlayersPage::createAllPlayersTab()
+{
+    auto* widget = new QWidget(this);
+    auto* layout = new QVBoxLayout(widget);
+    m_allPlayers = new QTreeWidget(widget);
+    m_allPlayers->setRootIsDecorated(false);
+    m_allPlayers->setIconSize(QSize(24, 24));
+    m_allPlayers->setHeaderLabels({ tr("Player"), tr("Status"), tr("Play time"), tr("Last seen"), tr("First seen"), tr("Last address") });
+    m_allPlayers->setSortingEnabled(true);
+    m_allPlayers->sortByColumn(3, Qt::DescendingOrder);
+    m_allPlayers->setContextMenuPolicy(Qt::CustomContextMenu);
+    m_allPlayers->setToolTip(tr("Right-click a player for more, or double-click to see their data"));
+    layout->addWidget(m_allPlayers, 1);
+    auto* hint = new QLabel(tr("Everyone the server knows: from its player data and caches, and the joins %1 saw in the console and logs.")
+                                .arg(BuildConfig.LAUNCHER_DISPLAYNAME),
+                            widget);
+    hint->setWordWrap(true);
+    hint->setForegroundRole(QPalette::PlaceholderText);
+    layout->addWidget(hint);
+
+    connect(m_allPlayers, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem* item) { openPlayerData(item->text(0)); });
+    connect(m_allPlayers, &QWidget::customContextMenuRequested, this, [this](const QPoint& position) {
+        if (auto* item = m_allPlayers->itemAt(position)) {
+            showPlayerMenu(item->text(0), m_allPlayers->viewport()->mapToGlobal(position));
+        }
+    });
+    return widget;
+}
+
+void PlayersPage::refreshKnownPlayers()
+{
+    QHash<QString, KnownPlayer> players;
+    auto add = [&players](const QString& name, const QString& uuid) -> KnownPlayer& {
+        auto& player = players[name.toLower()];
+        if (player.name.isEmpty()) {
+            player.name = name;
+        }
+        if (player.uuid.isEmpty() && !uuid.isEmpty()) {
+            player.uuid = uuid.toLower();
+        }
+        return player;
+    };
+
+    // names and UUIDs the server looked up
+    QFile cache(FS::PathCombine(m_instance->gameRoot(), "usercache.json"));
+    if (cache.open(QIODevice::ReadOnly)) {
+        for (const auto& value : QJsonDocument::fromJson(cache.readAll()).array()) {
+            const auto object = value.toObject();
+            const auto name = object.value("name").toString();
+            if (!name.isEmpty()) {
+                add(name, object.value("uuid").toString());
+            }
+        }
+    }
+    for (const auto& listTab : m_tabs) {
+        if (listTab.list == PlayerList::BannedIps) {
+            continue;
+        }
+        for (const auto& entry : listTab.entries) {
+            if (!entry.name.isEmpty()) {
+                add(entry.name, entry.uuid).lists << listTitle(listTab.list);
+            }
+        }
+    }
+    for (const auto& record : m_instance->playerHistory()->records()) {
+        auto& player = add(record.name, {});
+        player.firstSeen = record.firstSeen;
+        player.lastSeen = record.lastSeen;
+        player.lastIp = record.lastIp;
+        player.sessions = record.sessions;
+        player.playSeconds = record.onlineSeconds > 0 ? record.onlineSeconds : -1;
+    }
+    for (const auto& name : m_instance->onlinePlayers()) {
+        add(name, {}).online = true;
+    }
+
+    // offline mode servers make the UUIDs up from the names
+    Server::ServerProperties props;
+    props.load(m_instance->serverPropertiesPath());
+    const bool onlineMode = props.boolValue("online-mode", true);
+    for (auto& player : players) {
+        if (player.uuid.isEmpty() && !onlineMode) {
+            player.uuid = Server::offlinePlayerUuid(player.name);
+        }
+    }
+
+    // players with a data file nobody named yet
+    const auto files = Server::PlayerFiles::of(m_instance->worldDir());
+    const QDir playerData(files.dataFolder);
+    QSet<QString> knownUuids;
+    for (const auto& player : players) {
+        knownUuids.insert(player.uuid);
+    }
+    for (const auto& file : playerData.entryInfoList({ "*.dat" }, QDir::Files)) {
+        const auto uuid = file.completeBaseName().toLower();
+        if (knownUuids.contains(uuid)) {
+            continue;
+        }
+        auto data = Server::PlayerData::load(file.absoluteFilePath());
+        auto name = data ? data->lastKnownName() : QString();
+        add(name.isEmpty() ? uuid : name, uuid);
+    }
+
+    // the statistics know the play time best, the data files when someone was last there
+    const auto statsFolder = files.statsFolder;
+    for (auto& player : players) {
+        if (player.uuid.isEmpty()) {
+            continue;
+        }
+        if (auto stats = Server::PlayerStats::load(FS::PathCombine(statsFolder, player.uuid + ".json"))) {
+            auto seconds = stats->playTimeSeconds();
+            if (seconds >= 0) {
+                player.playSeconds = seconds;
+            }
+        }
+        if (!player.lastSeen.isValid()) {
+            QFileInfo dataFile(playerData.absoluteFilePath(player.uuid + ".dat"));
+            if (dataFile.exists()) {
+                player.lastSeen = dataFile.lastModified();
+            }
+        }
+    }
+
+    m_known = players.values();
+    m_allPlayers->setSortingEnabled(false);
+    m_allPlayers->clear();
+    for (const auto& player : m_known) {
+        auto* item = new SortableItem(m_allPlayers);
+        item->setIcon(0, Server::PlayerHeads::instance()->head(player.uuid));
+        item->setText(0, player.name);
+        item->setToolTip(0, player.uuid.isEmpty() ? tr("UUID unknown") : player.uuid);
+        QStringList status{ player.online ? tr("Online") : tr("Offline") };
+        status << player.lists;
+        item->setText(1, status.join(", "));
+        if (player.playSeconds >= 0) {
+            item->setText(2, Time::prettifyDuration(player.playSeconds));
+            item->setData(2, Qt::UserRole, player.playSeconds);
+        }
+        if (player.online) {
+            item->setText(3, tr("Now"));
+            item->setData(3, Qt::UserRole, QDateTime::currentDateTime().addYears(100));
+        } else if (player.lastSeen.isValid()) {
+            item->setText(3, QLocale().toString(player.lastSeen, QLocale::ShortFormat));
+            item->setData(3, Qt::UserRole, player.lastSeen);
+        }
+        if (player.firstSeen.isValid()) {
+            item->setText(4, QLocale().toString(player.firstSeen, QLocale::ShortFormat));
+            item->setData(4, Qt::UserRole, player.firstSeen);
+        }
+        item->setText(5, player.lastIp);
+    }
+    m_allPlayers->setSortingEnabled(true);
+    for (int i = 0; i < m_allPlayers->columnCount(); i++) {
+        m_allPlayers->resizeColumnToContents(i);
+    }
+}
+
+void PlayersPage::refreshHeads()
+{
+    auto* heads = Server::PlayerHeads::instance();
+    for (int i = 0; i < m_online->count(); i++) {
+        auto* item = m_online->item(i);
+        item->setIcon(heads->head(uuidFor(item->text())));
+    }
+    for (int i = 0; i < m_allPlayers->topLevelItemCount(); i++) {
+        auto* item = m_allPlayers->topLevelItem(i);
+        item->setIcon(0, heads->head(uuidFor(item->text(0))));
+    }
+}
+
+QString PlayersPage::uuidFor(const QString& name) const
+{
+    for (const auto& player : m_known) {
+        if (player.name.compare(name, Qt::CaseInsensitive) == 0 && !player.uuid.isEmpty()) {
+            return player.uuid;
+        }
+    }
+    Server::ServerProperties props;
+    props.load(m_instance->serverPropertiesPath());
+    if (!props.boolValue("online-mode", true)) {
+        return Server::offlinePlayerUuid(name);
+    }
+    return {};
+}
+
+void PlayersPage::showPlayerMenu(const QString& name, const QPoint& globalPosition)
+{
+    // removing goes through the list tab, which knows whether to send a command or edit the file
+    auto removeFrom = [this](PlayerList list, const QString& player) {
+        auto& listTab = tab(list);
+        listTab.tree->clearSelection();
+        for (int i = 0; i < listTab.tree->topLevelItemCount(); i++) {
+            auto* item = listTab.tree->topLevelItem(i);
+            item->setSelected(item->text(0).compare(player, Qt::CaseInsensitive) == 0);
+        }
+        removeSelected(listTab);
+    };
+    auto has = [this](PlayerList list, const QString& player) {
+        const auto& entries = tab(list).entries;
+        return std::any_of(entries.begin(), entries.end(),
+                           [&player](const Server::PlayerEntry& entry) { return entry.name.compare(player, Qt::CaseInsensitive) == 0; });
+    };
+
+    QMenu menu(this);
+    auto* data = menu.addAction(tr("Player &Data..."), this, [this, name] { openPlayerData(name); });
+    data->setEnabled(!uuidFor(name).isEmpty());
+    menu.setDefaultAction(data);
+    menu.addSeparator();
+
+    const bool online = isRunning() && m_instance->onlinePlayers().contains(name, Qt::CaseInsensitive);
+    auto* kick = menu.addAction(tr("&Kick..."), this, [this, name] {
+        bool ok = false;
+        auto reason = QInputDialog::getText(this, tr("Kick %1").arg(name), tr("Reason (optional):"), QLineEdit::Normal, {}, &ok);
+        if (ok) {
+            runCommand(reason.trimmed().isEmpty() ? "kick " + name : QString("kick %1 %2").arg(name, reason.trimmed()));
+        }
+    });
+    kick->setEnabled(online);
+
+    if (has(PlayerList::Operators, name)) {
+        menu.addAction(tr("Remove &Operator"), this, [removeFrom, name] { removeFrom(PlayerList::Operators, name); });
+    } else {
+        menu.addAction(tr("Make &Operator"), this, [this, name] { addTo(PlayerList::Operators, name, {}); });
+    }
+    if (has(PlayerList::Whitelist, name)) {
+        menu.addAction(tr("Remove from &Whitelist"), this, [removeFrom, name] { removeFrom(PlayerList::Whitelist, name); });
+    } else {
+        menu.addAction(tr("Add to &Whitelist"), this, [this, name] { addTo(PlayerList::Whitelist, name, {}); });
+    }
+    if (has(PlayerList::BannedPlayers, name)) {
+        menu.addAction(tr("&Pardon"), this, [removeFrom, name] { removeFrom(PlayerList::BannedPlayers, name); });
+    } else {
+        menu.addAction(tr("&Ban..."), this, [this, name] {
+            bool ok = false;
+            auto reason = QInputDialog::getText(this, tr("Ban %1").arg(name), tr("Reason (optional):"), QLineEdit::Normal, {}, &ok);
+            if (ok) {
+                addTo(PlayerList::BannedPlayers, name, reason.trimmed());
+            }
+        });
+    }
+    menu.exec(globalPosition);
+}
+
+void PlayersPage::openPlayerData(const QString& name)
+{
+    const auto uuid = uuidFor(name);
+    if (uuid.isEmpty()) {
+        CustomMessageBox::selectable(this, tr("Player Data"),
+                                     tr("The UUID of %1 isn't known yet, so their data can't be found. It is known once they joined the server.")
+                                         .arg(name),
+                                     QMessageBox::Information)
+            ->exec();
+        return;
+    }
+    auto* dialog = new PlayerDataDialog(m_instance, name, uuid, this);
+    dialog->show();
 }

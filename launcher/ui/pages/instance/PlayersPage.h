@@ -18,6 +18,7 @@
 
 #pragma once
 
+#include <QDateTime>
 #include <QList>
 #include <QWidget>
 
@@ -36,7 +37,8 @@ class QPushButton;
 class QTimer;
 class QTreeWidget;
 
-/// Online players, operators, whitelist and bans of a Java server.
+/// Online and known players, operators, whitelist and bans of a Java server.
+/// Right-clicking a player opens their data (health, items, statistics, ...).
 /// While the server runs, changes are sent as console commands so the server stays in sync;
 /// otherwise the JSON files are edited directly.
 class PlayersPage : public QWidget, public BasePage {
@@ -59,6 +61,19 @@ class PlayersPage : public QWidget, public BasePage {
     void scheduleRefresh();
 
    private:
+    /// a player the server has seen, with what is known about them
+    struct KnownPlayer {
+        QString name;
+        QString uuid;
+        bool online = false;
+        QStringList lists;
+        QDateTime firstSeen;
+        QDateTime lastSeen;
+        QString lastIp;
+        qint64 playSeconds = -1;
+        int sessions = 0;
+    };
+
     struct ListTab {
         Server::PlayerList list;
         QTreeWidget* tree = nullptr;
@@ -67,6 +82,13 @@ class PlayersPage : public QWidget, public BasePage {
     };
 
     QWidget* createOnlineTab();
+    QWidget* createAllPlayersTab();
+    void refreshKnownPlayers();
+    void refreshHeads();
+    /// UUID of a player: from the server's caches and lists, or the offline UUID of offline mode servers
+    QString uuidFor(const QString& name) const;
+    void showPlayerMenu(const QString& name, const QPoint& globalPosition);
+    void openPlayerData(const QString& name);
     QWidget* createListTab(ListTab& tab);
     void fillTree(ListTab& tab);
     ListTab& tab(Server::PlayerList list);
@@ -88,6 +110,8 @@ class PlayersPage : public QWidget, public BasePage {
     QListWidget* m_online = nullptr;
     QList<QPushButton*> m_onlineButtons;
     QCheckBox* m_whitelistEnabled = nullptr;
+    QTreeWidget* m_allPlayers = nullptr;
+    QList<KnownPlayer> m_known;
     QLabel* m_hint = nullptr;
     QFileSystemWatcher* m_watcher = nullptr;
     QTimer* m_refreshTimer = nullptr;

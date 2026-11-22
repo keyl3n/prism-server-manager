@@ -46,6 +46,7 @@
 #include "minecraft/WorldList.h"
 #include "minecraft/mod/DataPackFolderModel.h"
 #include "minecraft/mod/ModFolderModel.h"
+#include "server/PlayerHistory.h"
 #include "server/ServerBackups.h"
 #include "server/ServerMonitor.h"
 #include "server/ServerScheduler.h"
@@ -88,6 +89,7 @@ ServerInstance::ServerInstance(SettingsObject* globalSettings, std::unique_ptr<S
     m_monitor = new ServerMonitor(this);
     m_backups = std::make_unique<Server::ServerBackups>(this);
     m_scheduler = new Server::ServerScheduler(this);
+    m_history = new Server::PlayerHistory(this);
     connect(m_backups.get(), &Server::ServerBackups::finished, this,
             [this](bool success, const QString& message) { logToConsole(message, success ? MessageLevel::Launcher : MessageLevel::Error); });
 }
@@ -488,6 +490,9 @@ void ServerInstance::setServerState(ServerState state)
     if (state == ServerState::Starting) {
         m_startedAt = QDateTime::currentDateTime();
     }
+    if (state == ServerState::Stopped) {
+        m_history->serverStopped();
+    }
     emit serverStateChanged(state);
     emit propertiesChanged(this);
 }
@@ -547,8 +552,10 @@ QStringList ServerInstance::handleServerOutput(const QStringList& lines)
             if (!players.contains(event->name)) {
                 players.append(event->name);
             }
+            m_history->playerJoined(event->name, event->ip);
         } else {
             players.removeAll(event->name);
+            m_history->playerLeft(event->name);
         }
     }
     setOnlinePlayers(players);
