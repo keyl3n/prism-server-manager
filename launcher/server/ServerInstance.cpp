@@ -46,7 +46,9 @@
 #include "minecraft/WorldList.h"
 #include "minecraft/mod/DataPackFolderModel.h"
 #include "minecraft/mod/ModFolderModel.h"
+#include "server/ServerBackups.h"
 #include "server/ServerMonitor.h"
+#include "server/ServerScheduler.h"
 #include "server/ServerOutput.h"
 #include "server/ServerProperties.h"
 #include "server/launch/CheckServerPorts.h"
@@ -71,7 +73,23 @@ ServerInstance::ServerInstance(SettingsObject* globalSettings, std::unique_ptr<S
     m_settings->registerSetting("EulaAccepted", false);
     m_settings->registerSetting("ConsoleHistory", "");
 
+    // backups
+    m_settings->registerSetting("BackupFolder", "");
+    m_settings->registerSetting("BackupContents", "worlds");
+    m_settings->registerSetting("BackupKeep", 10);
+    m_settings->registerSetting("BackupAutomatically", false);
+    m_settings->registerSetting("BackupInterval", 6);
+    m_settings->registerSetting("BackupSkipWhenNobodyPlayed", true);
+    m_settings->registerSetting("BackupBeforeUpdate", true);
+
+    // scheduled restarts, backups and commands
+    m_settings->registerSetting("ScheduledTasks", "");
+
     m_monitor = new ServerMonitor(this);
+    m_backups = std::make_unique<Server::ServerBackups>(this);
+    m_scheduler = new Server::ServerScheduler(this);
+    connect(m_backups.get(), &Server::ServerBackups::finished, this,
+            [this](bool success, const QString& message) { logToConsole(message, success ? MessageLevel::Launcher : MessageLevel::Error); });
 }
 
 ServerInstance::~ServerInstance() = default;
@@ -534,7 +552,17 @@ QStringList ServerInstance::handleServerOutput(const QStringList& lines)
         }
     }
     setOnlinePlayers(players);
+    if (!visible.isEmpty()) {
+        emit serverOutput(visible);
+    }
     return visible;
+}
+
+void ServerInstance::logToConsole(const QString& message, MessageLevel level)
+{
+    if (m_launchProcess) {
+        m_launchProcess->getLogModel()->append(level, message);
+    }
 }
 
 // --- java -----------------------------------------------------------------------------------------------------------------

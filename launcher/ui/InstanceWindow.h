@@ -93,6 +93,5 @@ class InstanceWindow : public QMainWindow, public BasePageContainer {
     QToolButton* m_launchButton = nullptr;
     QPushButton* m_stopButton = nullptr;
     QPushButton* m_restartButton = nullptr;
-    bool m_restartQueued = false;
     QPushButton* m_killButton = nullptr;
 };

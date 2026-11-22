@@ -23,6 +23,7 @@
 #include <memory>
 
 #include "BaseInstance.h"
+#include "MessageLevel.h"
 #include "java/JavaVersion.h"
 #include "modplatform/ModIndex.h"
 #include "server/ServerType.h"
@@ -32,6 +33,11 @@ class ModFolderModel;
 class ResourceFolderModel;
 class ServerMonitor;
 class WorldList;
+
+namespace Server {
+class ServerBackups;
+class ServerScheduler;
+}
 
 /**
  * A Minecraft server managed by the launcher.
@@ -106,6 +112,10 @@ class ServerInstance : public BaseInstance {
     QDateTime startedAt() const { return m_startedAt; }
     /// CPU, memory and TPS of the running server
     ServerMonitor* monitor() const { return m_monitor; }
+    Server::ServerBackups* backups() const { return m_backups.get(); }
+    Server::ServerScheduler* scheduler() const { return m_scheduler; }
+    /// Shows a message of the manager in the console of the server (if it was started)
+    void logToConsole(const QString& message, MessageLevel level = MessageLevel::Launcher);
     QStringList onlinePlayers() const { return m_onlinePlayers; }
     /// Sends a console command to the running server. Returns false if the server isn't running.
     bool sendCommand(const QString& command);
@@ -156,6 +166,8 @@ class ServerInstance : public BaseInstance {
    signals:
     void serverStateChanged(ServerInstance::ServerState state);
     void onlinePlayersChanged(const QStringList& players);
+    /// lines the server printed to its console
+    void serverOutput(const QStringList& lines);
 
    private:
     void setOnlinePlayers(QStringList players);
@@ -163,10 +175,13 @@ class ServerInstance : public BaseInstance {
     ServerState m_state = ServerState::Stopped;
     QDateTime m_startedAt;
     ServerMonitor* m_monitor = nullptr;
+    Server::ServerScheduler* m_scheduler = nullptr;
     bool m_stopRequested = false;
     QList<qint64> m_autoRestarts;
     QStringList m_onlinePlayers;
     std::unique_ptr<ModFolderModel> m_contentList;
     std::unique_ptr<DataPackFolderModel> m_dataPackList;
     std::unique_ptr<WorldList> m_worldList;
+    // destroyed before BaseInstance, so a running backup can still turn saving back on
+    std::unique_ptr<Server::ServerBackups> m_backups;
 };

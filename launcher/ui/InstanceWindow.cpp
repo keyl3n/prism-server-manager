@@ -166,7 +166,7 @@ void InstanceWindow::updateButtons()
     m_stopButton->setVisible(running);
     m_stopButton->setEnabled(running && !stopping);
     m_restartButton->setVisible(running);
-    m_restartButton->setEnabled(running && !stopping && !m_restartQueued);
+    m_restartButton->setEnabled(running && !stopping && !APPLICATION->isRestartQueued(m_instance));
 
     QMenu* launchMenu = m_launchButton->menu();
     if (launchMenu)
@@ -187,16 +187,7 @@ void InstanceWindow::runningStateChanged(bool running)
     updateButtons();
     m_container->refreshContainer();
     if (running) {
-        selectPage("log");
-    } else if (m_restartQueued) {
-        m_restartQueued = false;
-        // start again once the finished launch has been cleaned up
-        QTimer::singleShot(0, this, [this] {
-            if (!m_instance->isRunning()) {
-                APPLICATION->launch(m_instance);
-            }
-            updateButtons();
-        });
+        selectPage("console");
     }
 }
 
@@ -205,7 +196,7 @@ void InstanceWindow::restartInstance()
     if (!m_instance->isRunning()) {
         return;
     }
-    m_restartQueued = APPLICATION->stop(m_instance);
+    APPLICATION->restart(m_instance);
     updateButtons();
 }
 

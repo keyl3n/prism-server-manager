@@ -45,6 +45,7 @@
 #include <QFlag>
 #include <QIcon>
 #include <QMutex>
+#include <QSet>
 #include <QUrl>
 
 #include "QObjectPtr.h"
@@ -208,6 +209,9 @@ class Application : public QApplication {
     bool launch(BaseInstance* instance);
     /// Asks a running server to shut down gracefully
     bool stop(ServerInstance* instance);
+    /// Stops a running server gracefully and starts it again once it has stopped
+    bool restart(ServerInstance* instance);
+    bool isRestartQueued(const ServerInstance* instance) const;
     /// Stops all running servers. Returns the number of servers asked to stop.
     int stopAll();
     int runningInstanceCount() const { return static_cast<int>(m_runningInstances); }
@@ -280,6 +284,8 @@ class Application : public QApplication {
     size_t m_openWindows = 0;
     size_t m_runningInstances = 0;
     bool m_updateRunning = false;
+    /// servers to start again when they have stopped
+    QSet<QString> m_restartAfterStop;
 
     // main window, if any
     MainWindow* m_mainWindow = nullptr;

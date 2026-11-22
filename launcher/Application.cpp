@@ -1440,6 +1440,24 @@ bool Application::stop(ServerInstance* instance)
     return instance->requestStop();
 }
 
+bool Application::restart(ServerInstance* instance)
+{
+    if (!instance->isRunning()) {
+        return launch(instance);
+    }
+    m_restartAfterStop.insert(instance->id());
+    if (!stop(instance)) {
+        m_restartAfterStop.remove(instance->id());
+        return false;
+    }
+    return true;
+}
+
+bool Application::isRestartQueued(const ServerInstance* instance) const
+{
+    return m_restartAfterStop.contains(instance->id());
+}
+
 int Application::stopAll()
 {
     int count = 0;
@@ -1504,8 +1522,9 @@ void Application::controllerFinished()
     auto& extras = m_instanceExtras.at(id);
 
     const bool wasSuccessful = controller->wasSuccessful();
+    const bool restart = m_restartAfterStop.remove(id);
     // on success, do...
-    if (wasSuccessful && controller->instance()->settings()->get("AutoCloseConsole").toBool()) {
+    if (wasSuccessful && !restart && controller->instance()->settings()->get("AutoCloseConsole").toBool()) {
         if (extras.window) {
             QMetaObject::invokeMethod(extras.window, &QWidget::close, Qt::QueuedConnection);
         }
@@ -1513,6 +1532,18 @@ void Application::controllerFinished()
     auto* instance = controller->instance();
     extras.controller.reset();
     subRunningInstance();
+
+    // restarts start the server again as soon as it is down
+    if (instance && restart) {
+        QPointer<ServerInstance> guard(instance);
+        locker.unlock();
+        QTimer::singleShot(0, this, [this, guard] {
+            if (guard && !guard->isRunning() && guard->currentStatus() == BaseInstance::Status::Present) {
+                launch(guard);
+            }
+        });
+        return;
+    }
 
     // bring crashed servers back up
     if (instance && !wasSuccessful && !instance->stopRequested() && instance->settings()->get("AutoRestart").toBool()) {

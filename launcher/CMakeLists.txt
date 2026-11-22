@@ -571,8 +571,12 @@ endif()
 ################################ COMPILE ################################
 
 set(SERVER_SOURCES
+    server/BackupTasks.h
+    server/BackupTasks.cpp
     server/Expected.h
     server/ServerApis.h
+    server/ServerBackups.h
+    server/ServerBackups.cpp
     server/PlayerLists.h
     server/PlayerLists.cpp
     server/ProcessStats.h
@@ -585,6 +589,8 @@ set(SERVER_SOURCES
     server/ServerMonitor.cpp
     server/ServerOutput.h
     server/ServerOutput.cpp
+    server/ServerScheduler.h
+    server/ServerScheduler.cpp
     server/launch/CheckServerPorts.h
     server/launch/CheckServerPorts.cpp
     server/launch/InstallServer.h
@@ -735,6 +741,8 @@ SET(LAUNCHER_SOURCES
     ui/pages/instance/ExternalResourcesPage.cpp
     ui/pages/instance/ExternalResourcesPage.h
     ui/pages/instance/DataPackPage.h
+    ui/pages/instance/BackupsPage.cpp
+    ui/pages/instance/BackupsPage.h
     ui/pages/instance/DataPackPage.cpp
     ui/pages/instance/ModFolderPage.cpp
     ui/pages/instance/ModFolderPage.h
@@ -746,6 +754,8 @@ SET(LAUNCHER_SOURCES
     ui/pages/instance/OverviewPage.h
     ui/pages/instance/PlayersPage.cpp
     ui/pages/instance/PlayersPage.h
+    ui/pages/instance/SchedulePage.cpp
+    ui/pages/instance/SchedulePage.h
     ui/pages/instance/ServerSoftwarePage.cpp
     ui/pages/instance/ServerSoftwarePage.h
     ui/pages/server/ServerTypePage.cpp

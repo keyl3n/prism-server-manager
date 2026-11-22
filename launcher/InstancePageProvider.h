@@ -3,6 +3,7 @@
 #include "server/ServerInstance.h"
 #include "ui/pages/BasePage.h"
 #include "ui/pages/BasePageProvider.h"
+#include "ui/pages/instance/BackupsPage.h"
 #include "ui/pages/instance/DataPackPage.h"
 #include "ui/pages/instance/InstanceSettingsPage.h"
 #include "ui/pages/instance/LogPage.h"
@@ -11,6 +12,7 @@
 #include "ui/pages/instance/OtherLogsPage.h"
 #include "ui/pages/instance/OverviewPage.h"
 #include "ui/pages/instance/PlayersPage.h"
+#include "ui/pages/instance/SchedulePage.h"
 #include "ui/pages/instance/ServerPropertiesPage.h"
 #include "ui/pages/instance/ServerSoftwarePage.h"
 #include "ui/pages/instance/WorldListPage.h"
@@ -40,6 +42,8 @@ class InstancePageProvider : protected QObject, public BasePageProvider {
         if (auto* worlds = inst->worldList()) {
             values.append(new WorldListPage(inst, worlds));
         }
+        values.append(new BackupsPage(inst));
+        values.append(new SchedulePage(inst));
         values.append(new InstanceSettingsPage(inst));
         values.append(new NotesPage(inst));
         values.append(new OtherLogsPage("logs", tr("Log Files"), "Other-Logs", inst));

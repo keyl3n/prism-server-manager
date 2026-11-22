@@ -20,6 +20,7 @@
 
 #include <QWidget>
 
+#include "server/ServerVersionList.h"
 #include "ui/pages/BasePage.h"
 
 class ServerInstance;
@@ -37,13 +38,15 @@ class ServerSoftwarePage : public QWidget, public BasePage {
     QIcon icon() const override;
     QString id() const override { return "software"; }
     QString helpPage() const override { return "Server-software"; }
-    void openedImpl() override { refresh(); }
+    void openedImpl() override;
 
    private slots:
     void refresh();
     void changeSoftware();
     void reinstall();
     void selectCustomJar();
+    void checkForUpdates();
+    void applyUpdate();
 
    private:
     ServerInstance* m_instance;
@@ -53,4 +56,17 @@ class ServerSoftwarePage : public QWidget, public BasePage {
     QPushButton* m_change = nullptr;
     QPushButton* m_reinstall = nullptr;
     QPushButton* m_selectJar = nullptr;
+
+    // updates of the server software
+    void evaluateUpdates();
+    QLabel* m_updateStatus = nullptr;
+    QPushButton* m_checkUpdates = nullptr;
+    QPushButton* m_applyUpdate = nullptr;
+    std::shared_ptr<Server::ServerVersionList> m_buildList;
+    std::shared_ptr<Server::ServerVersionList> m_versionList;
+    int m_pendingLists = 0;
+    bool m_checked = false;
+    /// the version and build to update to, if there is one
+    QString m_updateVersion;
+    QString m_updateBuild;
 };

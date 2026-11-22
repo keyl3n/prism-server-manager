@@ -20,6 +20,7 @@
 
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMessageBox>
@@ -27,12 +28,15 @@
 #include <QVBoxLayout>
 
 #include "Application.h"
+#include "BuildConfig.h"
 #include "DesktopServices.h"
 #include "FileSystem.h"
+#include "Version.h"
 #include "icons/IconList.h"
 #include "server/ServerInstance.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/ServerSoftwareDialog.h"
+#include "ui/pages/instance/BackupsPage.h"
 
 ServerSoftwarePage::ServerSoftwarePage(ServerInstance* instance, QWidget* parent) : QWidget(parent), m_instance(instance)
 {
@@ -69,7 +73,23 @@ ServerSoftwarePage::ServerSoftwarePage(ServerInstance* instance, QWidget* parent
     buttons->addStretch(1);
     buttons->addWidget(openFolder);
     layout->addLayout(buttons);
+
+    // updates
+    auto* updates = new QGroupBox(tr("Updates"), this);
+    auto* updateLayout = new QHBoxLayout(updates);
+    m_updateStatus = new QLabel(updates);
+    m_updateStatus->setWordWrap(true);
+    m_updateStatus->setTextFormat(Qt::PlainText);
+    updateLayout->addWidget(m_updateStatus, 1);
+    m_applyUpdate = new QPushButton(updates);
+    m_applyUpdate->hide();
+    updateLayout->addWidget(m_applyUpdate);
+    m_checkUpdates = new QPushButton(tr("Check &Again"), updates);
+    updateLayout->addWidget(m_checkUpdates);
+    layout->addWidget(updates);
     layout->addStretch(1);
+    connect(m_checkUpdates, &QPushButton::clicked, this, &ServerSoftwarePage::checkForUpdates);
+    connect(m_applyUpdate, &QPushButton::clicked, this, &ServerSoftwarePage::applyUpdate);
 
     connect(m_change, &QPushButton::clicked, this, &ServerSoftwarePage::changeSoftware);
     connect(m_reinstall, &QPushButton::clicked, this, &ServerSoftwarePage::reinstall);
@@ -81,6 +101,129 @@ ServerSoftwarePage::ServerSoftwarePage(ServerInstance* instance, QWidget* parent
     connect(m_instance, &BaseInstance::propertiesChanged, this, &ServerSoftwarePage::refresh);
     connect(m_instance, &BaseInstance::runningStatusChanged, this, &ServerSoftwarePage::refresh);
     refresh();
+}
+
+void ServerSoftwarePage::openedImpl()
+{
+    refresh();
+    // the version lists are cached for the session, so this is cheap after the first time
+    if (!m_checked) {
+        checkForUpdates();
+    }
+}
+
+void ServerSoftwarePage::checkForUpdates()
+{
+    if (m_pendingLists > 0) {
+        return;
+    }
+    m_checked = true;
+    m_updateVersion.clear();
+    m_updateBuild.clear();
+    m_applyUpdate->hide();
+    const auto type = m_instance->serverType();
+    if (type == Server::Type::Custom) {
+        m_updateStatus->setText(tr("Custom JARs are not updated by %1.").arg(BuildConfig.LAUNCHER_DISPLAYNAME));
+        m_checkUpdates->hide();
+        return;
+    }
+    m_updateStatus->setText(tr("Checking for updates..."));
+    m_checkUpdates->setEnabled(false);
+
+    m_versionList = Server::Versions::primary(type);
+    m_buildList = m_instance->typeInfo().builds == Server::BuildKind::None ? nullptr
+                                                                             : Server::Versions::builds(type, m_instance->gameVersion());
+    for (const auto& list : { m_versionList, m_buildList }) {
+        if (!list) {
+            continue;
+        }
+        auto task = list->getLoadTask();
+        if (!task || task->isFinished()) {
+            continue;
+        }
+        m_pendingLists++;
+        connect(task.get(), &Task::finished, this, [this] {
+            if (--m_pendingLists == 0) {
+                evaluateUpdates();
+            }
+        });
+        if (!task->isRunning()) {
+            task->start();
+        }
+    }
+    if (m_pendingLists == 0) {
+        evaluateUpdates();
+    }
+}
+
+void ServerSoftwarePage::evaluateUpdates()
+{
+    m_checkUpdates->setEnabled(true);
+    const auto& info = m_instance->typeInfo();
+    const auto version = m_instance->gameVersion();
+    const auto build = m_instance->buildVersion();
+    QStringList lines;
+
+    // a newer build or loader for the same game version can be installed right away
+    if (m_buildList && m_buildList->isLoaded() && !build.isEmpty()) {
+        auto recommended = std::dynamic_pointer_cast<Server::ServerVersion>(m_buildList->getRecommended());
+        if (recommended && recommended->id != build && Version(recommended->id) > Version(build)) {
+            m_updateVersion = version;
+            m_updateBuild = recommended->id;
+            lines << tr("%1 %2 is available (you have %3).").arg(info.buildLabel, recommended->name(), build);
+        }
+    }
+
+    // newer game versions are only suggested: worlds can't go back to older versions
+    if (m_versionList && m_versionList->isLoaded()) {
+        auto latest = std::dynamic_pointer_cast<Server::ServerVersion>(m_versionList->getRecommended());
+        if (latest && latest->id != version && Version(latest->id) > Version(version)) {
+            if (m_instance->serverType() == Server::Type::Bedrock) {
+                // Bedrock worlds are upgraded by newer servers without trouble
+                m_updateVersion = latest->id;
+                m_updateBuild.clear();
+                lines << tr("Bedrock %1 is available (you have %2).").arg(latest->name(), version);
+            } else {
+                lines << tr("%1 %2 is out. Use \"Change Version\" to move to it; worlds can't be opened by older versions afterwards.")
+                             .arg(info.versionLabel, latest->name());
+            }
+        }
+    } else if (m_versionList) {
+        lines << tr("Couldn't look up the versions of %1.").arg(info.name);
+    }
+
+    if (lines.isEmpty()) {
+        m_updateStatus->setText(tr("%1 is up to date.").arg(m_instance->softwareDescription()));
+    } else {
+        m_updateStatus->setText(lines.join('\n'));
+    }
+    if (!m_updateVersion.isEmpty()) {
+        m_applyUpdate->setText(m_updateBuild.isEmpty() ? tr("&Update to %1").arg(m_updateVersion) : tr("&Update"));
+        m_applyUpdate->setToolTip(tr("Install the update the next time the server starts"));
+        m_applyUpdate->show();
+    }
+}
+
+void ServerSoftwarePage::applyUpdate()
+{
+    if (m_updateVersion.isEmpty()) {
+        return;
+    }
+    if (!BackupsPage::backUpBeforeUpdate(m_instance, this)) {
+        return;
+    }
+    m_instance->setSoftware(m_instance->serverType(), m_updateVersion, m_updateBuild);
+    refresh();
+    if (m_instance->isRunning()) {
+        auto answer = CustomMessageBox::selectable(this, tr("Update Server"),
+                                                   tr("The update is installed when the server starts the next time. Restart it now?"),
+                                                   QMessageBox::Question, QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes)
+                          ->exec();
+        if (answer == QMessageBox::Yes) {
+            APPLICATION->restart(m_instance);
+        }
+    }
+    checkForUpdates();
 }
 
 QIcon ServerSoftwarePage::icon() const
@@ -136,6 +279,11 @@ void ServerSoftwarePage::changeSoftware()
         if (answer != QMessageBox::Yes) {
             return;
         }
+    }
+    const bool changed = newType != oldType || dialog.selectedVersion() != m_instance->gameVersion() ||
+                         dialog.selectedBuild() != m_instance->buildVersion();
+    if (changed && !BackupsPage::backUpBeforeUpdate(m_instance, this)) {
+        return;
     }
     m_instance->setSoftware(newType, dialog.selectedVersion(), dialog.selectedBuild());
     // follow the software change if the icon is still the default one
