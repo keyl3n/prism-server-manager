@@ -11,9 +11,10 @@ Each release's section is used as its release notes. Add a `## X.Y.Z` section he
 - **Schedule:** restart, stop, start or back up a server and run console commands every day at set times or every few minutes while it runs. Restarts and stops are announced in the chat with a countdown.
 - **Players:** an "All Players" tab with everyone who joined, their skin's face, play time, first and last visit and last address. Right-click a player to see their health, food, experience, game mode, position, inventory, ender chest, effects, statistics and advancements. The data of offline players is edited in their data file; online players are changed with commands.
 - **Server software updates:** the Software page shows newer builds of the server software and newer game versions, and installs an update with a backup first.
-- **Updates of Prism Server Manager:** like Prism Launcher, it checks its GitHub releases and installs updates. Running servers are stopped first.
+- **Updates of Prism Server Manager:** like Prism Launcher, it can check its GitHub releases and install updates, stopping running servers first. This stays turned off until the releases are public.
 - **Start when you log in**, optionally minimized. Servers set to start with Prism Server Manager then come back after the computer restarts.
-- **Console:** filter it by level, use the command history of each server, and complete commands and player names with Tab.
+- **Console:** it shows the colors servers print (ANSI colors and Minecraft's § codes, readable on light and dark themes). Filter it by level, use the command history of each server, and complete commands and player names with Tab.
+- **LuckPerms:** with the LuckPerms plugin or mod installed, a LuckPerms page shows its groups, players and tracks and updates itself while it is open. Add and remove permissions (also temporary ones and ones for certain servers or worlds), parent groups, prefixes, suffixes and meta values, set weights and display names, and edit tracks and promote players. It works with every storage type, as it uses LuckPerms' own export and commands.
 
 ### Changed
 
