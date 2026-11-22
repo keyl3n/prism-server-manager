@@ -5,6 +5,10 @@ name: Build
 # - Linux x86_64: an AppImage and a portable tarball
 # - macOS (Intel and Apple Silicon): a disk image and a zip
 # Runs for releases (see release.yml) and can be started by hand from the Actions tab.
+#
+# Updates of the program itself are turned off (-DLauncher_ENABLE_UPDATES=OFF): the update check reads the
+# releases without logging in, which only works once they are public. Switch the three Configure steps to ON
+# then, which also builds the updater program for Windows and Linux.
 
 on:
   workflow_call:
@@ -96,6 +100,7 @@ jobs:
             -DLauncher_ENABLE_JAVA_DOWNLOADER=ON `
             -DLauncher_BUILD_PLATFORM=github `
             -DLauncher_BUILD_ARTIFACT=Windows-x64 `
+            -DLauncher_ENABLE_UPDATES=OFF `
             "-DLauncher_RELEASE_VERSION=$env:VERSION" `
             -DBUILD_TESTING=ON
           if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -133,7 +138,6 @@ jobs:
 
           cmake --install build --prefix install
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          if (-not (Test-Path "install\prismservermanager_updater.exe")) { throw "The updater was not built." }
 
           # portable: same files plus the marker that keeps data next to the program
           Copy-Item -Recurse install install-portable
@@ -218,6 +222,7 @@ jobs:
             -DLauncher_ENABLE_JAVA_DOWNLOADER=ON \
             -DLauncher_BUILD_PLATFORM=github \
             -DLauncher_BUILD_ARTIFACT=Linux-x86_64 \
+            -DLauncher_ENABLE_UPDATES=OFF \
             "-DLauncher_RELEASE_VERSION=$VERSION" \
             -DBUILD_TESTING=ON
 
@@ -251,7 +256,6 @@ jobs:
           # portable tarball: keeps its data next to the program
           cmake --install build --prefix install-portable
           cmake --install build --prefix install-portable --component portable
-          test -x install-portable/bin/prismservermanager_updater
           bundle install-portable
           # the updater replaces the files listed in manifest.txt
           (cd install-portable && find . \( -type f -o -type l \) ! -name manifest.txt | sed 's|^\./||' | sort > manifest.txt)
@@ -333,6 +337,7 @@ jobs:
             -DLauncher_ENABLE_JAVA_DOWNLOADER=ON \
             -DLauncher_BUILD_PLATFORM=github \
             -DLauncher_BUILD_ARTIFACT=macOS \
+            -DLauncher_ENABLE_UPDATES=OFF \
             "-DLauncher_RELEASE_VERSION=$VERSION" \
             -DBUILD_TESTING=ON
 

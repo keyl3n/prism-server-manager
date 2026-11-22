@@ -199,6 +199,10 @@ set(Launcher_BUILD_PLATFORM "unknown" CACHE STRING "A short string identifying t
 # Github repo URL with releases for updater
 set(Launcher_UPDATER_GITHUB_REPO "https://github.com/keyl3n/prism-server-manager" CACHE STRING "Base github URL for the updater.")
 
+# The update checks read the releases without logging in, so they only work once the releases are public.
+# Until then the updater stays off; turn it on with -DLauncher_ENABLE_UPDATES=ON.
+option(Launcher_ENABLE_UPDATES "Check the GitHub releases for updates of the program and install them (needs public releases)" OFF)
+
 # Name to help updater identify valid artifacts
 set(Launcher_BUILD_ARTIFACT "" CACHE STRING "Artifact name to help the updater identify valid artifacts.")
 
@@ -327,7 +331,7 @@ add_subdirectory(program_info)
 set(Launcher_ENABLE_UPDATER NO)
 set(Launcher_BUILD_UPDATER NO)
 
-if (NOT APPLE AND (NOT Launcher_UPDATER_GITHUB_REPO STREQUAL "" AND NOT Launcher_BUILD_ARTIFACT STREQUAL ""))
+if (Launcher_ENABLE_UPDATES AND NOT APPLE AND (NOT Launcher_UPDATER_GITHUB_REPO STREQUAL "" AND NOT Launcher_BUILD_ARTIFACT STREQUAL ""))
     set(Launcher_BUILD_UPDATER YES)
 endif()
 
