@@ -37,6 +37,7 @@
 #include "InstanceImportTask.h"
 
 #include "Application.h"
+#include "BuildConfig.h"
 #include "FileSystem.h"
 #include "NullInstance.h"
 
@@ -47,14 +48,18 @@
 #include "icons/IconUtils.h"
 
 
+#include "server/ServerDetection.h"
+#include "server/ServerInstance.h"
 #include "settings/INISettingsObject.h"
 #include "tasks/Task.h"
 
 #include "net/ApiDownload.h"
 #include "net/NetJob.h"
 
+#include <QDirIterator>
 #include <QFileInfo>
 #include <QtConcurrentRun>
+#include <algorithm>
 #include <memory>
 
 InstanceImportTask::InstanceImportTask(const QUrl& sourceUrl, bool trustedSource, QWidget* parent, QMap<QString, QString>&& extra_info)
@@ -66,6 +71,11 @@ bool InstanceImportTask::abort()
     if (!canAbort())
         return false;
 
+    if (m_copyFuture.isRunning()) {
+        // the copy skips the remaining files and finishes
+        m_copyAborted = true;
+        return true;
+    }
     bool wasAborted = false;
     if (m_task)
         wasAborted = m_task->abort();
@@ -77,6 +87,10 @@ void InstanceImportTask::executeTask()
     setAbortable(true);
 
     if (m_sourceUrl.isLocalFile()) {
+        if (QFileInfo source(m_sourceUrl.toLocalFile()); source.isDir()) {
+            importFolder(source.absoluteFilePath());
+            return;
+        }
         m_archivePath = m_sourceUrl.toLocalFile();
         processZipPack();
     } else {
@@ -128,15 +142,27 @@ void InstanceImportTask::processZipPack()
 
     QString root;
     bool found = false;
-    auto detectInstance = [this, &root, &found](MMCZip::ArchiveReader::File* f, bool& stop) {
+    // without instance.cfg, the archive may hold a plain server folder: the shallowest one with one of these files in it
+    static const QStringList s_serverFiles{ "server.properties", "eula.txt", "velocity.toml", "bedrock_server.exe", "bedrock_server" };
+    QString serverRoot;
+    int serverDepth = -1;
+    auto detectInstance = [this, &root, &found, &serverRoot, &serverDepth](MMCZip::ArchiveReader::File* f, bool& stop) {
         if (!isRunning()) {
             stop = true;
             return true;
         }
-        if (QFileInfo fileInfo(f->filename()); fileInfo.fileName() == "instance.cfg") {
+        QFileInfo fileInfo(f->filename());
+        if (fileInfo.fileName() == "instance.cfg") {
             root = cleanPath(fileInfo.path());
             found = true;
             stop = true;
+        } else if (s_serverFiles.contains(fileInfo.fileName())) {
+            auto path = cleanPath(fileInfo.path());
+            int depth = path.isEmpty() ? 0 : static_cast<int>(path.count('/')) + 1;
+            if (serverDepth < 0 || depth < serverDepth) {
+                serverRoot = path;
+                serverDepth = depth;
+            }
         }
         QCoreApplication::processEvents();
         return true;
@@ -145,9 +171,16 @@ void InstanceImportTask::processZipPack()
         emitFailed(tr("Unable to open supplied zip file."));
         return;
     }
-    if (!found) {
-        emitFailed(tr("Archive does not contain an exported server (instance.cfg was not found)."));
+    if (!found && serverDepth < 0) {
+        emitFailed(
+            tr("The archive contains neither an exported server nor a server folder (no instance.cfg, server.properties or "
+               "eula.txt was found)."));
         return;
+    }
+    m_plainServer = !found;
+    if (m_plainServer) {
+        root = serverRoot;
+        extractDir.setPath(FS::PathCombine(m_stagingPath, "server"));
     }
     setStatus(tr("Extracting server"));
 
@@ -210,7 +243,136 @@ void InstanceImportTask::extractFinished()
         }
     }
 
-    processMultiMC();
+    if (m_plainServer) {
+        processServerFolder();
+    } else {
+        processMultiMC();
+    }
+}
+
+void InstanceImportTask::importFolder(const QString& path)
+{
+    QString source;
+    QString target;
+    if (QFileInfo::exists(FS::PathCombine(path, "instance.cfg"))) {
+        // an unpacked exported server, or a server folder of another installation of the manager
+        source = path;
+        target = m_stagingPath;
+        m_plainServer = false;
+    } else {
+        source = Server::findServerFolder(path);
+        if (source.isEmpty()) {
+            emitFailed(tr("%1 doesn't look like the folder of a Minecraft server: it has no server.properties, eula.txt or server JAR.")
+                           .arg(QDir::toNativeSeparators(path)));
+            return;
+        }
+        target = FS::PathCombine(m_stagingPath, "server");
+        m_plainServer = true;
+    }
+
+    // copying a folder into itself never ends
+    const auto from = QDir::cleanPath(QFileInfo(source).absoluteFilePath());
+    const auto staging = QDir::cleanPath(QFileInfo(m_stagingPath).absoluteFilePath());
+    if (staging.compare(from, Qt::CaseInsensitive) == 0 || staging.startsWith(from + '/', Qt::CaseInsensitive)) {
+        emitFailed(tr("This folder contains the servers of %1 and can't be imported.").arg(BuildConfig.LAUNCHER_DISPLAYNAME));
+        return;
+    }
+
+    setStatus(tr("Copying the server folder"));
+    m_copyAborted = false;
+    // returns the files that couldn't be copied
+    m_copyFuture = QtConcurrent::run(QThreadPool::globalInstance(), [this, source, target]() -> QStringList {
+        FS::copy folderCopy(source, target);
+        folderCopy.matcher([this](const QString&) { return m_copyAborted.load(); });
+        folderCopy(true);
+        setProgress(0, folderCopy.totalCopied());
+        connect(&folderCopy, &FS::copy::fileCopied, [this] { setProgress(m_progress + 1, m_progressTotal); });
+        folderCopy();
+        QStringList failed;
+        for (const auto& file : folderCopy.failed()) {
+            failed << QDir(target).relativeFilePath(file);
+        }
+        return failed;
+    });
+    connect(&m_copyWatcher, &QFutureWatcher<QStringList>::finished, this, &InstanceImportTask::copyFinished);
+    m_copyWatcher.setFuture(m_copyFuture);
+}
+
+void InstanceImportTask::copyFinished()
+{
+    if (m_copyAborted) {
+        emitAborted();
+        return;
+    }
+    QStringList failed;
+    for (const auto& file : m_copyFuture.result()) {
+        // a running server keeps its worlds locked; the lock file isn't needed
+        if (QFileInfo(file).fileName() != "session.lock") {
+            failed << QDir::toNativeSeparators(file);
+        }
+    }
+    if (!failed.isEmpty()) {
+        const int shown = 10;
+        auto list = failed.mid(0, shown).join('\n');
+        if (failed.size() > shown) {
+            list += '\n' + tr("and %n more", nullptr, static_cast<int>(failed.size() - shown));
+        }
+        emitFailed(tr("Some files couldn't be copied. If the server is running, stop it and try again.\n\n%1").arg(list));
+        return;
+    }
+    setAbortable(false);
+    if (m_plainServer) {
+        processServerFolder();
+    } else {
+        processMultiMC();
+    }
+}
+
+void InstanceImportTask::processServerFolder()
+{
+    const auto detected = Server::detectServer(FS::PathCombine(m_stagingPath, "server"));
+    const auto& info = Server::info(detected.type);
+
+    ServerInstance instance(m_globalSettings, std::make_unique<INISettingsObject>(FS::PathCombine(m_stagingPath, "instance.cfg")),
+                            m_stagingPath);
+    // registers the memory and Java argument settings
+    instance.loadSpecificSettings();
+    auto* settings = instance.settings();
+    {
+        SettingsObject::Lock lock(settings);
+        settings->set("InstanceType", "Server");
+        instance.setSoftware(detected.type, detected.version, detected.build);
+        // the server is already installed: keep what it runs instead of downloading it again
+        if (!detected.launchMode.isEmpty()) {
+            instance.setInstalled(detected.launchMode, detected.launchFile);
+        }
+        if (detected.javaMajor > 0) {
+            settings->set("RequiredJavaMajor", detected.javaMajor);
+        }
+        // the memory and JVM flags of the start script
+        if (detected.maxMemory > 0) {
+            settings->set("OverrideMemory", true);
+            settings->set("MaxMemAlloc", detected.maxMemory);
+            auto min = detected.minMemory > 0 ? detected.minMemory : std::min(settings->get("MinMemAlloc").toInt(), detected.maxMemory);
+            settings->set("MinMemAlloc", min);
+        }
+        if (!detected.jvmArgs.isEmpty()) {
+            settings->set("OverrideJavaArgs", true);
+            settings->set("JvmArgs", detected.jvmArgs.join(' '));
+        }
+        instance.setName(name());
+        if (m_instIcon == "default") {
+            m_instIcon = info.iconKey;
+        }
+        instance.setIconKey(m_instIcon);
+    }
+
+    qDebug() << "Imported a server folder as" << instance.softwareDescription() << "started with" << detected.launchMode
+             << detected.launchFile << "memory" << detected.minMemory << detected.maxMemory << "JVM arguments" << detected.jvmArgs;
+    if (detected.launchMode.isEmpty()) {
+        logWarning(tr("No server JAR was found in the folder. Choose the server software in the server's Version page."));
+    }
+    emitSucceeded();
 }
 
 bool installIcon(QString root, QString instIconKey)

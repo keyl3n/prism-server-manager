@@ -597,6 +597,8 @@ set(SERVER_SOURCES
     server/ProcessStats.cpp
     server/ServerCreationTask.h
     server/ServerCreationTask.cpp
+    server/ServerDetection.h
+    server/ServerDetection.cpp
     server/ServerInstance.h
     server/ServerInstance.cpp
     server/ServerMonitor.h

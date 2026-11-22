@@ -39,6 +39,7 @@
 #include "ui/dialogs/ProgressDialog.h"
 #include "ui_ImportPage.h"
 
+#include <QDir>
 #include <QFileDialog>
 #include <QMimeDatabase>
 #include <QValidator>
@@ -112,7 +113,13 @@ void ImportPage::updateState()
             // Allow non-latin people to use ZIP files!
             bool isZip = QMimeDatabase().mimeTypeForUrl(url).suffixes().contains("zip");
 
-            if (fi.exists() && isZip) {
+            if (fi.isDir()) {
+                // a server folder; the import task checks what is in it
+                auto extra_info = QMap(m_extra_info);
+                dialog->setSuggestedPack(QDir(fi.absoluteFilePath()).dirName(),
+                                         new InstanceImportTask(url, false, this, std::move(extra_info)));
+                dialog->setSuggestedIcon("default");
+            } else if (fi.exists() && isZip) {
                 auto extra_info = QMap(m_extra_info);
                 qDebug() << "Pack Extra Info" << extra_info << m_extra_info;
                 dialog->setSuggestedPack(fi.completeBaseName(), new InstanceImportTask(url, false, this, std::move(extra_info)));
@@ -147,11 +154,21 @@ void ImportPage::setExtraInfo(const QMap<QString, QString>& extra_info)
     updateState();
 }
 
+void ImportPage::on_folderBtn_clicked()
+{
+    auto start = modpackUrl();
+    auto dir =
+        QFileDialog::getExistingDirectory(this, tr("Choose the folder of a server"), start.isLocalFile() ? start.toLocalFile() : QString());
+    if (!dir.isEmpty()) {
+        ui->modpackEdit->setText(QDir::toNativeSeparators(dir));
+    }
+}
+
 void ImportPage::on_modpackBtn_clicked()
 {
     const QMimeType zip = QMimeDatabase().mimeTypeForName("application/zip");
     auto filter = zip.filterString();
-    const QUrl url = QFileDialog::getOpenFileUrl(this, tr("Choose exported server"), modpackUrl(), filter);
+    const QUrl url = QFileDialog::getOpenFileUrl(this, tr("Choose an exported server or a ZIP of a server folder"), modpackUrl(), filter);
     if (url.isValid()) {
         if (url.isLocalFile()) {
             ui->modpackEdit->setText(url.toLocalFile());

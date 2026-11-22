@@ -64,6 +64,7 @@ class ImportPage : public QWidget, public BasePage {
     void setExtraInfo(const QMap<QString, QString>& extra_info);
    private slots:
     void on_modpackBtn_clicked();
+    void on_folderBtn_clicked();
     void updateState();
 
    private:

@@ -75,3 +75,6 @@ ecm_add_test(ServerFeatures_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSIO
 
 ecm_add_test(TerminalFormatting_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME TerminalFormatting)
+
+ecm_add_test(ServerDetection_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME ServerDetection)

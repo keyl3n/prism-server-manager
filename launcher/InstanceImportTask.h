@@ -38,6 +38,7 @@
 #include <QFuture>
 #include <QFutureWatcher>
 #include <QUrl>
+#include <atomic>
 #include "InstanceTask.h"
 
 class InstanceImportTask : public InstanceTask {
@@ -56,16 +57,25 @@ class InstanceImportTask : public InstanceTask {
 
    private:
     void processMultiMC();
+    /// sets up a server folder that wasn't made by the manager (in the staging folder's "server" folder)
+    void processServerFolder();
+    void importFolder(const QString& path);
 
    private slots:
     void processZipPack();
     void extractFinished();
+    void copyFinished();
 
    private: /* data */
     QUrl m_sourceUrl;
     bool m_trustedSource;
     QString m_archivePath;
     Task::Ptr m_task;
+    /// the source is a server folder, not an exported server
+    bool m_plainServer = false;
+    QFuture<QStringList> m_copyFuture;
+    QFutureWatcher<QStringList> m_copyWatcher;
+    std::atomic_bool m_copyAborted = false;
 
     // Extra info we might need, that's available before, but can't be derived from
     // the source URL / the resource it points to alone.

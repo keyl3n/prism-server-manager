@@ -83,6 +83,7 @@
 #include <java/JavaInstallList.h>
 #include <java/JavaUtils.h>
 #include <launch/LaunchTask.h>
+#include "server/ServerDetection.h"
 #include "server/ServerInstance.h"
 #include "server/ServerMonitor.h"
 #include <net/ApiDownload.h>
@@ -761,6 +762,13 @@ void MainWindow::processURLs(QList<QUrl> urls)
 
         if (localFileName.isEmpty() || !localFileInfo.exists()) {
             qDebug() << "Ignoring invalid path" << localFileName;
+            continue;
+        }
+
+        // server folders, also zipped (which contain a world, so they'd look like one)
+        if (localFileInfo.isDir() ||
+            (localFileInfo.suffix().compare("zip", Qt::CaseInsensitive) == 0 && Server::archiveHoldsServer(localFileName))) {
+            addInstance(localFileName, extra_info);
             continue;
         }
 

@@ -2,6 +2,16 @@
 
 Each release's section is used as its release notes. Add a `## X.Y.Z` section here before tagging a new version.
 
+## Unreleased
+
+### Added
+
+- **Import server folders:** the Import tab takes the folder of a server you set up yourself or with another server manager, a ZIP of one, or a link to such a ZIP (dropping one on the main window works too). It finds out which software runs the server (Vanilla, Paper, Folia, Purpur, Spigot, CraftBukkit, Fabric, Quilt, Forge, NeoForge, Velocity or Bedrock) by looking inside its JAR, along with the Minecraft version and build. The server keeps running on the files it has instead of downloading them again. The memory and JVM flags of its start script (`start.bat`, `run.sh`, `user_jvm_args.txt`, ...) are carried over. Servers it doesn't recognize run as a custom JAR. The folder is copied, so the original stays as it is.
+
+### Fixed
+
+- The Import tab listed CurseForge, Modrinth and Technic modpacks, which can't be imported.
+
 ## 1.0.0
 
 ### Added
