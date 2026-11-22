@@ -9,6 +9,7 @@
 #include "ui/pages/instance/ModFolderPage.h"
 #include "ui/pages/instance/NotesPage.h"
 #include "ui/pages/instance/OtherLogsPage.h"
+#include "ui/pages/instance/OverviewPage.h"
 #include "ui/pages/instance/PlayersPage.h"
 #include "ui/pages/instance/ServerPropertiesPage.h"
 #include "ui/pages/instance/ServerSoftwarePage.h"
@@ -23,6 +24,7 @@ class InstancePageProvider : protected QObject, public BasePageProvider {
     virtual QList<BasePage*> getPages() override
     {
         QList<BasePage*> values;
+        values.append(new OverviewPage(inst));
         values.append(new LogPage(inst));
         values.append(new ServerSoftwarePage(inst));
         values.append(new ServerPropertiesPage(inst));

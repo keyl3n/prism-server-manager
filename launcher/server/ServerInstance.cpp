@@ -22,6 +22,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QLocale>
 #include <QMenu>
 #include <QRegularExpression>
 #include <QSaveFile>
@@ -45,6 +46,8 @@
 #include "minecraft/WorldList.h"
 #include "minecraft/mod/DataPackFolderModel.h"
 #include "minecraft/mod/ModFolderModel.h"
+#include "server/ServerMonitor.h"
+#include "server/ServerOutput.h"
 #include "server/ServerProperties.h"
 #include "server/launch/CheckServerPorts.h"
 #include "server/launch/InstallServer.h"
@@ -67,6 +70,8 @@ ServerInstance::ServerInstance(SettingsObject* globalSettings, std::unique_ptr<S
     m_settings->registerSetting("StartWithManager", false);
     m_settings->registerSetting("EulaAccepted", false);
     m_settings->registerSetting("ConsoleHistory", "");
+
+    m_monitor = new ServerMonitor(this);
 }
 
 ServerInstance::~ServerInstance() = default;
@@ -462,6 +467,9 @@ void ServerInstance::setServerState(ServerState state)
     if (state == ServerState::Stopped || state == ServerState::Starting) {
         setOnlinePlayers({});
     }
+    if (state == ServerState::Starting) {
+        m_startedAt = QDateTime::currentDateTime();
+    }
     emit serverStateChanged(state);
     emit propertiesChanged(this);
 }
@@ -489,25 +497,22 @@ void ServerInstance::setOnlinePlayers(QStringList players)
     emit onlinePlayersChanged(m_onlinePlayers);
 }
 
-void ServerInstance::handleServerOutput(const QStringList& lines)
+QStringList ServerInstance::handleServerOutput(const QStringList& lines)
 {
     // Java: "[12:00:00] [Server thread/INFO]: Done (3.123s)! For help, type "help""
     // Velocity: "[12:00:00 INFO]: Done (1.23s)!"
     // Bedrock: "[2026-01-01 12:00:00:000 INFO] Server started."
     static const QRegularExpression s_ready(R"((\]:? Done \([\d.,]+m?s\)!)|(\] Server started\.))");
-    // newer versions log broadcasts as "]: System chat: Steve joined the game"
-    static const QRegularExpression s_joined(R"(\]: (?:System chat: )?([A-Za-z0-9_.]{1,16}) joined the game\s*$)");
-    static const QRegularExpression s_left(R"(\]: (?:System chat: )?([A-Za-z0-9_.]{1,16}) left the game\s*$)");
-    // "]: Steve[/127.0.0.1:51093] logged in with entity id 1 at (...)" and "]: Steve lost connection: Disconnected"
-    // are printed by every Java server, even when the join/leave broadcast is changed or hidden by a plugin
-    static const QRegularExpression s_loggedIn(R"(\]: ([A-Za-z0-9_.]{1,16})\[[^\]]*\] logged in with entity id )");
-    static const QRegularExpression s_lostConnection(R"(\]: ([A-Za-z0-9_.]{1,16}) lost connection: )");
-    static const QRegularExpression s_bedrockJoined(R"(Player connected: (.+?), xuid)");
-    static const QRegularExpression s_bedrockLeft(R"(Player disconnected: (.+?), xuid)");
     static const QRegularExpression s_stopping(R"((\]: Stopping (the )?server)|(\] Server stop requested\.))");
 
+    QStringList visible;
+    visible.reserve(lines.size());
     auto players = m_onlinePlayers;
     for (const auto& line : lines) {
+        if (m_monitor->consumeLine(line)) {
+            continue;
+        }
+        visible.append(line);
         if (m_state == ServerState::Starting && s_ready.match(line).hasMatch()) {
             setServerState(ServerState::Running);
             continue;
@@ -516,33 +521,20 @@ void ServerInstance::handleServerOutput(const QStringList& lines)
             setServerState(ServerState::Stopping);
             continue;
         }
-        if (line.contains('<')) {
-            // chat message, don't let players fake join/leave messages
+        auto event = Server::Output::parsePlayerEvent(line);
+        if (!event) {
             continue;
         }
-        auto joined = s_joined.match(line);
-        if (!joined.hasMatch()) {
-            joined = s_loggedIn.match(line);
-        }
-        auto left = s_left.match(line);
-        if (!left.hasMatch()) {
-            left = s_lostConnection.match(line);
-        }
-        if (joined.hasMatch()) {
-            if (!players.contains(joined.captured(1))) {
-                players.append(joined.captured(1));
+        if (event->kind == Server::Output::PlayerEvent::Kind::Joined) {
+            if (!players.contains(event->name)) {
+                players.append(event->name);
             }
-        } else if (left.hasMatch()) {
-            players.removeAll(left.captured(1));
-        } else if (auto match = s_bedrockJoined.match(line); match.hasMatch()) {
-            if (!players.contains(match.captured(1))) {
-                players.append(match.captured(1));
-            }
-        } else if (auto match = s_bedrockLeft.match(line); match.hasMatch()) {
-            players.removeAll(match.captured(1));
+        } else {
+            players.removeAll(event->name);
         }
     }
     setOnlinePlayers(players);
+    return visible;
 }
 
 // --- java -----------------------------------------------------------------------------------------------------------------
@@ -878,6 +870,15 @@ QString ServerInstance::getStatusbarDescription()
         parts << serverStateString();
         if (m_state == ServerState::Running) {
             parts << tr("%n player(s) online", "", m_onlinePlayers.size());
+        }
+        if (m_monitor->cpuPercent() >= 0) {
+            parts << tr("CPU %1 %").arg(QLocale().toString(m_monitor->cpuPercent(), 'f', 0));
+        }
+        if (m_monitor->memoryBytes() >= 0) {
+            parts << tr("%1 RAM").arg(QLocale().formattedDataSize(m_monitor->memoryBytes(), 1, QLocale::DataSizeTraditionalFormat));
+        }
+        if (m_monitor->hasTps()) {
+            parts << tr("%1 TPS").arg(QLocale().toString(m_monitor->tps(), 'f', 1));
         }
     }
     parts << tr("port %1").arg(serverPort());

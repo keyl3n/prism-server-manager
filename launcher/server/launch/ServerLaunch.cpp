@@ -117,8 +117,10 @@ void ServerLaunch::onLog(const QStringList& lines, MessageLevel level)
         }
         cleaned << text;
     }
-    m_instance->handleServerOutput(cleaned);
-    emit logLines(cleaned, level);
+    auto visible = m_instance->handleServerOutput(cleaned);
+    if (!visible.isEmpty()) {
+        emit logLines(visible, level);
+    }
 }
 
 void ServerLaunch::onStateChanged(LoggedProcess::State state)

@@ -575,10 +575,16 @@ set(SERVER_SOURCES
     server/ServerApis.h
     server/PlayerLists.h
     server/PlayerLists.cpp
+    server/ProcessStats.h
+    server/ProcessStats.cpp
     server/ServerCreationTask.h
     server/ServerCreationTask.cpp
     server/ServerInstance.h
     server/ServerInstance.cpp
+    server/ServerMonitor.h
+    server/ServerMonitor.cpp
+    server/ServerOutput.h
+    server/ServerOutput.cpp
     server/launch/CheckServerPorts.h
     server/launch/CheckServerPorts.cpp
     server/launch/InstallServer.h
@@ -736,6 +742,8 @@ SET(LAUNCHER_SOURCES
     ui/pages/instance/NotesPage.h
     ui/pages/instance/ServerPropertiesPage.cpp
     ui/pages/instance/ServerPropertiesPage.h
+    ui/pages/instance/OverviewPage.cpp
+    ui/pages/instance/OverviewPage.h
     ui/pages/instance/PlayersPage.cpp
     ui/pages/instance/PlayersPage.h
     ui/pages/instance/ServerSoftwarePage.cpp
@@ -859,6 +867,8 @@ SET(LAUNCHER_SOURCES
     ui/widgets/LanguageSelectionWidget.h
     ui/widgets/LogView.cpp
     ui/widgets/LogView.h
+    ui/widgets/StatTile.cpp
+    ui/widgets/StatTile.h
     ui/widgets/InfoFrame.cpp
     ui/widgets/InfoFrame.h
     ui/widgets/ModFilterWidget.cpp

@@ -84,6 +84,7 @@
 #include <java/JavaUtils.h>
 #include <launch/LaunchTask.h>
 #include "server/ServerInstance.h"
+#include "server/ServerMonitor.h"
 #include <net/ApiDownload.h>
 #include <net/NetJob.h>
 #include <tools/BaseProfiler.h>
@@ -1260,6 +1261,7 @@ void MainWindow::instanceChanged(const QModelIndex& current, [[maybe_unused]] co
         disconnect(m_selectedInstance, &BaseInstance::runningStatusChanged, this, &MainWindow::refreshCurrentInstance);
         disconnect(m_selectedInstance, &ServerInstance::serverStateChanged, this, &MainWindow::refreshCurrentInstance);
         disconnect(m_selectedInstance, &BaseInstance::profilerChanged, this, &MainWindow::refreshCurrentInstance);
+        disconnect(m_selectedInstance->monitor(), nullptr, this, nullptr);
     }
     QString id = current.data(InstanceList::InstanceIDRole).toString();
     m_selectedInstance = APPLICATION->instances()->getInstanceById(id);
@@ -1284,6 +1286,14 @@ void MainWindow::instanceChanged(const QModelIndex& current, [[maybe_unused]] co
         connect(m_selectedInstance, &BaseInstance::runningStatusChanged, this, &MainWindow::refreshCurrentInstance);
         connect(m_selectedInstance, &ServerInstance::serverStateChanged, this, &MainWindow::refreshCurrentInstance);
         connect(m_selectedInstance, &BaseInstance::profilerChanged, this, &MainWindow::refreshCurrentInstance);
+        // keep the CPU, memory and TPS in the status bar current
+        auto updateStatus = [this] {
+            if (m_selectedInstance) {
+                m_statusLeft->setText(m_selectedInstance->getStatusbarDescription());
+            }
+        };
+        connect(m_selectedInstance->monitor(), &ServerMonitor::usageChanged, this, updateStatus);
+        connect(m_selectedInstance->monitor(), &ServerMonitor::tpsChanged, this, updateStatus);
     } else {
         APPLICATION->settings()->set("SelectedInstance", QString());
         selectionBad();

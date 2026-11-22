@@ -30,6 +30,7 @@
 class DataPackFolderModel;
 class ModFolderModel;
 class ResourceFolderModel;
+class ServerMonitor;
 class WorldList;
 
 /**
@@ -101,6 +102,10 @@ class ServerInstance : public BaseInstance {
     // --- runtime ---
     ServerState serverState() const { return m_state; }
     QString serverStateString() const;
+    /// when the server was last started, invalid if it never was
+    QDateTime startedAt() const { return m_startedAt; }
+    /// CPU, memory and TPS of the running server
+    ServerMonitor* monitor() const { return m_monitor; }
     QStringList onlinePlayers() const { return m_onlinePlayers; }
     /// Sends a console command to the running server. Returns false if the server isn't running.
     bool sendCommand(const QString& command);
@@ -114,8 +119,9 @@ class ServerInstance : public BaseInstance {
     bool stopRequested() const { return m_stopRequested; }
     /// Records an automatic restart. Returns false if the server crashed too often recently.
     bool registerAutoRestart();
-    /// Fed with the console output of the server process to track start-up and players
-    void handleServerOutput(const QStringList& lines);
+    /// Fed with the console output of the server process to track start-up and players.
+    /// Returns the lines to show in the console (answers to our own queries are left out).
+    QStringList handleServerOutput(const QStringList& lines);
 
     // --- java ---
     JavaVersion getJavaVersion();
@@ -155,6 +161,8 @@ class ServerInstance : public BaseInstance {
     void setOnlinePlayers(QStringList players);
 
     ServerState m_state = ServerState::Stopped;
+    QDateTime m_startedAt;
+    ServerMonitor* m_monitor = nullptr;
     bool m_stopRequested = false;
     QList<qint64> m_autoRestarts;
     QStringList m_onlinePlayers;
