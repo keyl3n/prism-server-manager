@@ -46,6 +46,7 @@
 #include "minecraft/WorldList.h"
 #include "minecraft/mod/DataPackFolderModel.h"
 #include "minecraft/mod/ModFolderModel.h"
+#include "server/LuckPerms.h"
 #include "server/PlayerHistory.h"
 #include "server/ServerBackups.h"
 #include "server/ServerMonitor.h"
@@ -90,6 +91,7 @@ ServerInstance::ServerInstance(SettingsObject* globalSettings, std::unique_ptr<S
     m_backups = std::make_unique<Server::ServerBackups>(this);
     m_scheduler = new Server::ServerScheduler(this);
     m_history = new Server::PlayerHistory(this);
+    m_luckPerms = new Server::LuckPerms::Manager(this);
     connect(m_backups.get(), &Server::ServerBackups::finished, this,
             [this](bool success, const QString& message) { logToConsole(message, success ? MessageLevel::Launcher : MessageLevel::Error); });
 }
@@ -534,7 +536,7 @@ QList<bool> ServerInstance::handleServerOutput(const QStringList& lines)
     visible.reserve(lines.size());
     auto players = m_onlinePlayers;
     for (const auto& line : lines) {
-        const bool consumed = m_monitor->consumeLine(line);
+        const bool consumed = m_monitor->consumeLine(line) || m_luckPerms->consumeLine(line);
         shown.append(!consumed);
         if (consumed) {
             continue;

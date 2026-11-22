@@ -6,6 +6,7 @@
 #include <QTest>
 
 #include "GZip.h"
+#include "server/LuckPerms.h"
 #include "server/PlayerData.h"
 #include "server/PlayerHeads.h"
 #include "server/PlayerHistory.h"
@@ -224,6 +225,102 @@ class ServerFeaturesTest : public QObject {
         QCOMPARE(steve.lastIp, QString("192.168.1.20"));
         QCOMPARE(steve.sessions, 1);
         QCOMPARE(steve.onlineSeconds, 30 * 60);
+    }
+
+    void test_luckPermsExport()
+    {
+        // written by "lp export" of LuckPerms 5.5.71 on Paper 26.3
+        const QByteArray json = R"({
+ "metadata": {"generatedBy": "Console", "generatedAt": "2026-11-22 00:39:59 EST"},
+ "groups": {
+  "testers": {"nodes": [
+    {"type": "permission", "key": "psm.lobby", "value": true, "context": {"server": "lobby", "world": "world_nether"}},
+    {"type": "permission", "key": "psm.temp", "value": true, "expiry": 1795329572},
+    {"type": "display_name", "key": "displayname.Testers", "value": true},
+    {"type": "inheritance", "key": "group.default", "value": true},
+    {"type": "meta", "key": "meta.color.green", "value": true},
+    {"type": "prefix", "key": "prefix.10.&a[Tester] ", "value": true},
+    {"type": "permission", "key": "psm.denied", "value": false},
+    {"type": "permission", "key": "psm.test", "value": true},
+    {"type": "suffix", "key": "suffix.5. &7*", "value": true},
+    {"type": "weight", "key": "weight.20", "value": true}
+  ]},
+  "default": {"nodes": []}
+ },
+ "tracks": {"staff": {"groups": ["default", "testers"]}},
+ "users": {
+  "5627dd98-e6be-3c21-b8a8-e92344183641": {"username": "Steve", "primaryGroup": "testers", "nodes": [
+    {"type": "inheritance", "key": "group.default", "value": true},
+    {"type": "inheritance", "key": "group.testers", "value": true},
+    {"type": "permission", "key": "psm.user.node", "value": true}
+  ]}
+ }
+})";
+        QString error;
+        auto data = LuckPerms::Data::parse(json, &error);
+        QVERIFY2(data.has_value(), qPrintable(error));
+
+        // the heaviest group comes first
+        QCOMPARE(data->groups.size(), 2);
+        const auto& testers = data->groups[0];
+        QCOMPARE(testers.name, QString("testers"));
+        QCOMPARE(testers.weight(), 20);
+        QCOMPARE(testers.displayName(), QString("Testers"));
+        QCOMPARE(testers.parents().size(), 1);
+        QCOMPARE(testers.parents()[0].group(), QString("default"));
+
+        const auto permissions = testers.permissions();
+        QCOMPARE(permissions.size(), 4);
+        QCOMPARE(permissions[0].key, QString("psm.denied"));
+        QVERIFY(!permissions[0].value);
+        const auto lobby = permissions[1];
+        QCOMPARE(lobby.key, QString("psm.lobby"));
+        QCOMPARE(lobby.contextArguments(), QStringList({ "server=lobby", "world=world_nether" }));
+        QCOMPARE(lobby.contextText(), QString("server=lobby, world=world_nether"));
+        QVERIFY(permissions[2].isTemporary());
+        QCOMPARE(permissions[2].expiry, 1795329572);
+
+        const auto meta = testers.chatMeta();
+        QCOMPARE(meta.size(), 3);
+        for (const auto& node : meta) {
+            if (node.type == "prefix") {
+                QCOMPARE(node.priority(), 10);
+                QCOMPARE(node.text(), QString("&a[Tester] "));
+            } else if (node.type == "suffix") {
+                QCOMPARE(node.priority(), 5);
+                QCOMPARE(node.text(), QString(" &7*"));
+            } else {
+                QCOMPARE(node.metaKey(), QString("color"));
+                QCOMPARE(node.metaValue(), QString("green"));
+            }
+        }
+
+        QCOMPARE(data->tracks.size(), 1);
+        QCOMPARE(data->track("staff")->groups, QStringList({ "default", "testers" }));
+        const auto* steve = data->user("5627dd98-e6be-3c21-b8a8-e92344183641");
+        QVERIFY(steve);
+        QCOMPARE(steve->identifier(), QString("Steve"));
+        QCOMPARE(steve->primaryGroup, QString("testers"));
+        QCOMPARE(steve->parents().size(), 2);
+
+        // arguments with spaces are quoted for the commands
+        QCOMPARE(LuckPerms::argument("&a[Tester] "), QString("\"&a[Tester] \""));
+        QCOMPARE(LuckPerms::argument("psm.test"), QString("psm.test"));
+    }
+
+    void test_luckPermsEscapedKeys()
+    {
+        // dots inside the parts of a key are escaped by LuckPerms
+        const QByteArray json = R"({"groups": {"g": {"nodes": [
+            {"type": "meta", "key": "meta.home\\.limit.5", "value": true},
+            {"type": "prefix", "key": "prefix.1.Dr. Who", "value": true}
+        ]}}})";
+        auto data = LuckPerms::Data::parse(json);
+        QVERIFY(data.has_value());
+        const auto meta = data->groups[0].chatMeta();
+        QCOMPARE(meta[0].metaKey(), QString("home.limit"));
+        QCOMPARE(meta[0].metaValue(), QString("5"));
+        QCOMPARE(meta[1].text(), QString("Dr. Who"));
     }
 
     void test_processStats()

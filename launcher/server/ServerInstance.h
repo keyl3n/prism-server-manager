@@ -35,6 +35,9 @@ class ServerMonitor;
 class WorldList;
 
 namespace Server {
+namespace LuckPerms {
+class Manager;
+}
 class PlayerHistory;
 class ServerBackups;
 class ServerScheduler;
@@ -117,6 +120,8 @@ class ServerInstance : public BaseInstance {
     Server::ServerScheduler* scheduler() const { return m_scheduler; }
     /// when players were first and last seen, and from where
     Server::PlayerHistory* playerHistory() const { return m_history; }
+    /// groups, users and tracks of the LuckPerms plugin, if it is installed
+    Server::LuckPerms::Manager* luckPerms() const { return m_luckPerms; }
     /// Shows a message of the manager in the console of the server (if it was started)
     void logToConsole(const QString& message, MessageLevel level = MessageLevel::Launcher);
     QStringList onlinePlayers() const { return m_onlinePlayers; }
@@ -180,6 +185,7 @@ class ServerInstance : public BaseInstance {
     ServerMonitor* m_monitor = nullptr;
     Server::ServerScheduler* m_scheduler = nullptr;
     Server::PlayerHistory* m_history = nullptr;
+    Server::LuckPerms::Manager* m_luckPerms = nullptr;
     bool m_stopRequested = false;
     QList<qint64> m_autoRestarts;
     QStringList m_onlinePlayers;

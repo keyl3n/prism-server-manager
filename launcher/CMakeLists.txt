@@ -581,6 +581,8 @@ set(SERVER_SOURCES
     server/ServerApis.h
     server/ServerBackups.h
     server/ServerBackups.cpp
+    server/LuckPerms.h
+    server/LuckPerms.cpp
     server/PlayerData.h
     server/PlayerData.cpp
     server/PlayerHeads.h
@@ -760,6 +762,8 @@ SET(LAUNCHER_SOURCES
     ui/pages/instance/NotesPage.h
     ui/pages/instance/ServerPropertiesPage.cpp
     ui/pages/instance/ServerPropertiesPage.h
+    ui/pages/instance/LuckPermsPage.cpp
+    ui/pages/instance/LuckPermsPage.h
     ui/pages/instance/OverviewPage.cpp
     ui/pages/instance/OverviewPage.h
     ui/pages/instance/PlayersPage.cpp

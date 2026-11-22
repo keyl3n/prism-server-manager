@@ -7,6 +7,7 @@
 #include "ui/pages/instance/DataPackPage.h"
 #include "ui/pages/instance/InstanceSettingsPage.h"
 #include "ui/pages/instance/LogPage.h"
+#include "ui/pages/instance/LuckPermsPage.h"
 #include "ui/pages/instance/ModFolderPage.h"
 #include "ui/pages/instance/NotesPage.h"
 #include "ui/pages/instance/OtherLogsPage.h"
@@ -31,6 +32,7 @@ class InstancePageProvider : protected QObject, public BasePageProvider {
         values.append(new ServerSoftwarePage(inst));
         values.append(new ServerPropertiesPage(inst));
         values.append(new PlayersPage(inst));
+        values.append(new LuckPermsPage(inst));
         if (auto* content = inst->contentList()) {
             auto* contentPage = new ModFolderPage(inst, content);
             contentPage->setFilter("%1 (*.jar *.zip)");
