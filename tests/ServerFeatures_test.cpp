@@ -1,3 +1,4 @@
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QImage>
@@ -8,6 +9,7 @@
 #include "server/PlayerData.h"
 #include "server/PlayerHeads.h"
 #include "server/PlayerHistory.h"
+#include "server/ProcessStats.h"
 #include "server/ServerBackups.h"
 #include "server/ServerScheduler.h"
 
@@ -222,6 +224,25 @@ class ServerFeaturesTest : public QObject {
         QCOMPARE(steve.lastIp, QString("192.168.1.20"));
         QCOMPARE(steve.sessions, 1);
         QCOMPARE(steve.onlineSeconds, 30 * 60);
+    }
+
+    void test_processStats()
+    {
+        const auto pid = QCoreApplication::applicationPid();
+        auto before = ProcessStats::read(pid);
+        QVERIFY(before.valid);
+        QVERIFY(before.memoryBytes > 1024 * 1024);
+        QVERIFY(before.cpuTimeMs >= 0);
+        // burn a little CPU time
+        volatile double sum = 0;
+        for (int i = 0; i < 20000000; i++) {
+            sum = sum + i * 0.5;
+        }
+        auto after = ProcessStats::read(pid);
+        QVERIFY(after.valid);
+        QVERIFY(after.cpuTimeMs >= before.cpuTimeMs);
+        // a process that doesn't exist
+        QVERIFY(!ProcessStats::read(0x7ffffff0).valid);
     }
 
     void test_faceFromSkin()

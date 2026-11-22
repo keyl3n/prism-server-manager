@@ -286,19 +286,21 @@ void ServerScheduler::tick()
             m_next[task.id] = next;
             changed = true;
         }
-        const auto left = now.secsTo(next);
-        if (left > 0) {
-            warnPlayers(task, left);
+        // in milliseconds: whole seconds would count a run as due up to a second early
+        const auto leftMs = now.msecsTo(next);
+        if (leftMs > 0) {
+            warnPlayers(task, (leftMs + 999) / 1000);
             continue;
         }
         m_lastWarning.remove(task.id);
-        if (-left <= s_maxLateSeconds) {
+        if (-leftMs <= s_maxLateSeconds * 1000) {
             execute(task);
             m_lastRun[task.id] = now;
         } else {
             qDebug() << "Skipping the scheduled task" << task.describeAction() << "of" << m_instance->name() << "that was due at" << next;
         }
-        m_next[task.id] = computeNext(task, now);
+        // the next run comes after this one, never this one again
+        m_next[task.id] = computeNext(task, qMax(now, next));
         changed = true;
     }
     if (changed) {
@@ -345,7 +347,8 @@ void ServerScheduler::execute(const ScheduledTask& task)
     const bool up = m_instance->serverState() == ServerInstance::ServerState::Running;
     switch (task.action) {
         case ScheduledTask::Action::Restart:
-            if (running) {
+            // a server that is still starting up was just (re)started
+            if (up) {
                 m_instance->logToConsole(tr("Restarting the server as scheduled."));
                 APPLICATION->restart(m_instance);
             }
