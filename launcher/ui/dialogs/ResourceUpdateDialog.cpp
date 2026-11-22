@@ -15,6 +15,7 @@
 
 #include "tasks/ConcurrentTask.h"
 
+#include "server/LuckPermsUpdate.h"
 #include "server/ServerInstance.h"
 
 #include "modplatform/EnsureMetadataTask.h"
@@ -108,6 +109,15 @@ void ResourceUpdateDialog::checkCandidates()
         checkTask.addTask(m_flameCheckTask);
     }
 
+    if (!m_luckPermsToUpdate.empty()) {
+        m_luckPermsCheckTask.reset(new Server::LuckPerms::CheckUpdate(m_luckPermsToUpdate, versions, m_resourceModel));
+        connect(m_luckPermsCheckTask.get(), &CheckUpdateTask::checkFailed, this,
+                [this](Resource* resource, const QString& reason, const QUrl& recoverUrl) {
+                    m_failedCheckUpdate.append({ resource, reason, recoverUrl });
+                });
+        checkTask.addTask(m_luckPermsCheckTask);
+    }
+
     connect(&checkTask, &Task::failed, this,
             [this](const QString& reason) { CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->exec(); });
 
@@ -155,6 +165,17 @@ void ResourceUpdateDialog::checkCandidates()
             m_tasks.insert(updatable.name, updatable.download);
         }
         selectedVers.append(m_flameCheckTask->getDependencies());
+    }
+
+    // Add found updates for LuckPerms
+    if (m_luckPermsCheckTask) {
+        auto luckPermsUpdates = m_luckPermsCheckTask->getUpdates();
+        for (auto& updatable : luckPermsUpdates) {
+            qDebug() << QString("Mod %1 has an update available!").arg(updatable.name);
+
+            appendResource(updatable);
+            m_tasks.insert(updatable.name, updatable.download);
+        }
     }
 
     // Report failed update checking
@@ -305,6 +326,12 @@ auto ResourceUpdateDialog::ensureMetadata() -> bool
 
     // ask the user on what provider to seach for the mod first
     for (auto* candidate : m_candidates) {
+        // LuckPerms puts only some of its builds on Modrinth, so its updates come from luckperms.net, which has all of them
+        if (Server::LuckPerms::isLuckPerms(candidate)) {
+            m_luckPermsToUpdate.push_back(candidate);
+            continue;
+        }
+
         if (candidate->status() != ResourceStatus::NO_METADATA) {
             onMetadataEnsured(candidate);
             continue;
@@ -459,7 +486,7 @@ void ResourceUpdateDialog::appendResource(const CheckUpdateTask::Update& info, Q
     itemTop->setExpanded(true);
 
     auto* providerItem = new QTreeWidgetItem(itemTop);
-    QString providerName = ModPlatform::ProviderCapabilities::readableName(info.provider);
+    QString providerName = info.provider ? ModPlatform::ProviderCapabilities::readableName(*info.provider) : info.providerName;
     providerItem->setText(0, tr("Provider: %1").arg(providerName));
     providerItem->setData(0, Qt::UserRole, providerName);
 
@@ -516,9 +543,9 @@ void ResourceUpdateDialog::appendResource(const CheckUpdateTask::Update& info, Q
     ui->modTreeWidget->addTopLevelItem(itemTop);
 }
 
-auto ResourceUpdateDialog::getTasks() -> const QList<ResourceDownloadTask::Ptr>
+auto ResourceUpdateDialog::getTasks() -> const QList<Task::Ptr>
 {
-    QList<ResourceDownloadTask::Ptr> list;
+    QList<Task::Ptr> list;
 
     auto* item = ui->modTreeWidget->topLevelItem(0);
 

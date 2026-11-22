@@ -25,9 +25,11 @@ class CheckUpdateTask : public Task {
         QString newVersion;
         std::optional<ModPlatform::IndexedVersionType> newVersionType;
         QString changelog;
-        ModPlatform::ResourceProvider provider;
-        shared_qobject_ptr<ResourceDownloadTask> download;
+        /// empty for updates that don't come from a mod platform; providerName names their source then
+        std::optional<ModPlatform::ResourceProvider> provider;
+        Task::Ptr download;
         bool enabled = true;
+        QString providerName;
 
        public:
         Update(QString name,
@@ -36,8 +38,8 @@ class CheckUpdateTask : public Task {
                QString newV,
                std::optional<ModPlatform::IndexedVersionType> newVType,
                QString changelog,
-               ModPlatform::ResourceProvider p,
-               shared_qobject_ptr<ResourceDownloadTask> t,
+               std::optional<ModPlatform::ResourceProvider> p,
+               Task::Ptr t,
                bool enabled = true)
             : name(std::move(name))
             , oldHash(std::move(oldH))

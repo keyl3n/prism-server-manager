@@ -15,6 +15,7 @@ Each release's section is used as its release notes. Add a `## X.Y.Z` section he
 - **Start when you log in**, optionally minimized. Servers set to start with Prism Server Manager then come back after the computer restarts.
 - **Console:** it shows the colors servers print (ANSI colors and Minecraft's § codes, readable on light and dark themes). Filter it by level, use the command history of each server, and complete commands and player names with Tab.
 - **LuckPerms:** with the LuckPerms plugin or mod installed, a LuckPerms page shows its groups, players and tracks and updates itself while it is open. Add and remove permissions (also temporary ones and ones for certain servers or worlds), parent groups, prefixes, suffixes and meta values, set weights and display names, and edit tracks and promote players. It works with every storage type, as it uses LuckPerms' own export and commands.
+- **LuckPerms updates:** "Check for Updates" on the Plugins and Mods pages gets LuckPerms from luckperms.net, which has every build. Modrinth only has some of them, so LuckPerms jars from luckperms.net couldn't be matched there. The update list shows the changes since the installed build, the download is checked before it replaces the installed jar, and a jar a running server has open is left alone.
 
 ### Changed
 

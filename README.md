@@ -18,7 +18,7 @@ It is a **fork** of [Prism Launcher](https://prismlauncher.org) 11.1.1. It is **
 - **Backups:** back up the worlds or the whole server, also while it runs, by hand, every few hours and before the server software changes. Old automatic backups are cleaned up, and a backup is restored with a click.
 - **Schedule:** restart, stop, start or back up servers and run commands at set times or every few minutes. Restarts and stops are announced to the players with a countdown.
 - **Updates:** the Software page shows newer builds and versions of the server software. Prism Server Manager can check its GitHub releases for updates of itself; that is turned off until the releases are public (`-DLauncher_ENABLE_UPDATES=ON`).
-- **Mods and plugins:** download mods for modded servers and plugins for plugin servers from Modrinth (mods also from CurseForge), with dependencies and updates. Data packs and worlds can be managed too.
+- **Mods and plugins:** download mods for modded servers and plugins for plugin servers from Modrinth (mods also from CurseForge), with dependencies and updates. LuckPerms is updated from luckperms.net, which has every build. Data packs and worlds can be managed too.
 - **Running many servers:** before starting a server, its ports are checked against other running servers and other programs. Servers can restart automatically after a crash, with crash-loop protection, and can start together with the manager, which can start when you log in.
 - **Per-server settings:** Java, memory, JVM and server arguments, stop command and timeout, environment variables, and pre-launch / post-exit commands. Everything can also be set as global defaults.
 
