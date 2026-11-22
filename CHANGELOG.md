@@ -2,6 +2,30 @@
 
 Each release's section is used as its release notes. Add a `## X.Y.Z` section here before tagging a new version.
 
+## Unreleased
+
+### Added
+
+- **Overview page:** the status, uptime and players of a server at a glance, with live graphs of its CPU, memory and ticks per second (TPS for Paper, Spigot, Purpur, Forge, NeoForge and Minecraft 1.20.3 or newer). It shows the address players on your network connect to, can look up your public address, and can test whether the server is reachable from the internet.
+- **Backups:** back up the worlds or the whole server folder, also while the server runs (it pauses saving for a consistent copy). Back up automatically every few hours, skip that when nobody played, and back up before the server software changes. The newest automatic backups are kept, and backups are restored with a click.
+- **Schedule:** restart, stop, start or back up a server and run console commands every day at set times or every few minutes while it runs. Restarts and stops are announced in the chat with a countdown.
+- **Players:** an "All Players" tab with everyone who joined, their skin's face, play time, first and last visit and last address. Right-click a player to see their health, food, experience, game mode, position, inventory, ender chest, effects, statistics and advancements. The data of offline players is edited in their data file; online players are changed with commands.
+- **Server software updates:** the Software page shows newer builds of the server software and newer game versions, and installs an update with a backup first.
+- **Updates of Prism Server Manager:** like Prism Launcher, it checks its GitHub releases and installs updates. Running servers are stopped first.
+- **Start when you log in**, optionally minimized. Servers set to start with Prism Server Manager then come back after the computer restarts.
+- **Console:** filter it by level, use the command history of each server, and complete commands and player names with Tab.
+
+### Changed
+
+- The license, credits and man page name Prism Server Manager. Prism Launcher's news, community links and wiki help buttons are gone.
+- Warnings and errors of Paper, Velocity, Bedrock and newer Forge servers are colored in the console too.
+- Restarting from the console window and scheduled restarts work the same way, also with the console window closed.
+
+### Fixed
+
+- Players weren't listed as online on newer Minecraft versions, which log joins as "System chat: ... joined the game".
+- The console wasn't shown when a server started while its window was open.
+
 ## 0.1.3
 
 ### Fixed
