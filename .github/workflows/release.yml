@@ -1,7 +1,11 @@
 name: Release
 
-# Pushing a version tag (1.2.3 or v1.2.3) builds that version and publishes a GitHub release
-# with the build and the version's changelog from CHANGELOG.md.
+# Pushing a version tag (1.2.3 or v1.2.3) publishes a GitHub release with the build and the version's
+# changelog from CHANGELOG.md.
+#
+# If the tagged commit was already built for this version from the Actions tab ("Build" with the version
+# filled in, which is how releases are tested before tagging), that build is published. Otherwise the
+# version is built here first.
 
 on:
   push:
@@ -16,15 +20,46 @@ jobs:
   version:
     name: Version
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
     outputs:
       version: ${{ steps.version.outputs.version }}
+      tested-run: ${{ steps.tested.outputs.run-id }}
     steps:
       - id: version
         run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
 
+      - name: Find a build of this commit and version
+        id: tested
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # a successful run of the Build workflow started by hand for this commit, titled "Build <version>"
+          run_id="$(gh run list -R "$GITHUB_REPOSITORY" --workflow build.yml --event workflow_dispatch \
+            --commit "$GITHUB_SHA" --status success --limit 20 --json databaseId,displayTitle \
+            --jq "[.[] | select(.displayTitle == \"Build $VERSION\")][0].databaseId // empty")"
+          if [ -n "$run_id" ]; then
+            # its files are only kept for a while
+            artifacts="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts" \
+              --jq '[.artifacts[] | select(.expired == false)] | length')"
+            if [ "$artifacts" -lt 3 ]; then
+              echo "Run $run_id built $VERSION, but its files have expired."
+              run_id=""
+            fi
+          fi
+          if [ -n "$run_id" ]; then
+            echo "Publishing the build of run $run_id: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run_id"
+          else
+            echo "No build of $VERSION for $GITHUB_SHA was found, building it."
+          fi
+          echo "run-id=$run_id" >> "$GITHUB_OUTPUT"
+
   build:
     name: Build
     needs: version
+    if: needs.version.outputs.tested-run == ''
     uses: ./.github/workflows/build.yml
     with:
       version: ${{ needs.version.outputs.version }}
@@ -32,8 +67,13 @@ jobs:
   release:
     name: Publish release
     needs: [version, build]
+    # runs after the build, or without it when an earlier build is published
+    if: >-
+      !cancelled() && needs.version.result == 'success' &&
+      (needs.build.result == 'success' || (needs.build.result == 'skipped' && needs.version.outputs.tested-run != ''))
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: write
     steps:
       - name: Checkout
@@ -43,10 +83,42 @@ jobs:
           fetch-depth: 0
 
       - name: Download build
+        if: needs.version.outputs.tested-run == ''
         uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
+
+      - name: Download earlier build
+        if: needs.version.outputs.tested-run != ''
+        uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+          run-id: ${{ needs.version.outputs.tested-run }}
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+
+      - name: Check the files
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          ls -l dist
+          missing=0
+          for file in \
+            "PrismServerManager-Windows-x64-Setup-$VERSION.exe" \
+            "PrismServerManager-Windows-x64-$VERSION.zip" \
+            "PrismServerManager-Windows-x64-Portable-$VERSION.zip" \
+            "PrismServerManager-Linux-x86_64-$VERSION.AppImage" \
+            "PrismServerManager-Linux-x86_64-Portable-$VERSION.tar.gz" \
+            "PrismServerManager-macOS-$VERSION.dmg" \
+            "PrismServerManager-macOS-$VERSION.zip"; do
+            if [ ! -f "dist/$file" ]; then
+              echo "::error::$file is missing"
+              missing=1
+            fi
+          done
+          exit "$missing"
 
       - name: Write release notes
         env:

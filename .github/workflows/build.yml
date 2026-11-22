@@ -1,10 +1,13 @@
 name: Build
+# "Build 1.2.3": release.yml publishes a run started by hand for the tagged commit and version instead of building again
+run-name: Build ${{ inputs.version }}
 
 # Builds the release for every platform:
 # - Windows x64: a zip, a portable zip and an installer
 # - Linux x86_64: an AppImage and a portable tarball
 # - macOS (Intel and Apple Silicon): a disk image and a zip
-# Runs for releases (see release.yml) and can be started by hand from the Actions tab.
+# Runs for releases (see release.yml) and can be started by hand from the Actions tab: to test a release
+# before tagging it, start it for the release commit with the version filled in.
 #
 # Updates of the program itself are turned off (-DLauncher_ENABLE_UPDATES=OFF): the update check reads the
 # releases without logging in, which only works once they are public. Switch the three Configure steps to ON
