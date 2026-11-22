@@ -55,28 +55,27 @@ bool INISettingsObject::reload()
         return false;
     }
 
-    bool suspendSavePrev = m_suspendSave;
     bool doSavePrev = m_doSave;
 
-    m_suspendSave = true;
+    m_suspendSave++;
     bool result = SettingsObject::reload();
 
-    m_suspendSave = suspendSavePrev;
+    m_suspendSave--;
     m_doSave = doSavePrev;
     return result;
 }
 
 void INISettingsObject::suspendSave()
 {
-    Q_ASSERT(!m_suspendSave);
-    m_suspendSave = true;
+    m_suspendSave++;
 }
 
 void INISettingsObject::resumeSave()
 {
-    Q_ASSERT(m_suspendSave);
-    m_suspendSave = false;
-    if (m_doSave) {
+    Q_ASSERT(m_suspendSave > 0);
+    // only the outermost lock saves
+    if (--m_suspendSave == 0 && m_doSave) {
+        m_doSave = false;
         doSave();
     }
 }

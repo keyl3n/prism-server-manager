@@ -233,6 +233,7 @@ class SettingsObject : public QObject {
 #endif
 
    protected:
-    bool m_suspendSave = false;
+    /// how many locks hold back saving; they nest, e.g. a settings page that saves while its dialog holds a lock
+    int m_suspendSave = 0;
     bool m_doSave = false;
 };

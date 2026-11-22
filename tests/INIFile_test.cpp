@@ -1,6 +1,8 @@
 #include <QTest>
 
 #include <settings/INIFile.h>
+#include <settings/INISettingsObject.h>
+#include <QTemporaryDir>
 #include <QList>
 #include <QSettings>
 #include <QTemporaryFile>
@@ -25,6 +27,28 @@ class IniFileTest : public QObject {
         QTest::newRow("Escape sequences") << "Lorem\n\t\n\\n\\tAAZ\nipsum dolor\n\nsit amet.";
         QTest::newRow("Escape sequences 2") << "\"\n\n\"";
         QTest::newRow("Hashtags") << "some data#something";
+    }
+
+    void test_NestedLocks()
+    {
+        // the global settings dialog holds a lock while a page saves under its own
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto path = dir.filePath("settings.cfg");
+        INISettingsObject settings(path);
+        settings.registerSetting("Value", 1);
+        {
+            SettingsObject::Lock outer(&settings);
+            {
+                SettingsObject::Lock inner(&settings);
+                settings.set("Value", 2);
+            }
+            QVERIFY(!QFile::exists(path));
+        }
+        QVERIFY(QFile::exists(path));
+        INISettingsObject reread(path);
+        reread.registerSetting("Value", 1);
+        QCOMPARE(reread.get("Value").toInt(), 2);
     }
 
     void test_SaveLoad()
