@@ -2,7 +2,7 @@
 
 Each release's section is used as its release notes. Add a `## X.Y.Z` section here before tagging a new version.
 
-## Unreleased
+## 1.1.0
 
 ### Added
 
