@@ -174,6 +174,8 @@ set(LAUNCH_SOURCES
     launch/TaskStepWrapper.h
     logs/LogParser.cpp
     logs/LogParser.h
+    logs/TerminalFormatting.cpp
+    logs/TerminalFormatting.h
 )
 
 # Update system

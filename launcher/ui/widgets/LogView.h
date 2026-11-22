@@ -2,6 +2,8 @@
 #include <QAbstractItemView>
 #include <QPlainTextEdit>
 
+#include "logs/TerminalFormatting.h"
+
 class QAbstractItemModel;
 
 class LogView : public QPlainTextEdit {
@@ -29,6 +31,12 @@ class LogView : public QPlainTextEdit {
     void modelDestroyed(QObject* model);
 
    protected:
+    /// the format of a run of text with the colors the server gave it
+    QTextCharFormat styledFormat(const QTextCharFormat& base, const TerminalFormatting::Style& style) const;
+    /// a color of the terminal palette or an exact color, made readable on the background
+    QColor resolve(const TerminalFormatting::Color& color, const QColor& background) const;
+    void changeEvent(QEvent* event) override;
+
     QAbstractItemModel* m_model = nullptr;
     QTextCharFormat* m_defaultFormat = nullptr;
     bool m_scroll = false;

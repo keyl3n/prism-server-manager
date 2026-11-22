@@ -1,5 +1,7 @@
 #include "LogModel.h"
 
+#include "logs/TerminalFormatting.h"
+
 LogModel::LogModel(QObject* parent) : QAbstractListModel(parent)
 {
     m_content.resize(m_maxLines);
@@ -80,8 +82,9 @@ QString LogModel::toPlainText()
     QString out;
     out.reserve(m_numLines * 80);
     for (int i = 0; i < m_numLines; i++) {
-        QString& line = m_content[(m_firstLine + i) % m_maxLines].line;
-        out.append(line + '\n');
+        // copies and uploads are plain text, without the color codes of the server
+        const QString& line = m_content[(m_firstLine + i) % m_maxLines].line;
+        out.append(TerminalFormatting::strip(line) + '\n');
     }
     out.squeeze();
     return out;

@@ -34,9 +34,60 @@
  */
 
 #include "LogView.h"
+#include <QEvent>
 #include <QScrollBar>
 #include <QTextBlock>
 #include <QTextDocumentFragment>
+#include <cmath>
+
+namespace {
+// the 16 terminal colors (normal, then bright), tuned for dark and for light backgrounds
+const QColor s_darkPalette[16] = {
+    QColor("#000000"), QColor("#cd3131"), QColor("#0dbc79"), QColor("#e5e510"), QColor("#2472c8"), QColor("#bc3fbc"),
+    QColor("#11a8cd"), QColor("#e5e5e5"), QColor("#666666"), QColor("#f14c4c"), QColor("#23d18b"), QColor("#f5f543"),
+    QColor("#3b8eea"), QColor("#d670d6"), QColor("#29b8db"), QColor("#ffffff"),
+};
+const QColor s_lightPalette[16] = {
+    QColor("#000000"), QColor("#cd3131"), QColor("#00bc00"), QColor("#949800"), QColor("#0451a5"), QColor("#bc05bc"),
+    QColor("#0598bc"), QColor("#555555"), QColor("#666666"), QColor("#cd3131"), QColor("#14ce14"), QColor("#b5ba00"),
+    QColor("#0451a5"), QColor("#bc05bc"), QColor("#0598bc"), QColor("#a5a5a5"),
+};
+
+double luminance(const QColor& color)
+{
+    auto channel = [](double value) { return value <= 0.03928 ? value / 12.92 : std::pow((value + 0.055) / 1.055, 2.4); };
+    return 0.2126 * channel(color.redF()) + 0.7152 * channel(color.greenF()) + 0.0722 * channel(color.blueF());
+}
+
+double contrast(const QColor& a, const QColor& b)
+{
+    auto la = luminance(a);
+    auto lb = luminance(b);
+    return (qMax(la, lb) + 0.05) / (qMin(la, lb) + 0.05);
+}
+
+/// Lightens or darkens a color until it can be read on the background, keeping its hue
+QColor readable(QColor color, const QColor& background)
+{
+    constexpr double minimum = 3.0;
+    if (contrast(color, background) >= minimum) {
+        return color;
+    }
+    const bool darkBackground = luminance(background) < 0.2;
+    auto hsl = color.toHsl();
+    for (int step = 0; step < 24 && contrast(hsl, background) < minimum; step++) {
+        const int lightness = darkBackground ? qMin(255, hsl.lightness() + 12) : qMax(0, hsl.lightness() - 12);
+        hsl.setHsl(hsl.hslHue(), hsl.hslSaturation(), lightness);
+    }
+    return hsl.toRgb();
+}
+
+QColor mix(const QColor& a, const QColor& b, double amount)
+{
+    return QColor::fromRgbF(a.redF() + (b.redF() - a.redF()) * amount, a.greenF() + (b.greenF() - a.greenF()) * amount,
+                            a.blueF() + (b.blueF() - a.blueF()) * amount);
+}
+}  // namespace
 
 LogView::LogView(QWidget* parent) : QPlainTextEdit(parent)
 {
@@ -148,7 +199,16 @@ void LogView::rowsInserted(const QModelIndex& parent, int first, int last)
         if (bg.isValid() && m_colorLines) {
             format.setBackground(bg.value<QColor>());
         }
-        cursor.insertText(text, format);
+        if (!TerminalFormatting::hasCodes(text)) {
+            cursor.insertText(text, format);
+        } else if (!m_colorLines) {
+            cursor.insertText(TerminalFormatting::strip(text), format);
+        } else {
+            // the colors and styles the server put into the line, on top of the color of its level
+            for (const auto& span : TerminalFormatting::parse(text)) {
+                cursor.insertText(span.text, styledFormat(format, span.style));
+            }
+        }
         cursor.insertBlock();
     }
     cursor.endEditBlock();
@@ -161,6 +221,59 @@ void LogView::rowsInserted(const QModelIndex& parent, int first, int last)
     if (m_scroll && !m_scrolling) {
         m_scrolling = true;
         QMetaObject::invokeMethod(this, "scrollToBottom", Qt::QueuedConnection);
+    }
+}
+
+QColor LogView::resolve(const TerminalFormatting::Color& color, const QColor& background) const
+{
+    if (color.isPalette()) {
+        const bool dark = luminance(palette().color(QPalette::Base)) < 0.2;
+        return readable((dark ? s_darkPalette : s_lightPalette)[qBound(0, color.index, 15)], background);
+    }
+    return readable(color.rgb, background);
+}
+
+QTextCharFormat LogView::styledFormat(const QTextCharFormat& base, const TerminalFormatting::Style& style) const
+{
+    QTextCharFormat format(base);
+    const QColor surface = base.background().style() != Qt::NoBrush ? base.background().color() : palette().color(QPalette::Base);
+    const QColor text = base.foreground().style() != Qt::NoBrush ? base.foreground().color() : palette().color(QPalette::Text);
+
+    auto foregroundColor = style.foreground;
+    // like most terminals: bold makes the eight basic colors bright, and is shown as bold type otherwise
+    bool boldType = style.bold;
+    if (style.bold && foregroundColor && foregroundColor->isPalette() && foregroundColor->index < 8) {
+        foregroundColor->index += 8;
+        boldType = false;
+    }
+
+    QColor background = style.background ? resolve(*style.background, surface) : surface;
+    QColor foreground = foregroundColor ? resolve(*foregroundColor, background) : text;
+    if (style.inverse) {
+        std::swap(foreground, background);
+    }
+    if (style.faint) {
+        foreground = mix(foreground, background, 0.4);
+    }
+    if (style.background || style.inverse) {
+        format.setBackground(background);
+    }
+    format.setForeground(readable(foreground, background));
+    if (boldType) {
+        format.setFontWeight(QFont::Bold);
+    }
+    format.setFontItalic(style.italic);
+    format.setFontUnderline(style.underline);
+    format.setFontStrikeOut(style.strikeOut);
+    return format;
+}
+
+void LogView::changeEvent(QEvent* event)
+{
+    QPlainTextEdit::changeEvent(event);
+    // the colors depend on the background, so a new theme needs the lines drawn again
+    if (event->type() == QEvent::PaletteChange && m_model) {
+        repopulate();
     }
 }
 

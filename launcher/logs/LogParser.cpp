@@ -21,6 +21,7 @@
 
 #include <QRegularExpression>
 #include "MessageLevel.h"
+#include "logs/TerminalFormatting.h"
 
 using namespace Qt::Literals::StringLiterals;
 
@@ -320,8 +321,10 @@ std::optional<LogParser::ParsedItem> LogParser::parseLog4J()
     throw std::runtime_error("unreachable: already verified this was a complete log4j:Event");
 }
 
-MessageLevel LogParser::guessLevel(const QString& line, MessageLevel previous)
+MessageLevel LogParser::guessLevel(const QString& coloredLine, MessageLevel previous)
 {
+    // colored lines start with escape codes
+    const auto line = TerminalFormatting::strip(coloredLine);
     // Vanilla, Fabric and Forge: "[12:00:00] [Server thread/INFO]: ..." or "[21Nov2026 12:00:00.123] [main/WARN] [...]: ..."
     static const QRegularExpression LINE_WITH_LEVEL("^\\[(?<timestamp>[^\\]]+)\\] \\[[^/\\]]+/(?<level>[^\\]]+)\\]");
     // Paper, Velocity and Bedrock: "[12:00:00 INFO]: ..." or "[2026-01-01 12:00:00:000 WARN] ..."

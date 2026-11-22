@@ -25,6 +25,7 @@
 #include "Commandline.h"
 #include "FileSystem.h"
 #include "launch/LaunchTask.h"
+#include "logs/TerminalFormatting.h"
 #include "server/ServerInstance.h"
 
 ServerLaunch::ServerLaunch(LaunchTask* parent) : LaunchStep(parent), m_instance(parent->instance()), m_process(QStringConverter::Utf8)
@@ -105,19 +106,30 @@ void ServerLaunch::executeTask()
 
 void ServerLaunch::onLog(const QStringList& lines, MessageLevel level)
 {
-    // some server software prints ANSI color codes even when not attached to a terminal
-    static const QRegularExpression s_ansi(R"(\x1B\[[0-9;?]*[ -/]*[@-~])");
-    QStringList cleaned;
-    cleaned.reserve(lines.size());
-    for (const auto& line : lines) {
-        // JLine prompts are prefixed with "> " and some servers redraw the prompt with a carriage return
-        auto text = QString(line).remove(s_ansi);
+    // the console shows the colors of the server; everything else looks at the plain text
+    QStringList raw;
+    QStringList plain;
+    raw.reserve(lines.size());
+    plain.reserve(lines.size());
+    for (auto line : lines) {
+        line.remove('\r');
+        auto text = TerminalFormatting::strip(line);
+        // JLine prompts are prefixed with "> "
         if (text.startsWith("> ")) {
             text = text.mid(2);
+            line.remove(line.indexOf("> "), 2);
         }
-        cleaned << text;
+        raw << line;
+        plain << text;
     }
-    auto visible = m_instance->handleServerOutput(cleaned);
+    const auto shown = m_instance->handleServerOutput(plain);
+    QStringList visible;
+    visible.reserve(raw.size());
+    for (qsizetype i = 0; i < raw.size(); i++) {
+        if (shown.value(i)) {
+            visible << raw[i];
+        }
+    }
     if (!visible.isEmpty()) {
         emit logLines(visible, level);
     }

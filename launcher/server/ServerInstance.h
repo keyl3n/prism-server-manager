@@ -132,9 +132,9 @@ class ServerInstance : public BaseInstance {
     bool stopRequested() const { return m_stopRequested; }
     /// Records an automatic restart. Returns false if the server crashed too often recently.
     bool registerAutoRestart();
-    /// Fed with the console output of the server process to track start-up and players.
-    /// Returns the lines to show in the console (answers to our own queries are left out).
-    QStringList handleServerOutput(const QStringList& lines);
+    /// Fed with the console output of the server process (as plain text) to track start-up and players.
+    /// Returns which of the lines to show in the console: answers to our own queries are left out.
+    QList<bool> handleServerOutput(const QStringList& lines);
 
     // --- java ---
     JavaVersion getJavaVersion();

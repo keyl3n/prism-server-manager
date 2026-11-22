@@ -208,6 +208,8 @@ LogPage::LogPage(BaseInstance* instance, QWidget* parent) : QWidget(parent), ui(
     m_levelFilterBox->addItem(tr("Errors only"));
     m_levelFilterBox->setToolTip(tr("Show only messages of these levels"));
     ui->horizontalLayout->insertWidget(3, m_levelFilterBox);
+    ui->colorCheckbox->setText(tr("Colors"));
+    ui->colorCheckbox->setToolTip(tr("Show the colors the server prints, and color the lines by their level"));
     connect(m_levelFilterBox, &QComboBox::currentIndexChanged, this, &LogPage::levelFilterChanged);
 
     // set up fonts in the log proxy
@@ -596,4 +598,6 @@ void LogPage::findActivated()
 void LogPage::retranslate()
 {
     ui->retranslateUi(this);
+    ui->colorCheckbox->setText(tr("Colors"));
+    ui->colorCheckbox->setToolTip(tr("Show the colors the server prints, and color the lines by their level"));
 }

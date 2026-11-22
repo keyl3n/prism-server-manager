@@ -520,7 +520,7 @@ void ServerInstance::setOnlinePlayers(QStringList players)
     emit onlinePlayersChanged(m_onlinePlayers);
 }
 
-QStringList ServerInstance::handleServerOutput(const QStringList& lines)
+QList<bool> ServerInstance::handleServerOutput(const QStringList& lines)
 {
     // Java: "[12:00:00] [Server thread/INFO]: Done (3.123s)! For help, type "help""
     // Velocity: "[12:00:00 INFO]: Done (1.23s)!"
@@ -528,11 +528,15 @@ QStringList ServerInstance::handleServerOutput(const QStringList& lines)
     static const QRegularExpression s_ready(R"((\]:? Done \([\d.,]+m?s\)!)|(\] Server started\.))");
     static const QRegularExpression s_stopping(R"((\]: Stopping (the )?server)|(\] Server stop requested\.))");
 
+    QList<bool> shown;
+    shown.reserve(lines.size());
     QStringList visible;
     visible.reserve(lines.size());
     auto players = m_onlinePlayers;
     for (const auto& line : lines) {
-        if (m_monitor->consumeLine(line)) {
+        const bool consumed = m_monitor->consumeLine(line);
+        shown.append(!consumed);
+        if (consumed) {
             continue;
         }
         visible.append(line);
@@ -562,7 +566,7 @@ QStringList ServerInstance::handleServerOutput(const QStringList& lines)
     if (!visible.isEmpty()) {
         emit serverOutput(visible);
     }
-    return visible;
+    return shown;
 }
 
 void ServerInstance::logToConsole(const QString& message, MessageLevel level)
@@ -635,8 +639,8 @@ QStringList ServerInstance::javaArguments()
 
     // read the console output reliably, whatever the system code page is
     args << "-Dfile.encoding=UTF-8" << "-Dstdout.encoding=UTF-8" << "-Dstderr.encoding=UTF-8";
-    // we are not a terminal: disable JLine based consoles and colors
-    args << "-Dterminal.jline=false" << "-Dterminal.ansi=false";
+    // we are not a terminal: no JLine console, but colors, which the console shows
+    args << "-Dterminal.jline=false" << "-Dterminal.ansi=true";
     return args;
 }
 
@@ -859,7 +863,6 @@ QMap<QString, QString> ServerInstance::getVariables()
     out.insert("INST_SERVER_PORT", QString::number(serverPort()));
     out.insert("INST_JAVA", QDir::toNativeSeparators(QDir(settings()->get("JavaPath").toString()).absolutePath()));
     out.insert("INST_JAVA_ARGS", javaArguments().join(' '));
-    out.insert("NO_COLOR", "1");
     return out;
 }
 
@@ -882,6 +885,10 @@ QProcessEnvironment ServerInstance::createEnvironment()
 QProcessEnvironment ServerInstance::createLaunchEnvironment()
 {
     auto env = createEnvironment();
+    // the console shows exact colors, so the server software doesn't have to round them to the 16 basic ones
+    if (!env.contains("COLORTERM")) {
+        env.insert("COLORTERM", "truecolor");
+    }
 #ifdef Q_OS_LINUX
     if (serverType() == Server::Type::Bedrock) {
         // the dedicated server ships its own shared libraries next to the executable
