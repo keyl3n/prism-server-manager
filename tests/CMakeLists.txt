@@ -79,5 +79,8 @@ ecm_add_test(TerminalFormatting_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VE
 ecm_add_test(Yaml_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME Yaml)
 
+ecm_add_test(TabPlugin_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME TabPlugin)
+
 ecm_add_test(ServerDetection_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME ServerDetection)

@@ -2,6 +2,12 @@
 
 Each release's section is used as its release notes. Add a `## X.Y.Z` section here before tagging a new version.
 
+## Unreleased
+
+### Added
+
+- **TAB:** with the TAB plugin or mod installed, a TAB page sets up all of it: the header and footer, the names in the player list and the value next to them, layouts, per-world and global player lists, nametags and sorting, the line below names, scoreboards, boss bars, animations, conditions, placeholder formats, refresh intervals and replacements, messages, MySQL and proxy support. Prefixes, names and suffixes of groups and players are set for everywhere or for single worlds and servers. Previews show colors, gradients and MiniMessage tags the way Minecraft draws them, scoreboards as a sidebar, layouts as their grid of slots, and animations as they play. The files keep their comments and can also be edited as text. They are edited while the server is stopped too; while it runs, saving reloads TAB. The page also runs TAB's commands: announcing scoreboards and boss bars, turning them and nametags on and off for players, testing placeholders, and TAB's diagnostics.
+
 ## 1.1.0
 
 ### Added

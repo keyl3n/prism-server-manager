@@ -16,6 +16,7 @@
 #include "ui/pages/instance/SchedulePage.h"
 #include "ui/pages/instance/ServerPropertiesPage.h"
 #include "ui/pages/instance/ServerSoftwarePage.h"
+#include "ui/pages/instance/TabPluginPage.h"
 #include "ui/pages/instance/WorldListPage.h"
 
 class InstancePageProvider : protected QObject, public BasePageProvider {
@@ -33,6 +34,7 @@ class InstancePageProvider : protected QObject, public BasePageProvider {
         values.append(new ServerPropertiesPage(inst));
         values.append(new PlayersPage(inst));
         values.append(new LuckPermsPage(inst));
+        values.append(new TabPluginPage(inst));
         if (auto* content = inst->contentList()) {
             auto* contentPage = new ModFolderPage(inst, content);
             contentPage->setFilter("%1 (*.jar *.zip)");

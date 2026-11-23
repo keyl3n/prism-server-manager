@@ -585,6 +585,8 @@ set(SERVER_SOURCES
     server/LuckPerms.cpp
     server/LuckPermsUpdate.h
     server/LuckPermsUpdate.cpp
+    server/TabPlugin.h
+    server/TabPlugin.cpp
     server/Yaml.h
     server/Yaml.cpp
     server/PlayerData.h
@@ -770,6 +772,12 @@ SET(LAUNCHER_SOURCES
     ui/pages/instance/ServerPropertiesPage.h
     ui/pages/instance/LuckPermsPage.cpp
     ui/pages/instance/LuckPermsPage.h
+    ui/pages/instance/TabPluginPage.cpp
+    ui/pages/instance/TabPluginPage.h
+    ui/pages/instance/TabPluginSections.cpp
+    ui/pages/instance/TabPluginSections.h
+    ui/pages/instance/TabPluginWidgets.cpp
+    ui/pages/instance/TabPluginWidgets.h
     ui/pages/instance/OverviewPage.cpp
     ui/pages/instance/OverviewPage.h
     ui/pages/instance/PlayersPage.cpp

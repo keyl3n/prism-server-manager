@@ -51,6 +51,7 @@
 #include "server/ServerBackups.h"
 #include "server/ServerMonitor.h"
 #include "server/ServerScheduler.h"
+#include "server/TabPlugin.h"
 #include "server/ServerOutput.h"
 #include "server/ServerProperties.h"
 #include "server/launch/CheckServerPorts.h"
@@ -92,6 +93,7 @@ ServerInstance::ServerInstance(SettingsObject* globalSettings, std::unique_ptr<S
     m_scheduler = new Server::ServerScheduler(this);
     m_history = new Server::PlayerHistory(this);
     m_luckPerms = new Server::LuckPerms::Manager(this);
+    m_tabPlugin = new Server::TabPlugin::Manager(this);
     connect(m_backups.get(), &Server::ServerBackups::finished, this,
             [this](bool success, const QString& message) { logToConsole(message, success ? MessageLevel::Launcher : MessageLevel::Error); });
 }
@@ -541,6 +543,7 @@ QList<bool> ServerInstance::handleServerOutput(const QStringList& lines)
         if (consumed) {
             continue;
         }
+        m_tabPlugin->consumeLine(line);
         visible.append(line);
         if (m_state == ServerState::Starting && s_ready.match(line).hasMatch()) {
             setServerState(ServerState::Running);

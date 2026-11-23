@@ -38,6 +38,9 @@ namespace Server {
 namespace LuckPerms {
 class Manager;
 }
+namespace TabPlugin {
+class Manager;
+}
 class PlayerHistory;
 class ServerBackups;
 class ServerScheduler;
@@ -122,6 +125,8 @@ class ServerInstance : public BaseInstance {
     Server::PlayerHistory* playerHistory() const { return m_history; }
     /// groups, users and tracks of the LuckPerms plugin, if it is installed
     Server::LuckPerms::Manager* luckPerms() const { return m_luckPerms; }
+    /// the files and commands of the TAB plugin, if it is installed
+    Server::TabPlugin::Manager* tabPlugin() const { return m_tabPlugin; }
     /// Shows a message of the manager in the console of the server (if it was started)
     void logToConsole(const QString& message, MessageLevel level = MessageLevel::Launcher);
     QStringList onlinePlayers() const { return m_onlinePlayers; }
@@ -186,6 +191,7 @@ class ServerInstance : public BaseInstance {
     Server::ServerScheduler* m_scheduler = nullptr;
     Server::PlayerHistory* m_history = nullptr;
     Server::LuckPerms::Manager* m_luckPerms = nullptr;
+    Server::TabPlugin::Manager* m_tabPlugin = nullptr;
     bool m_stopRequested = false;
     QList<qint64> m_autoRestarts;
     QStringList m_onlinePlayers;
