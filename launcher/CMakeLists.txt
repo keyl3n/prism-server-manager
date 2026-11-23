@@ -585,6 +585,8 @@ set(SERVER_SOURCES
     server/LuckPerms.cpp
     server/LuckPermsUpdate.h
     server/LuckPermsUpdate.cpp
+    server/Yaml.h
+    server/Yaml.cpp
     server/PlayerData.h
     server/PlayerData.cpp
     server/PlayerHeads.h
