@@ -143,6 +143,44 @@ class TabPluginTest : public QObject {
         QVERIFY(toHtml("<b>&").contains("&amp;"));
     }
 
+    void test_toCode()
+    {
+        // what the visual editor writes is read back the same
+        for (const auto* text : { "&aGreen &lbold&r plain", "&c&lA&9B", "&#123456hex &oitalic", "<#FF0000>&lgrad</#0000FF> after",
+                                  "&kmagic&r &m&nboth", "plain %player% & more", "<red>mini <b>bold</b></red>" }) {
+            const auto runs = format(text);
+            QCOMPARE(lookKey(format(toCode(runs))), lookKey(runs));
+        }
+        QCOMPARE(toCode(format("&a&lHi")), QString("&a&lHi"));
+        // a color code ends bold, so bold comes after the color
+        QCOMPARE(toCode(format("&lA&cB")), QString("&lA&cB"));
+        QCOMPARE(toCode(format("&cRed&r plain")), QString("&cRed&r plain"));
+        QCOMPARE(toCode(format("<red>Red</red> plain")), QString("&cRed&r plain"));
+        QCOMPARE(toCode(format("&#ABCDEFx")), QString("&#abcdefx"));
+
+        // gradients stay gradients; the text after one keeps its last color, as in the game
+        const auto runs = format("<gradient:#FF0000>abc</gradient:#0000FF>d");
+        QCOMPARE(runs.size(), 4);
+        QVERIFY(runs[0].gradient > 0);
+        QCOMPARE(runs[2].gradient, runs[0].gradient);
+        QCOMPARE(runs[3].gradient, 0);
+        QCOMPARE(runs[0].gradientFrom, std::optional<QColor>(QColor("#ff0000")));
+        QCOMPARE(runs[0].gradientTo, std::optional<QColor>(QColor("#0000ff")));
+        QCOMPARE(toCode(runs), QString("<#ff0000>abc</#0000ff>&#0000ffd"));
+        QCOMPARE(toCode(format("<#FF0000>a&lb</#00FF00>")), QString("<#ff0000>a&lb</#00ff00>"));
+
+        // the look counts, not how it was written
+        QCOMPARE(lookKey(format("&aHi")), lookKey(format("<green>Hi")));
+        QCOMPARE(lookKey(format("&aH&ai")), lookKey(format("&aHi")));
+        QVERIFY(lookKey(format("&aHi")) != lookKey(format("&bHi")));
+        QVERIFY(lookKey(format("&aHi")) != lookKey(format("&a&lHi")));
+        QCOMPARE(lookKey(format("<#FF0000>abc</#0000FF>")), lookKey(format("{#FF0000>}abc{#0000FF<}")));
+
+        QCOMPARE(legacyColors().size(), 16);
+        QCOMPARE(legacyColors()[12].code, QChar('c'));
+        QCOMPARE(gradientColor({ QColor("#000000"), QColor("#ffffff") }, 1, 3), QColor(128, 128, 128));
+    }
+
     void test_animations()
     {
         auto frame = [](const QString& name) -> QString {

@@ -776,6 +776,8 @@ SET(LAUNCHER_SOURCES
     ui/pages/instance/TabPluginPage.h
     ui/pages/instance/TabPluginSections.cpp
     ui/pages/instance/TabPluginSections.h
+    ui/pages/instance/TabPluginTextEditor.cpp
+    ui/pages/instance/TabPluginTextEditor.h
     ui/pages/instance/TabPluginWidgets.cpp
     ui/pages/instance/TabPluginWidgets.h
     ui/pages/instance/OverviewPage.cpp

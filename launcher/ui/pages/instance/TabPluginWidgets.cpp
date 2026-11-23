@@ -38,6 +38,7 @@
 #include "server/LuckPerms.h"
 #include "server/ServerInstance.h"
 #include "ui/dialogs/CustomMessageBox.h"
+#include "ui/pages/instance/TabPluginTextEditor.h"
 
 namespace TabPluginUi {
 
@@ -277,7 +278,16 @@ QLineEdit* Form::addText(QFormLayout* form,
     if (flags & RemoveWhenEmpty) {
         edit->setPlaceholderText(fallback);
     }
-    form->addRow(this->label(label, help), edit);
+    if (flags & (WithPreview | Formatted)) {
+        auto* row = new QWidget();
+        auto* rowLayout = new QHBoxLayout(row);
+        rowLayout->setContentsMargins(0, 0, 0, 0);
+        rowLayout->addWidget(edit, 1);
+        rowLayout->addWidget(formatButton(m_context, edit, label, row));
+        form->addRow(this->label(label, help), row);
+    } else {
+        form->addRow(this->label(label, help), edit);
+    }
     Preview* preview = nullptr;
     if (flags & WithPreview) {
         preview = new Preview(m_context);
@@ -452,6 +462,41 @@ QComboBox* Form::addBoolOrCondition(QFormLayout* form, const QString& label, con
         }
     });
     return combo;
+}
+
+RichTextEdit* Form::addRichLines(QFormLayout* form,
+                                 const QString& label,
+                                 const QStringList& path,
+                                 const QStringList& fallback,
+                                 const QString& help,
+                                 bool centered,
+                                 const std::function<void(const QStringList&)>& changed)
+{
+    auto* edit = new RichTextEdit(m_context, true);
+    edit->setCentered(centered);
+    form->addRow(this->label(label, help), edit);
+    m_loaders << [this, edit, path, fallback, changed] {
+        auto value = node(path);
+        const auto lines = value ? value->strings() : fallback;
+        edit->setLines(lines);
+        if (changed) {
+            changed(lines);
+        }
+    };
+    connect(edit, &RichTextEdit::edited, this, [this, edit, path, changed] {
+        const auto lines = edit->lines();
+        if (changed) {
+            changed(lines);
+        }
+        if (m_loading) {
+            return;
+        }
+        if (auto value = ensure(path)) {
+            value->setStrings(lines);
+            edited();
+        }
+    });
+    return edit;
 }
 
 LinesEdit* Form::addLines(QFormLayout* form,
@@ -774,16 +819,16 @@ ListTable::ListTable(QList<Column> columns, Split split, Join join, QWidget* par
     m_table->setMinimumHeight(150);
     layout->addWidget(m_table, 1);
 
-    auto* buttons = new QVBoxLayout();
+    m_buttons = new QVBoxLayout();
     auto* add = new QPushButton(tr("Add"), this);
     auto* remove = new QPushButton(tr("Remove"), this);
     auto* up = new QPushButton(tr("Move Up"), this);
     auto* down = new QPushButton(tr("Move Down"), this);
     for (auto* button : { add, remove, up, down }) {
-        buttons->addWidget(button);
+        m_buttons->addWidget(button);
     }
-    buttons->addStretch(1);
-    layout->addLayout(buttons);
+    m_buttons->addStretch(1);
+    layout->addLayout(m_buttons);
 
     connect(m_table, &QTableWidget::itemChanged, this, [this] {
         if (!m_updating) {
@@ -827,6 +872,14 @@ void ListTable::setStretchColumn(int column)
 {
     m_table->horizontalHeader()->setStretchLastSection(false);
     m_table->horizontalHeader()->setSectionResizeMode(column, QHeaderView::Stretch);
+}
+
+void ListTable::addFormatButton(Context* context, int column, const QString& title)
+{
+    auto* button = new QPushButton(tr("Colors..."), this);
+    button->setToolTip(tr("Edits the text of the selected row with colors and styles instead of codes"));
+    m_buttons->insertWidget(m_buttons->count() - 1, button);
+    connect(button, &QPushButton::clicked, this, [this, context, column, title] { formatTableCell(context, m_table, column, title); });
 }
 
 void ListTable::addRow(const QStringList& cells)
@@ -899,13 +952,13 @@ MapTable::MapTable(Context* context, const QString& keyTitle, const QString& val
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setMinimumHeight(150);
     layout->addWidget(m_table, 1);
-    auto* buttons = new QVBoxLayout();
+    m_buttons = new QVBoxLayout();
     m_add = new QPushButton(tr("Add"), this);
     m_remove = new QPushButton(tr("Remove"), this);
-    buttons->addWidget(m_add);
-    buttons->addWidget(m_remove);
-    buttons->addStretch(1);
-    layout->addLayout(buttons);
+    m_buttons->addWidget(m_add);
+    m_buttons->addWidget(m_remove);
+    m_buttons->addStretch(1);
+    layout->addLayout(m_buttons);
 
     connect(m_table, &QTableWidget::cellChanged, this, &MapTable::cellChanged);
     connect(m_add, &QPushButton::clicked, this, [this] {
@@ -954,6 +1007,14 @@ MapTable::MapTable(Context* context, const QString& keyTitle, const QString& val
             m_context->markEdited();
         }
     });
+}
+
+void MapTable::addFormatButton(const QString& title)
+{
+    auto* button = new QPushButton(tr("Colors..."), this);
+    button->setToolTip(tr("Edits the selected text with colors and styles instead of codes"));
+    m_buttons->insertWidget(m_buttons->count() - 1, button);
+    connect(button, &QPushButton::clicked, this, [this, title] { formatTableCell(m_context, m_table, 1, title); });
 }
 
 void MapTable::setRoot(Form::Root root, QStringList hiddenKeys)

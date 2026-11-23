@@ -484,6 +484,45 @@ const QColor s_legacyColors[16] = {
     QColor::fromRgb(0xff5555u), QColor::fromRgb(0xff55ffu), QColor::fromRgb(0xffff55u), QColor::fromRgb(0xffffffu),
 };
 
+// the marks around the text of a gradient that format() turns into TextRun::gradient
+const QChar s_gradientStart(0xe000);
+const QChar s_gradientEnd(0xe001);
+}  // namespace
+
+const QList<LegacyColor>& legacyColors()
+{
+    static const QList<LegacyColor> s_colors{
+        { '0', QObject::tr("Black"), s_legacyColors[0] },      { '1', QObject::tr("Dark Blue"), s_legacyColors[1] },
+        { '2', QObject::tr("Dark Green"), s_legacyColors[2] }, { '3', QObject::tr("Dark Aqua"), s_legacyColors[3] },
+        { '4', QObject::tr("Dark Red"), s_legacyColors[4] },   { '5', QObject::tr("Dark Purple"), s_legacyColors[5] },
+        { '6', QObject::tr("Gold"), s_legacyColors[6] },       { '7', QObject::tr("Gray"), s_legacyColors[7] },
+        { '8', QObject::tr("Dark Gray"), s_legacyColors[8] },  { '9', QObject::tr("Blue"), s_legacyColors[9] },
+        { 'a', QObject::tr("Green"), s_legacyColors[10] },     { 'b', QObject::tr("Aqua"), s_legacyColors[11] },
+        { 'c', QObject::tr("Red"), s_legacyColors[12] },       { 'd', QObject::tr("Light Purple"), s_legacyColors[13] },
+        { 'e', QObject::tr("Yellow"), s_legacyColors[14] },    { 'f', QObject::tr("White"), s_legacyColors[15] },
+    };
+    return s_colors;
+}
+
+QColor gradientColor(const QList<QColor>& stops, qsizetype index, qsizetype count)
+{
+    if (stops.isEmpty()) {
+        return {};
+    }
+    if (stops.size() == 1 || count <= 1) {
+        return stops.first();
+    }
+    const double position = static_cast<double>(index) / static_cast<double>(count - 1) * static_cast<double>(stops.size() - 1);
+    const int segment = qMin(static_cast<int>(position), static_cast<int>(stops.size()) - 2);
+    const double t = position - segment;
+    const auto& from = stops[segment];
+    const auto& to = stops[segment + 1];
+    // TAB rounds each channel to a whole number
+    return QColor(qRound(from.red() + (to.red() - from.red()) * t), qRound(from.green() + (to.green() - from.green()) * t),
+                  qRound(from.blue() + (to.blue() - from.blue()) * t));
+}
+
+namespace {
 const QHash<QString, int>& namedColors()
 {
     static const QHash<QString, int> s_names{ { "black", 0 },    { "dark_blue", 1 },   { "dark_green", 2 }, { "dark_aqua", 3 },
@@ -517,8 +556,9 @@ QString hexCode(const QColor& color)
     return "§#" + color.name().mid(1);
 }
 
-/// The text with each visible character in its own color of a gradient, written as §#RRGGBB codes
-QString gradient(const QString& text, const QList<QColor>& stops)
+/// The text with each visible character in its own color of a gradient, written as §#RRGGBB codes.
+/// A gradient between two colors is marked, so format() knows where it is.
+QString gradient(const QString& text, const QList<QColor>& stops, bool marked = false)
 {
     // formatting codes stay, and apply to every character after them
     QList<QPair<QChar, QString>> characters;
@@ -546,18 +586,10 @@ QString gradient(const QString& text, const QList<QColor>& stops)
     QString out;
     const auto count = characters.size();
     for (qsizetype i = 0; i < count; i++) {
-        QColor color = stops.first();
-        if (stops.size() > 1 && count > 1) {
-            const double position = static_cast<double>(i) / static_cast<double>(count - 1) * static_cast<double>(stops.size() - 1);
-            const int segment = qMin(static_cast<int>(position), static_cast<int>(stops.size()) - 2);
-            const double t = position - segment;
-            const auto& from = stops[segment];
-            const auto& to = stops[segment + 1];
-            color = QColor::fromRgbF(static_cast<float>(from.redF() + (to.redF() - from.redF()) * t),
-                                     static_cast<float>(from.greenF() + (to.greenF() - from.greenF()) * t),
-                                     static_cast<float>(from.blueF() + (to.blueF() - from.blueF()) * t));
-        }
-        out += hexCode(color) + characters[i].second + characters[i].first;
+        out += hexCode(gradientColor(stops, i, count)) + characters[i].second + characters[i].first;
+    }
+    if (marked && stops.size() == 2) {
+        return s_gradientStart + stops[0].name().mid(1) + stops[1].name().mid(1) + out + s_gradientEnd;
     }
     return out;
 }
@@ -582,7 +614,7 @@ QString expandGradients(QString text)
                 break;
             }
             text.replace(match.capturedStart(), match.capturedLength(),
-                         gradient(match.captured(2), { QColor("#" + match.captured(1)), QColor("#" + match.captured(3)) }));
+                         gradient(match.captured(2), { QColor("#" + match.captured(1)), QColor("#" + match.captured(3)) }, true));
         }
     }
     // MiniMessage: <gradient:red:#00ff00:blue>text</gradient> and <rainbow>text</rainbow>
@@ -602,7 +634,7 @@ QString expandGradients(QString text)
             stops << stops.first();
         }
         text.replace(match.capturedStart(), match.capturedLength(),
-                     stops.isEmpty() ? match.captured(2) : gradient(match.captured(2), stops));
+                     stops.isEmpty() ? match.captured(2) : gradient(match.captured(2), stops, true));
     }
     static const QRegularExpression s_rainbow("<rainbow(?::!?\\d+)?>(.*?)(</rainbow>|$)");
     while (true) {
@@ -637,7 +669,7 @@ QList<TextRun> format(const QString& input)
         if (!runs.isEmpty()) {
             auto& last = runs.last();
             if (last.color == run.color && last.bold == run.bold && last.italic == run.italic && last.underline == run.underline &&
-                last.strikethrough == run.strikethrough && last.obfuscated == run.obfuscated) {
+                last.strikethrough == run.strikethrough && last.obfuscated == run.obfuscated && last.gradient == run.gradient) {
                 last.text += current;
                 current.clear();
                 return;
@@ -649,12 +681,32 @@ QList<TextRun> format(const QString& input)
     // a color code in the old style ends bold, italics and the rest
     auto setLegacyColor = [&](const QColor& color) {
         flush();
+        const auto previous = style;
         style = TextRun();
         style.color = color;
+        style.gradient = previous.gradient;
+        style.gradientFrom = previous.gradientFrom;
+        style.gradientTo = previous.gradientTo;
     };
+    int gradients = 0;
 
     for (qsizetype i = 0; i < text.size(); i++) {
         const auto c = text[i];
+        if (c == s_gradientStart && i + 12 < text.size()) {
+            flush();
+            style.gradient = ++gradients;
+            style.gradientFrom = QColor("#" + text.mid(i + 1, 6));
+            style.gradientTo = QColor("#" + text.mid(i + 7, 6));
+            i += 12;
+            continue;
+        }
+        if (c == s_gradientEnd) {
+            flush();
+            style.gradient = 0;
+            style.gradientFrom.reset();
+            style.gradientTo.reset();
+            continue;
+        }
         if ((c == '&' || c == u'§') && i + 1 < text.size()) {
             const auto code = text[i + 1].toLower();
             if (code == '#' && isHex(text.mid(i + 2, 6))) {
@@ -781,6 +833,122 @@ QString plainText(const QString& text)
         out += run.text;
     }
     return out;
+}
+
+namespace {
+QString colorCode(const QColor& color)
+{
+    for (const auto& legacy : legacyColors()) {
+        if (legacy.color.rgb() == color.rgb()) {
+            return QString("&") + legacy.code;
+        }
+    }
+    return "&#" + color.name().mid(1);
+}
+
+/// The style codes of what a run has and "before" hasn't
+QString addedStyles(const TextRun& before, const TextRun& run)
+{
+    QString codes;
+    if (run.obfuscated && !before.obfuscated) {
+        codes += "&k";
+    }
+    if (run.bold && !before.bold) {
+        codes += "&l";
+    }
+    if (run.strikethrough && !before.strikethrough) {
+        codes += "&m";
+    }
+    if (run.underline && !before.underline) {
+        codes += "&n";
+    }
+    if (run.italic && !before.italic) {
+        codes += "&o";
+    }
+    return codes;
+}
+
+bool losesStyle(const TextRun& before, const TextRun& run)
+{
+    return (before.bold && !run.bold) || (before.italic && !run.italic) || (before.underline && !run.underline) ||
+           (before.strikethrough && !run.strikethrough) || (before.obfuscated && !run.obfuscated);
+}
+}  // namespace
+
+QString toCode(const QList<TextRun>& runs)
+{
+    QString code;
+    // how the text after the codes so far looks
+    TextRun state;
+    bool colorKnown = true;
+    for (qsizetype i = 0; i < runs.size(); i++) {
+        const auto& run = runs[i];
+        if (run.gradient && run.gradientFrom && run.gradientTo) {
+            // <#RRGGBB>text</#RRGGBB>, with the styles of its parts inside
+            QString inner;
+            TextRun inside;
+            auto end = i;
+            for (; end < runs.size() && runs[end].gradient == run.gradient; end++) {
+                const auto& part = runs[end];
+                if (losesStyle(inside, part)) {
+                    inner += "&r" + addedStyles(TextRun(), part);
+                } else {
+                    inner += addedStyles(inside, part);
+                }
+                inner += part.text;
+                inside = part;
+            }
+            code += QString("<#%1>%2</#%3>").arg(run.gradientFrom->name().mid(1), inner, run.gradientTo->name().mid(1));
+            state = inside;
+            colorKnown = false;
+            i = end - 1;
+            continue;
+        }
+        if (run.text.isEmpty()) {
+            continue;
+        }
+        if (!colorKnown || run.color != state.color || losesStyle(state, run)) {
+            // a color code ends the styles before it; &r goes back to no color
+            code += run.color ? colorCode(*run.color) : QString("&r");
+            code += addedStyles(TextRun(), run);
+        } else {
+            code += addedStyles(state, run);
+        }
+        code += run.text;
+        state = run;
+        colorKnown = true;
+    }
+    return code;
+}
+
+QString lookKey(const QList<TextRun>& runs)
+{
+    // the parts of a gradient count by the gradient's colors, not their own
+    auto describe = [](const TextRun& run) {
+        QString key = run.gradient && run.gradientFrom && run.gradientTo ? "g" + run.gradientFrom->name() + run.gradientTo->name()
+                                                                         : "c" + (run.color ? run.color->name() : QString("-"));
+        key += QString("%1%2%3%4%5").arg(run.bold).arg(run.italic).arg(run.underline).arg(run.strikethrough).arg(run.obfuscated);
+        return key;
+    };
+    QStringList parts;
+    QString last;
+    QString text;
+    for (const auto& run : runs) {
+        if (run.text.isEmpty()) {
+            continue;
+        }
+        const auto key = describe(run);
+        if (key != last && !text.isEmpty()) {
+            parts << last + QChar(0x1f) + text;
+            text.clear();
+        }
+        last = key;
+        text += run.text;
+    }
+    if (!text.isEmpty()) {
+        parts << last + QChar(0x1f) + text;
+    }
+    return parts.join(QChar(0x1e));
 }
 
 QString toHtml(const QString& text)

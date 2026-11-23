@@ -47,6 +47,7 @@
 #include "server/ServerInstance.h"
 #include "server/ServerType.h"
 #include "ui/dialogs/CustomMessageBox.h"
+#include "ui/pages/instance/TabPluginTextEditor.h"
 
 namespace TabPluginUi {
 
@@ -172,14 +173,8 @@ Section headerFooterSection(Context* context, QWidget* parent)
     auto* design = new Form(context, entryOf(designs, [list] { return list->current(); }), detail);
     design->addText(detailForm, QObject::tr("Display condition"), { "display-condition" }, QObject::tr("none, always shown"),
                     conditionHelp(), Form::RemoveWhenEmpty);
-    auto* headerPreview = new Preview(context);
-    auto* footerPreview = new Preview(context);
-    design->addLines(detailForm, QObject::tr("Header"), { "header" }, {}, QObject::tr("One line of the header per line"),
-                     [headerPreview](const QStringList& lines) { headerPreview->showLines(lines, true); });
-    detailForm->addRow(QString(), headerPreview);
-    design->addLines(detailForm, QObject::tr("Footer"), { "footer" }, {}, QObject::tr("One line of the footer per line"),
-                     [footerPreview](const QStringList& lines) { footerPreview->showLines(lines, true); });
-    detailForm->addRow(QString(), footerPreview);
+    design->addRichLines(detailForm, QObject::tr("Header"), { "header" }, {}, QObject::tr("One line of the header per line"), true);
+    design->addRichLines(detailForm, QObject::tr("Footer"), { "footer" }, {}, QObject::tr("One line of the footer per line"), true);
     layout->addWidget(listAndDetail(list, detail, widget), 1);
     follow(list, design, detail);
     return { QObject::tr("Header & Footer"), QObject::tr("Player list"), File::Config, widget, [form, list] {
@@ -349,6 +344,7 @@ Section layoutSection(Context* context, QWidget* parent)
         });
     fixed->setToolTip(QObject::tr("Slots with a fixed text. Skin and ping are optional; the ping can be a placeholder."));
     fixed->setStretchColumn(1);
+    fixed->addFormatButton(context, 1, QObject::tr("Text of the Slot"));
     auto* fixedBox = new QGroupBox(QObject::tr("Fixed slots"), detail);
     auto* fixedLayout = new QVBoxLayout(fixedBox);
     fixedLayout->addWidget(fixed);
@@ -748,16 +744,17 @@ Section scoreboardSection(Context* context, QWidget* parent)
 
     scoreboard->addText(detailForm, QObject::tr("Display condition"), { "display-condition" }, QObject::tr("none, always shown"),
                         conditionHelp(), Form::RemoveWhenEmpty);
-    auto* title = scoreboard->addText(detailForm, QObject::tr("Title"), { "title" }, {}, QObject::tr("Up to 32 characters before 1.13"));
+    auto* title = scoreboard->addText(detailForm, QObject::tr("Title"), { "title" }, {}, QObject::tr("Up to 32 characters before 1.13"),
+                                      Form::Formatted);
     auto* lines =
-        scoreboard->addLines(detailForm, QObject::tr("Lines"), { "lines" }, {},
-                             QObject::tr("Up to 15 lines. Text after || is shown on the right (1.20.3 and newer), and a number after "
-                                         "a second || is the red score of older versions. A line that is only a placeholder with an "
-                                         "empty value is left out."));
-    lines->setMinimumHeight(260);
+        scoreboard->addRichLines(detailForm, QObject::tr("Lines"), { "lines" }, {},
+                                 QObject::tr("Up to 15 lines. Text after || is shown on the right (1.20.3 and newer), and a number after "
+                                             "a second || is the red score of older versions. A line that is only a placeholder with an "
+                                             "empty value is left out."));
+    lines->setMinimumLines(15);
     auto updatePreview = [preview, title, lines] { preview->showScoreboard(title->text(), lines->lines()); };
     QObject::connect(title, &QLineEdit::textChanged, detail, updatePreview);
-    QObject::connect(lines, &LinesEdit::textChanged, detail, updatePreview);
+    QObject::connect(lines, &RichTextEdit::edited, detail, updatePreview);
 
     auto* actions = new QHBoxLayout();
     auto* announce = new QPushButton(QObject::tr("Announce..."), detail);
@@ -920,9 +917,9 @@ Section animationsSection(Context* context, QWidget* parent)
     auto* interval = animation->addInt(detailForm, QObject::tr("Next text after"), { "change-interval" }, 1000, 50, 3600000,
                                        QObject::tr("How long each text shows, in steps of 50 ms"), QObject::tr(" ms"));
     interval->setSingleStep(50);
-    auto* texts =
-        animation->addLines(detailForm, QObject::tr("Texts"), { "texts" }, {}, QObject::tr("One text per line, shown one after another"));
-    texts->setMinimumHeight(260);
+    auto* texts = animation->addRichLines(detailForm, QObject::tr("Texts"), { "texts" }, {},
+                                          QObject::tr("One text per line, shown one after another"));
+    texts->setMinimumLines(14);
     auto* preview = new Preview(context);
     detailForm->addRow(QObject::tr("Preview:"), preview);
     auto* timer = new QTimer(detail);
@@ -946,7 +943,7 @@ Section animationsSection(Context* context, QWidget* parent)
         timer->start(qMax(50, interval->value()));
     };
     QObject::connect(interval, &QSpinBox::valueChanged, detail, restart);
-    QObject::connect(texts, &LinesEdit::textChanged, detail, restart);
+    QObject::connect(texts, &RichTextEdit::edited, detail, restart);
     layout->addWidget(listAndDetail(list, detail, widget), 1);
     follow(list, animation, detail, restart);
     return { QObject::tr("Animations"), QObject::tr("Texts"), File::Animations, widget, [list] { list->reload(); } };
@@ -1032,6 +1029,7 @@ Section placeholdersSection(Context* context, QWidget* parent)
     auto* table = new MapTable(context, QObject::tr("Output"), QObject::tr("Shown instead"), false, replacementsBox);
     table->setRoot(entryOf(replacements, [list] { return list->current(); }));
     table->setNewRow("output", "");
+    table->addFormatButton(QObject::tr("Shown Instead"));
     auto* row = new QHBoxLayout();
     row->addWidget(list, 1);
     row->addWidget(table, 2);
@@ -1225,10 +1223,13 @@ HolderEditor::HolderEditor(Context* context, File file, QWidget* parent) : QWidg
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);
     rightLayout->addWidget(m_table, 1);
     rightLayout->addWidget(
-        hint(tr("Empty cells aren't set, so the value comes from elsewhere: a group, _DEFAULT_, or the player's own name. "
-                "Type \"\" to set an empty value."),
+        hint(tr("Double-click a value to pick its colors and styles, or type & codes into it. Empty cells aren't set, so the value "
+                "comes from elsewhere: a group, _DEFAULT_, or the player's own name. Type \"\" to set an empty value."),
              right));
     auto* scopeButtons = new QHBoxLayout();
+    m_format = new QPushButton(tr("Colors..."), right);
+    m_format->setToolTip(tr("Edits the selected value with colors and styles instead of codes (or double-click it)"));
+    scopeButtons->addWidget(m_format);
     m_addWorld = new QPushButton(tr("Add World..."), right);
     m_addWorld->setToolTip(tr("Values that only apply in some worlds"));
     m_addServer = new QPushButton(tr("Add Server..."), right);
@@ -1261,6 +1262,10 @@ HolderEditor::HolderEditor(Context* context, File file, QWidget* parent) : QWidg
     connect(m_addWorld, &QPushButton::clicked, this, [this] { addScope(Scope::Kind::World); });
     connect(m_addServer, &QPushButton::clicked, this, [this] { addScope(Scope::Kind::Server); });
     connect(m_removeScope, &QPushButton::clicked, this, &HolderEditor::removeScope);
+    connect(m_format, &QPushButton::clicked, this, &HolderEditor::formatCell);
+    // double-clicking a value opens the visual editor; typing or F2 still edits the codes in place
+    m_table->setEditTriggers(QAbstractItemView::EditKeyPressed | QAbstractItemView::AnyKeyPressed);
+    connect(m_table, &QTableWidget::cellDoubleClicked, this, &HolderEditor::formatCell);
 }
 
 Yaml::NodePtr HolderEditor::root(bool)
@@ -1427,6 +1432,7 @@ void HolderEditor::updateButtons()
     m_addWorld->setEnabled(selectedHolder);
     m_addServer->setEnabled(selectedHolder);
     m_removeScope->setEnabled(selectedHolder && m_table->currentRow() >= 0);
+    m_format->setEnabled(selectedHolder && m_table->currentRow() >= 0 && m_table->currentColumn() >= 1);
 }
 
 void HolderEditor::addHolder()
@@ -1597,6 +1603,26 @@ void HolderEditor::addScope(Scope::Kind kind)
     }
 }
 
+void HolderEditor::formatCell()
+{
+    const int row = m_table->currentRow();
+    const int column = m_table->currentColumn();
+    if (selected().isEmpty() || row < 0 || row >= m_scopes.size() || column < 1) {
+        return;
+    }
+    auto* item = m_table->item(row, column);
+    if (!item) {
+        return;
+    }
+    // "" stands for a value that is set but empty
+    const auto text = item->text() == "\"\"" ? QString() : item->text();
+    const auto title = QString("%1 - %2").arg(m_table->horizontalHeaderItem(column)->text(), displayName(selected()));
+    const auto result = TextFormatDialog::edit(m_context, window(), title, text);
+    if (result && *result != text) {
+        item->setText(*result);
+    }
+}
+
 void HolderEditor::removeScope()
 {
     const auto holder = selected();
@@ -1646,10 +1672,8 @@ MessagesEditor::MessagesEditor(Context* context, QWidget* parent) : QWidget(pare
     m_kind = new QLabel(right);
     m_kind->setWordWrap(true);
     rightLayout->addWidget(m_kind);
-    m_text = new LinesEdit(right);
+    m_text = new RichTextEdit(context, true, right);
     rightLayout->addWidget(m_text, 1);
-    m_preview = new Preview(context, right);
-    rightLayout->addWidget(m_preview);
     splitter->setStretchFactor(0, 3);
     splitter->setStretchFactor(1, 2);
     layout->addWidget(splitter, 1);
@@ -1671,7 +1695,7 @@ MessagesEditor::MessagesEditor(Context* context, QWidget* parent) : QWidget(pare
         }
     });
     connect(m_tree, &QTreeWidget::currentItemChanged, this, &MessagesEditor::showMessage);
-    connect(m_text, &LinesEdit::edited, this, [this] {
+    connect(m_text, &RichTextEdit::edited, this, [this] {
         auto* item = m_tree->currentItem();
         auto root = m_context->root(File::Messages);
         if (m_updating || !item || !root) {
@@ -1688,7 +1712,6 @@ MessagesEditor::MessagesEditor(Context* context, QWidget* parent) : QWidget(pare
             node->setText(lines.join('\n'));
         }
         item->setText(1, lines.join(" / "));
-        m_preview->showLines(lines, false);
         m_context->markEdited();
     });
 }
@@ -1745,7 +1768,6 @@ void MessagesEditor::showMessage()
         m_kind->setText(tr("Choose a message."));
         m_text->setLines({});
         m_text->setEnabled(false);
-        m_preview->showText({});
         m_updating = false;
         return;
     }
@@ -1755,7 +1777,6 @@ void MessagesEditor::showMessage()
                         ? tr("<b>%1</b> is a list: one line per line of the message.").arg(item->text(0).toHtmlEscaped())
                         : tr("<b>%1</b> is a text; new lines in it start new lines of the message.").arg(item->text(0).toHtmlEscaped()));
     m_text->setLines(lines);
-    m_preview->showLines(lines, false);
     m_updating = false;
 }
 

@@ -72,6 +72,8 @@ class HolderEditor : public QWidget {
     void removeHolder();
     void addScope(Server::TabPlugin::Scope::Kind kind);
     void removeScope();
+    /// edits the selected value in the visual editor
+    void formatCell();
 
     Context* m_context;
     File m_file;
@@ -89,6 +91,7 @@ class HolderEditor : public QWidget {
     QPushButton* m_addWorld;
     QPushButton* m_addServer;
     QPushButton* m_removeScope;
+    QPushButton* m_format;
     Preview* m_tabPreview;
     Preview* m_tagPreview;
 };
@@ -107,8 +110,7 @@ class MessagesEditor : public QWidget {
     QLineEdit* m_filter;
     QTreeWidget* m_tree;
     QLabel* m_kind;
-    LinesEdit* m_text;
-    Preview* m_preview;
+    RichTextEdit* m_text;
     bool m_updating = false;
 };
 

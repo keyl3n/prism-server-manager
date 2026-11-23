@@ -143,13 +143,29 @@ bool renameHolder(const Yaml::NodePtr& root, const QString& from, const QString&
 /// A piece of text in one look
 struct TextRun {
     QString text;
+    /// for gradients, the color of this part of it
     std::optional<QColor> color;
     bool bold = false;
     bool italic = false;
     bool underline = false;
     bool strikethrough = false;
     bool obfuscated = false;
+    /// the parts of one gradient share a number; 0 outside of gradients
+    int gradient = 0;
+    std::optional<QColor> gradientFrom;
+    std::optional<QColor> gradientTo;
 };
+
+/// A color of the & codes
+struct LegacyColor {
+    QChar code;
+    QString name;
+    QColor color;
+};
+/// The sixteen colors of &0 to &f
+const QList<LegacyColor>& legacyColors();
+/// The color of a character of a gradient, the way TAB colors them
+QColor gradientColor(const QList<QColor>& stops, qsizetype index, qsizetype count);
 
 /**
  * How Minecraft shows text written for TAB: & and § codes, the hex colors TAB knows (&#RRGGBB, #RRGGBB,
@@ -160,6 +176,13 @@ struct TextRun {
 QList<TextRun> format(const QString& text);
 /// The text without any codes
 QString plainText(const QString& text);
+/**
+ * Text for TAB that looks like the runs: & codes for the sixteen colors and the styles, &#RRGGBB for other
+ * colors and <#RRGGBB>text</#RRGGBB> for gradients. format() reads it back as the same runs.
+ */
+QString toCode(const QList<TextRun>& runs);
+/// The same for runs that look the same, however they were written
+QString lookKey(const QList<TextRun>& runs);
 /// The text as HTML in its colors, for drawing on a dark background
 QString toHtml(const QString& text);
 /// Puts the first frame of animations in place of %animation:name%

@@ -36,12 +36,15 @@ class QListWidget;
 class QPushButton;
 class QSpinBox;
 class QTableWidget;
+class QVBoxLayout;
 
 /// The parts of the TAB page
 namespace TabPluginUi {
 
 namespace Yaml = Server::Yaml;
 using Server::TabPlugin::File;
+
+class RichTextEdit;
 
 /// What the parts of the page share: the files being edited and the plugin
 class Context : public QObject {
@@ -113,7 +116,8 @@ class Form : public QObject {
    public:
     /// The map the paths start at; with create, it is made if it is missing
     using Root = std::function<Yaml::NodePtr(bool create)>;
-    enum TextFlag { RemoveWhenEmpty = 1, WithPreview = 2, Password = 4 };
+    /// WithPreview and Formatted are for text players see: they get a button for the visual editor
+    enum TextFlag { RemoveWhenEmpty = 1, WithPreview = 2, Password = 4, Formatted = 8 };
 
     Form(Context* context, Root root, QObject* parent);
     void setRoot(Root root) { m_root = std::move(root); }
@@ -164,6 +168,14 @@ class Form : public QObject {
                         const QStringList& fallback,
                         const QString& help = {},
                         const std::function<void(const QStringList&)>& changed = {});
+    /// Lines of text players see, in the visual editor
+    RichTextEdit* addRichLines(QFormLayout* form,
+                               const QString& label,
+                               const QStringList& path,
+                               const QStringList& fallback,
+                               const QString& help = {},
+                               bool centered = false,
+                               const std::function<void(const QStringList&)>& changed = {});
     /// Something else to fill in load()
     void addLoader(std::function<void()> loader) { m_loaders.append(std::move(loader)); }
 
@@ -267,6 +279,8 @@ class ListTable : public QWidget {
     QTableWidget* table() const { return m_table; }
     /// The column that takes the room that is left
     void setStretchColumn(int column);
+    /// A button that edits the text of a column of the current row in the visual editor
+    void addFormatButton(Context* context, int column, const QString& title);
 
    signals:
     void edited();
@@ -279,6 +293,7 @@ class ListTable : public QWidget {
     Split m_split;
     Join m_join;
     QTableWidget* m_table;
+    QVBoxLayout* m_buttons;
     bool m_updating = false;
 };
 
@@ -291,6 +306,8 @@ class MapTable : public QWidget {
     /// what a new row starts with
     void setNewRow(const QString& key, const QString& value);
     void load();
+    /// A button that edits the value of the current row in the visual editor
+    void addFormatButton(const QString& title);
 
    private:
     void cellChanged(int row, int column);
@@ -304,6 +321,7 @@ class MapTable : public QWidget {
     QTableWidget* m_table;
     QPushButton* m_add;
     QPushButton* m_remove;
+    QVBoxLayout* m_buttons;
     bool m_updating = false;
 };
 
