@@ -76,6 +76,8 @@ auto ExportToZipTask::exportZip() -> ZipResult
 
 void ExportToZipTask::finish()
 {
+    // Windows doesn't delete files that are open
+    m_output.close();
     if (m_buildZipFuture.isCanceled()) {
         FS::deletePath(m_outputPath);
         emitAborted();
