@@ -69,6 +69,7 @@ void addConsoleRoutes(Router& router, Services& services);
 void addSoftwareRoutes(Router& router, Services& services);
 void addPropertiesRoutes(Router& router, Services& services);
 void addLuckPermsRoutes(Router& router, Services& services);
+void addContentRoutes(Router& router, Services& services);
 
 inline QString tr(const char* text)
 {
