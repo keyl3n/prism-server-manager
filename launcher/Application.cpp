@@ -1602,9 +1602,10 @@ MainWindow* Application::showMainWindow(bool minimized)
             m_mainWindow->show();
         }
 
-        m_mainWindow->checkInstancePathForProblems();
         connect(m_mainWindow, &MainWindow::isClosing, this, &Application::on_windowClose);
         m_openWindows++;
+        // may show a message, and a server that stops meanwhile must not find that there are no windows
+        m_mainWindow->checkInstancePathForProblems();
     }
     return m_mainWindow;
 }
