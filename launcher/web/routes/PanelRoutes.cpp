@@ -40,6 +40,7 @@ QJsonObject describe(Panel* panel, const Call& call)
                                   { "role", toId(user.role) },
                                   { "servers", limit ? QJsonValue(QJsonArray::fromStringList(*limit)) : QJsonValue() },
                                   { "addsServers", user.addsServers },
+                                  { "deletesServers", user.deletesServers },
                                   { "self", user.name == call.user } });
     }
     QJsonArray sessions;
@@ -111,6 +112,12 @@ void addPanelRoutes(Router& router, Services& services)
             if (const auto adds = call->body.value("addsServers"); adds.isBool()) {
                 users.setAddsServers(name, adds.toBool());
             } else if (!adds.isUndefined()) {
+                call->fail(400, tr("The request is broken."));
+                return;
+            }
+            if (const auto deletes = call->body.value("deletesServers"); deletes.isBool()) {
+                users.setDeletesServers(name, deletes.toBool());
+            } else if (!deletes.isUndefined()) {
                 call->fail(400, tr("The request is broken."));
                 return;
             }
