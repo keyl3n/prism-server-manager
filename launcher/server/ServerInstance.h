@@ -202,6 +202,8 @@ class ServerInstance : public BaseInstance {
     /// the server crashed too often in a short time to be restarted automatically once more
     void autoRestartGaveUp();
     void contentUpdatesChanged();
+    /// Somebody changed the settings, properties or notes from the web panel, so pages that show them have to read them again
+    void settingsReplaced();
 
    private:
     void setOnlinePlayers(QStringList players);

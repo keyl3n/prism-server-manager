@@ -123,6 +123,7 @@ ServerSettingsWidget::ServerSettingsWidget(ServerInstance* instance, QWidget* pa
     m_tabs->addTab(m_environment, tr("Environment Variables"));
 
     if (m_instance) {
+        connect(m_instance, &ServerInstance::settingsReplaced, this, &ServerSettingsWidget::loadSettings);
         m_notifications = new NotificationSettingsWidget(m_instance, nullptr);
         m_tabs->addTab(scrollable(m_notifications, m_tabs), tr("Notifications"));
     }

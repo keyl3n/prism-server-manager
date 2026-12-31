@@ -64,6 +64,9 @@ class NotesPage : public QWidget, public BasePage {
     void retranslate() override;
 
    private:
+    void load();
+
     Ui::NotesPage* ui;
     BaseInstance* m_inst;
+    QString m_loaded;
 };

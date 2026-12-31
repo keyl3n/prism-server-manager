@@ -159,6 +159,7 @@ BackupsPage::BackupsPage(ServerInstance* instance, QWidget* parent) : QWidget(pa
     connect(m_instance->backups(), &Server::ServerBackups::busyChanged, this, &BackupsPage::updateControls);
     connect(m_instance, &BaseInstance::runningStatusChanged, this, &BackupsPage::updateControls);
     connect(m_instance, &ServerInstance::serverStateChanged, this, &BackupsPage::updateControls);
+    connect(m_instance, &ServerInstance::settingsReplaced, this, &BackupsPage::loadSettings);
     refresh();
 }
 

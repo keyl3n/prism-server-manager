@@ -92,6 +92,11 @@ ServerPropertiesPage::ServerPropertiesPage(ServerInstance* instance, QWidget* pa
 
     connect(m_saveButton, &QPushButton::clicked, this, [this] { apply(); });
     connect(m_revertButton, &QPushButton::clicked, this, &ServerPropertiesPage::load);
+    connect(m_instance, &ServerInstance::settingsReplaced, this, [this] {
+        if (m_unsavedLabel->isHidden()) {
+            load();
+        }
+    });
     auto* saveShortcut = new QShortcut(QKeySequence::Save, this);
     saveShortcut->setContext(Qt::WidgetWithChildrenShortcut);
     connect(saveShortcut, &QShortcut::activated, this, [this] { apply(); });

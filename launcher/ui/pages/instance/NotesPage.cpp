@@ -37,10 +37,25 @@
 #include <QTabBar>
 #include "ui_NotesPage.h"
 
+#include "server/ServerInstance.h"
+
 NotesPage::NotesPage(BaseInstance* inst, QWidget* parent) : QWidget(parent), ui(new Ui::NotesPage), m_inst(inst)
 {
     ui->setupUi(this);
+    load();
+    if (auto* server = qobject_cast<ServerInstance*>(inst)) {
+        connect(server, &ServerInstance::settingsReplaced, this, [this] {
+            if (ui->noteEditor->toPlainText() == m_loaded) {
+                load();
+            }
+        });
+    }
+}
+
+void NotesPage::load()
+{
     ui->noteEditor->setText(m_inst->notes());
+    m_loaded = ui->noteEditor->toPlainText();
 }
 
 NotesPage::~NotesPage()
@@ -50,7 +65,11 @@ NotesPage::~NotesPage()
 
 bool NotesPage::apply()
 {
-    m_inst->setNotes(ui->noteEditor->toPlainText());
+    // they may have been changed from the web panel in the meantime
+    if (const auto text = ui->noteEditor->toPlainText(); text != m_loaded) {
+        m_inst->setNotes(text);
+        m_loaded = text;
+    }
     return true;
 }
 
