@@ -147,8 +147,9 @@ bool ResourceFolderModel::installResource(QString original_path)
             QFileInfo new_path_file_info(new_path);
             resource.setFile(new_path_file_info);
 
+            // if the folder is being read right now, it is read again afterwards
             if (!m_is_watching)
-                return update();
+                update();
 
             return true;
         }
@@ -166,8 +167,9 @@ bool ResourceFolderModel::installResource(QString original_path)
             QFileInfo newpathInfo(new_path);
             resource.setFile(newpathInfo);
 
+            // if the folder is being read right now, it is read again afterwards
             if (!m_is_watching)
-                return update();
+                update();
 
             return true;
         }
