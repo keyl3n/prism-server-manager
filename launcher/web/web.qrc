@@ -4,10 +4,13 @@
     <file alias="index.html">ui/index.html</file>
     <file alias="js/api.js">ui/js/api.js</file>
     <file alias="js/app.js">ui/js/app.js</file>
+    <file alias="js/crashbanner.js">ui/js/crashbanner.js</file>
     <file alias="js/dialogs.js">ui/js/dialogs.js</file>
     <file alias="js/main.js">ui/js/main.js</file>
+    <file alias="js/pages/overview.js">ui/js/pages/overview.js</file>
     <file alias="js/panel.js">ui/js/panel.js</file>
     <file alias="js/server.js">ui/js/server.js</file>
+    <file alias="js/sparkline.js">ui/js/sparkline.js</file>
     <file alias="js/state.js">ui/js/state.js</file>
     <file alias="js/ui.js">ui/js/ui.js</file>
   </qresource>
