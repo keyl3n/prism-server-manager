@@ -114,7 +114,9 @@ bool ArchiveWriter::addFile(const QString& fileName, const QString& fileDest)
         // Windows needs to use this method, thanks I hate it.
 
         auto widePath = fileInfo.absoluteFilePath().toStdWString();
-        HANDLE file_handle = CreateFileW(widePath.data(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+        // a running server keeps the files of its world open for writing, which is no reason not to look at them
+        HANDLE file_handle = CreateFileW(widePath.data(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
+                                         OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
         if (file_handle == INVALID_HANDLE_VALUE) {
             qCritical() << "Failed to stat file:" << fileInfo.filePath();
             return false;
