@@ -75,6 +75,7 @@ void addDownloadRoutes(Router& router, Services& services);
 void addWorldRoutes(Router& router, Services& services);
 void addConfigRoutes(Router& router, Services& services);
 void addBackupRoutes(Router& router, Services& services);
+void addScheduleRoutes(Router& router, Services& services);
 
 inline QString tr(const char* text)
 {

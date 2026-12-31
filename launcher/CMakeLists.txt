@@ -683,6 +683,7 @@ set(WEB_SOURCES
     web/routes/LuckPermsRoutes.cpp
     web/routes/PlayerRoutes.cpp
     web/routes/PropertiesRoutes.cpp
+    web/routes/ScheduleRoutes.cpp
     web/routes/ServerListRoutes.cpp
     web/routes/ServerRoutes.cpp
     web/routes/SoftwareRoutes.cpp
