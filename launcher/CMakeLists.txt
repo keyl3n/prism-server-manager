@@ -713,6 +713,8 @@ SET(LAUNCHER_SOURCES
     ui/MainWindow.cpp
     ui/InstanceWindow.h
     ui/InstanceWindow.cpp
+    ui/TrayIcon.h
+    ui/TrayIcon.cpp
     ui/ViewLogWindow.h
     ui/ViewLogWindow.cpp
     ui/ToolTipFilter.h

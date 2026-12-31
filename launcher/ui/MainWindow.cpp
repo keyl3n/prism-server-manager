@@ -93,6 +93,7 @@
 #include "InstanceWindow.h"
 
 #include "ui/GuiUtil.h"
+#include "ui/TrayIcon.h"
 #include "ui/ViewLogWindow.h"
 #include "ui/dialogs/AboutDialog.h"
 #include "ui/dialogs/CopyInstanceDialog.h"
@@ -240,7 +241,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 
         // FIXME: This is kinda weird. and bad. We need some kind of managed shutdown.
         auto q = new QShortcut(QKeySequence::Quit, this);
-        connect(q, &QShortcut::activated, APPLICATION, &Application::quit);
+        connect(q, &QShortcut::activated, this, [this] { APPLICATION->requestQuit(this); });
     }
 
     // Konami Code
@@ -1150,14 +1151,19 @@ void MainWindow::on_actionViewSelectedInstFolder_triggered()
 void MainWindow::closeEvent(QCloseEvent* event)
 {
     const int running = APPLICATION->runningInstanceCount();
-    if (running > 0) {
+    if (APPLICATION->staysInTray()) {
+        APPLICATION->tray()->explainOnce();
+    } else if (running > 0) {
         QMessageBox box(this);
         box.setIcon(QMessageBox::Question);
         box.setWindowTitle(tr("Servers are running"));
         box.setText(tr("%n server(s) still running.", "", running));
-        box.setInformativeText(tr("Stop them before closing, or keep them running in the background? Start %1 again to get back "
-                                  "to running servers.")
-                                   .arg(BuildConfig.LAUNCHER_DISPLAYNAME));
+        box.setInformativeText(APPLICATION->tray() && APPLICATION->tray()->isShown()
+                                   ? tr("Stop them before closing, or keep them running in the background? The icon in the system tray "
+                                        "brings you back to them.")
+                                   : tr("Stop them before closing, or keep them running in the background? Start %1 again to get back "
+                                        "to running servers.")
+                                         .arg(BuildConfig.LAUNCHER_DISPLAYNAME));
         auto* stopButton = box.addButton(tr("Stop Servers"), QMessageBox::AcceptRole);
         auto* keepButton = box.addButton(tr("Keep Running"), QMessageBox::DestructiveRole);
         box.addButton(QMessageBox::Cancel);

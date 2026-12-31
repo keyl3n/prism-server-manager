@@ -50,6 +50,7 @@
 #include "ui/InstanceWindow.h"
 #include "ui/MainWindow.h"
 #include "ui/ToolTipFilter.h"
+#include "ui/TrayIcon.h"
 #include "ui/ViewLogWindow.h"
 
 #include "ui/dialogs/ProgressDialog.h"
@@ -679,6 +680,11 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("AutoRestartDelay", 10);
         m_settings->registerSetting("StopTimeout", 60);
 
+        // Icon in the system tray
+        m_settings->registerSetting("ShowTrayIcon", true);
+        m_settings->registerSetting("CloseToTray", false);
+        m_settings->registerSetting("TrayExplained", false);
+
         // Notifications on the desktop and on Discord, newer versions of plugins
         Server::Notifier::registerSettings(m_settings.get());
         Server::UpdateChecker::registerSettings(m_settings.get());
@@ -952,6 +958,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 #endif
 
     connect(this, &Application::aboutToQuit, [this]() {
+        m_tray.reset();
         if (m_instances) {
             // save any remaining instance state
             m_instances->saveNow();
@@ -1234,7 +1241,45 @@ void Application::initServerServices()
 {
     m_notifier = std::make_unique<Server::Notifier>(m_settings.get(), m_instances.get());
     m_contentUpdateChecker = std::make_unique<Server::UpdateChecker>(m_settings.get(), m_instances.get());
+    m_tray = std::make_unique<TrayIcon>();
+
     connect(m_contentUpdateChecker.get(), &Server::UpdateChecker::updatesFound, m_notifier.get(), &Server::Notifier::updatesFound);
+    connect(m_notifier.get(), &Server::Notifier::desktopNotification, m_tray.get(), &TrayIcon::notify);
+}
+
+bool Application::staysInTray() const
+{
+    if (m_quitting || !m_tray || !m_tray->isShown()) {
+        return false;
+    }
+    return m_settings->get("CloseToTray").toBool();
+}
+
+void Application::requestQuit(QWidget* parent)
+{
+    if (m_runningInstances > 0) {
+        QMessageBox box(parent ? parent : activeWindow());
+        box.setIcon(QMessageBox::Question);
+        box.setWindowTitle(tr("Servers are running"));
+        box.setText(tr("%n server(s) still running.", "", static_cast<int>(m_runningInstances)));
+        box.setInformativeText(tr("They have to be stopped before %1 can quit.").arg(BuildConfig.LAUNCHER_DISPLAYNAME));
+        auto* stopButton = box.addButton(tr("Stop Servers and Quit"), QMessageBox::AcceptRole);
+        box.addButton(QMessageBox::Cancel);
+        box.setDefaultButton(stopButton);
+        box.exec();
+        if (box.clickedButton() != stopButton) {
+            return;
+        }
+    }
+    if (m_runningInstances > 0) {
+        // the last server that stops quits the program, see controllerFinished()
+        m_quitting = true;
+        m_restartAfterStop.clear();
+        stopAll();
+        return;
+    }
+    m_quitting = true;
+    quit();
 }
 
 void Application::performMainStartupAction()
@@ -1270,7 +1315,9 @@ void Application::performMainStartupAction()
             return;
         }
     }
-    if (!m_mainWindow) {
+    if (m_startMinimized && staysInTray()) {
+        qDebug() << "<> Started into the tray.";
+    } else if (!m_mainWindow) {
         // normal main window
         showMainWindow(m_startMinimized);
         qDebug() << "<> Main window shown.";
@@ -1298,7 +1345,7 @@ void Application::performMainStartupAction()
 
     if (!m_urlsToImport.isEmpty()) {
         qDebug() << "<> Importing from url:" << m_urlsToImport;
-        m_mainWindow->processURLs(m_urlsToImport);
+        showMainWindow()->processURLs(m_urlsToImport);
     }
 }
 
@@ -1517,7 +1564,7 @@ void Application::subRunningInstance()
 
 bool Application::shouldExitNow() const
 {
-    return m_runningInstances == 0 && m_openWindows == 0;
+    return m_runningInstances == 0 && (m_quitting || (m_openWindows == 0 && !staysInTray()));
 }
 
 bool Application::updatesAreAllowed()
@@ -1553,7 +1600,7 @@ void Application::controllerFinished()
     subRunningInstance();
 
     // restarts start the server again as soon as it is down
-    if (instance && restart) {
+    if (instance && restart && !m_quitting) {
         QPointer<ServerInstance> guard(instance);
         locker.unlock();
         QTimer::singleShot(0, this, [this, guard] {
@@ -1565,7 +1612,7 @@ void Application::controllerFinished()
     }
 
     // bring crashed servers back up
-    if (instance && !wasSuccessful && !instance->stopRequested() && instance->settings()->get("AutoRestart").toBool()) {
+    if (instance && !wasSuccessful && !instance->stopRequested() && !m_quitting && instance->settings()->get("AutoRestart").toBool()) {
         if (instance->registerAutoRestart()) {
             int delay = qMax(0, instance->settings()->get("AutoRestartDelay").toInt());
             qInfo() << "Server" << instance->name() << "stopped unexpectedly, restarting in" << delay << "seconds";

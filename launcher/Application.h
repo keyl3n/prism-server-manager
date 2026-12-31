@@ -77,6 +77,7 @@ class BaseInstance;
 class ServerInstance;
 
 class LogModel;
+class TrayIcon;
 
 namespace Server {
 class Notifier;
@@ -157,6 +158,10 @@ class Application : public QApplication {
     Server::Notifier* notifier() const { return m_notifier.get(); }
     /// looks for newer versions of the plugins and mods of all servers
     Server::UpdateChecker* contentUpdateChecker() const { return m_contentUpdateChecker.get(); }
+    TrayIcon* tray() const { return m_tray.get(); }
+    /// Whether the manager goes on running with only the icon in the tray when all windows are closed
+    bool staysInTray() const;
+
     void updateCapabilities();
 
 
@@ -226,6 +231,8 @@ class Application : public QApplication {
     int runningInstanceCount() const { return static_cast<int>(m_runningInstances); }
     bool kill(BaseInstance* instance);
     void closeCurrentWindow();
+    /// Quits, after asking whether to stop the servers if some are running
+    void requestQuit(QWidget* parent = nullptr);
 
    private slots:
     void on_windowClose();
@@ -271,6 +278,7 @@ class Application : public QApplication {
     std::unique_ptr<ThemeManager> m_themeManager;
     std::unique_ptr<Server::Notifier> m_notifier;
     std::unique_ptr<Server::UpdateChecker> m_contentUpdateChecker;
+    std::unique_ptr<TrayIcon> m_tray;
 
     QMap<QString, std::shared_ptr<BaseProfilerFactory>> m_profilers;
 
@@ -296,8 +304,8 @@ class Application : public QApplication {
     size_t m_openWindows = 0;
     size_t m_runningInstances = 0;
     bool m_updateRunning = false;
-    /// servers to start again when they have stopped
-    QSet<QString> m_restartAfterStop;
+    /// the user wants to quit, as soon as all servers have stopped
+    bool m_quitting = false;
 
     // main window, if any
     MainWindow* m_mainWindow = nullptr;
