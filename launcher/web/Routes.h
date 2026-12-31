@@ -65,6 +65,7 @@ struct Services {
 // The pages of the web panel. Each function adds the addresses that one part of it asks.
 void addServerListRoutes(Router& router, Services& services);
 void addServerRoutes(Router& router, Services& services);
+void addConsoleRoutes(Router& router, Services& services);
 
 inline QString tr(const char* text)
 {
