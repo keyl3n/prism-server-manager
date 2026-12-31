@@ -635,6 +635,8 @@ set(SERVER_SOURCES
     server/ServerType.cpp
     server/ServerVersionList.h
     server/ServerVersionList.cpp
+    server/UpdateChecker.h
+    server/UpdateChecker.cpp
 )
 
 set(LOGIC_SOURCES

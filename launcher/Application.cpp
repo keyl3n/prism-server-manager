@@ -103,6 +103,7 @@
 
 #include "InstanceList.h"
 #include "server/ServerInstance.h"
+#include "server/UpdateChecker.h"
 #include "MTPixmapCache.h"
 
 #include "icons/IconList.h"
@@ -676,6 +677,9 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("AutoRestartDelay", 10);
         m_settings->registerSetting("StopTimeout", 60);
 
+        // Newer versions of plugins and mods
+        Server::UpdateChecker::registerSettings(m_settings.get());
+
         // Proxy Settings
         m_settings->registerSetting("ProxyType", "None");
         m_settings->registerSetting({ "ProxyAddr", "ProxyHostName" }, "127.0.0.1");
@@ -1222,9 +1226,15 @@ void Application::setupWizardFinished(int status)
     performMainStartupAction();
 }
 
+void Application::initServerServices()
+{
+    m_contentUpdateChecker = std::make_unique<Server::UpdateChecker>(m_settings.get(), m_instances.get());
+}
+
 void Application::performMainStartupAction()
 {
     m_status = Application::Initialized;
+    initServerServices();
 
     // servers that start together with the manager
     for (int i = 0; i < m_instances->count(); i++) {
