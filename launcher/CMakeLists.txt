@@ -678,6 +678,7 @@ set(WEB_SOURCES
     web/routes/ConsoleRoutes.cpp
     web/routes/ServerListRoutes.cpp
     web/routes/ServerRoutes.cpp
+    web/routes/SoftwareRoutes.cpp
 )
 
 set(LOGIC_SOURCES
