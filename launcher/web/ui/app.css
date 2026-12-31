@@ -110,6 +110,9 @@ span.icon { display: inline-block; width: 16px; height: 16px; }
 /* --- windows --- */
 
 .window { flex: 1; min-height: 0; display: flex; flex-direction: column; user-select: none; }
+/* there until the scripts replace it. It only shows up when that takes too long. */
+.not-loaded { margin: auto; max-width: 440px; padding: 20px; text-align: center; animation: appear 0s 4s backwards; }
+@keyframes appear { from { visibility: hidden; } }
 .banner { padding: 6px 12px; background: var(--bad); color: #fff; text-align: center; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px 6px; border-bottom: 1px solid var(--line); }
 .main-body { flex: 1; min-height: 0; display: flex; }
