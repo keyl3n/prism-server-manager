@@ -156,6 +156,9 @@ void ServerLaunch::onStateChanged(LoggedProcess::State state)
             m_stopTimer.stop();
             m_parent->setPid(-1);
             m_instance->setMinecraftRunning(false);
+            // custom JARs may never print that they finished starting
+            const bool neverStarted =
+                m_instance->serverState() == ServerInstance::ServerState::Starting && m_instance->serverType() != Server::Type::Custom;
             m_instance->setServerState(ServerInstance::ServerState::Stopped);
             if (m_stopRequested) {
                 // a requested stop always counts as a clean shutdown, even if we had to kill the process
@@ -169,6 +172,11 @@ void ServerLaunch::onStateChanged(LoggedProcess::State state)
             }
             if (state == LoggedProcess::Crashed || m_process.exitCode() != 0) {
                 emitFailed(tr("Server exited unexpectedly (exit code %1).").arg(m_process.exitCode()));
+                return;
+            }
+            if (neverStarted) {
+                // servers often exit "successfully" when they fail to start
+                emitFailed(tr("The server stopped before it finished starting."));
                 return;
             }
             emitSucceeded();
