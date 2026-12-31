@@ -11,6 +11,7 @@ const roles = [
     ["admin", "Admin", "Can do everything, including the settings and the logins of the web panel."],
 ];
 const roleName = (id) => roles.find(([role]) => role === id)?.[1] ?? id;
+const describeAccess = ({ role, addsServers }) => roleName(role) + (role === "write" && !addsServers ? " (can't add servers)" : "");
 
 /// Which servers a login gets to see, in a few words
 function describeServers({ servers }) {
@@ -46,10 +47,12 @@ async function askLogin(user, minimum) {
     const again = h("input", { type: "password", autocomplete: "new-password" });
     const role = comboBox(roles, user?.role ?? "read-only", { disabled: Boolean(user?.self), onchange: () => describe() });
     const description = hint("");
+    const adding = checkBox("Can add new servers and copy existing ones", user?.addsServers ?? true);
     const servers = serverChoice(user?.servers);
-    const fields = form(["Username:", name], ["Password:", password, `At least ${minimum} characters.`], ["Repeat it:", again], ["Access:", h("div", { class: "stacked" }, role, description)], ["Servers:", servers.element]);
+    const fields = form(["Username:", name], ["Password:", password, `At least ${minimum} characters.`], ["Repeat it:", again], ["Access:", h("div", { class: "stacked" }, role, description, adding)], ["Servers:", servers.element]);
     const describe = () => {
         description.textContent = roles.find(([id]) => id === role.value)[2];
+        adding.hidden = role.value !== "write";
         // admins could give themselves access to all of them anyway
         const field = servers.element.parentElement;
         field.hidden = field.previousElementSibling.hidden = role.value === "admin";
@@ -63,7 +66,7 @@ async function askLogin(user, minimum) {
                     await message("Password", "The two passwords aren't the same.");
                     return false;
                 }
-                return post("panel/users/set", { name: name.value.trim(), role: role.value, password: password.value, servers: role.value === "admin" ? null : servers.value(), new: !user });
+                return post("panel/users/set", { name: name.value.trim(), role: role.value, password: password.value, servers: role.value === "admin" ? null : servers.value(), addsServers: adding.box.checked, new: !user });
             },
         }, { text: "Cancel" }],
     }).done;
@@ -86,7 +89,7 @@ export async function panelSettings() {
 
     // --- logins ---
     const users = new List({
-        columns: [{ title: "Username", text: (user) => user.name + (user.self ? " (you)" : ""), sort: (user) => user.name }, { title: "Access", text: (user) => roleName(user.role), sort: (user) => user.role },
+        columns: [{ title: "Username", text: (user) => user.name + (user.self ? " (you)" : ""), sort: (user) => user.name }, { title: "Access", text: describeAccess, sort: (user) => user.role },
             { title: "Servers", text: describeServers, sort: describeServers }],
         key: (user) => user.name, sorted: [0, "up"], onSelect: () => showButtons(), onOpen: (user) => edit(user),
     });
