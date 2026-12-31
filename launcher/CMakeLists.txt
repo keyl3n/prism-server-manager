@@ -584,6 +584,8 @@ endif()
 set(SERVER_SOURCES
     server/BackupTasks.h
     server/BackupTasks.cpp
+    server/ConfigFiles.h
+    server/ConfigFiles.cpp
     server/ContentHistory.h
     server/ContentHistory.cpp
     server/ContentUpdates.h
