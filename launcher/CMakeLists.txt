@@ -665,12 +665,16 @@ set(WEB_SOURCES
     web/Jobs.cpp
     web/Mask.h
     web/Mask.cpp
+    web/Panel.h
+    web/Panel.cpp
     web/Router.h
     web/Router.cpp
+    web/Routes.h
     web/Theme.h
     web/Theme.cpp
     web/Users.h
     web/Users.cpp
+    web/Watches.cpp
 )
 
 set(LOGIC_SOURCES

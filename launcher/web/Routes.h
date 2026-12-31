@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: GPL-3.0-only
+/*
+ *  Prism Server Manager - Minecraft Server Manager
+ *  Copyright (C) 2026 Prism Server Manager Contributors
+ *
+ *  This program is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, version 3.
+ *
+ *  This program is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+#pragma once
+
+#include <QCoreApplication>
+#include <QHash>
+#include <QObject>
+#include <QPointer>
+#include <QTimer>
+
+#include "ConsoleFeed.h"
+#include "Jobs.h"
+#include "Router.h"
+
+class ResourceFolderModel;
+
+namespace Web {
+
+class Panel;
+
+/// Keeps something going that is only needed while a page is open, until nobody has asked for it for a while
+class Watches : public QObject {
+    Q_OBJECT
+   public:
+    using QObject::QObject;
+    ~Watches() override;
+
+    /// ticks per second
+    void watchTps(ServerInstance* server);
+    void watchLuckPerms(ServerInstance* server);
+
+   private:
+    void watch(const QString& key, QObject* owner, const std::function<void(bool)>& turn);
+    struct Watch {
+        std::shared_ptr<QTimer> timer;
+        std::function<void()> stop;
+    };
+    QHash<QString, Watch> m_watches;
+};
+
+/// What the routes share
+struct Services {
+    Panel* panel = nullptr;
+    Jobs jobs;
+    Watches watches;
+    QHash<QString, QPointer<ConsoleFeed>> consoles;
+};
+
+// The pages of the web panel. Each function adds the addresses that one part of it asks.
+
+inline QString tr(const char* text)
+{
+    return QCoreApplication::translate("Web", text);
+}
+
+/// Whether something from a browser may be a version, before it becomes part of an address
+bool isValidVersionText(const QString& text);
+/// Adds steps that make sure that a version and build of server software exist
+void addVersionSteps(Steps& steps, Server::Type type, const QString& version, const QString& build);
+std::optional<Server::Type> serverTypeFromId(const QString& id);
+
+/// The folder behind "content" (plugins or mods) or "datapacks", nullptr if the server has none
+ResourceFolderModel* contentFolder(ServerInstance* server, const QString& kind);
+
+/// Starts a request to a site, keeps it until it is done, and calls the function then
+void startRequest(const Task::Ptr& job, const std::function<void()>& finished);
+
+/// Makes a backup before the server software changes, if the server is set up to do that
+void addBackupBeforeUpdate(Steps& steps, ServerInstance* server);
+
+}  // namespace Web
