@@ -120,6 +120,37 @@ class WebUsersTest : public QObject {
         }
     }
 
+    void addingServers()
+    {
+        Users users;
+        QCOMPARE(users.set("Alex", Role::Write, "long enough"), QString());
+        QCOMPARE(users.set("Steve", Role::ReadOnly, "long enough"), QString());
+        QCOMPARE(users.set("Boss", Role::Admin, "long enough"), QString());
+        const auto may = [](const Users& all, const QString& name) { return all.find(name)->mayAddServers(); };
+        QVERIFY(may(users, "Alex"));
+        QVERIFY(!may(users, "Steve"));
+        QVERIFY(may(users, "Boss"));
+
+        users.setAddsServers("alex", false);
+        users.setAddsServers("Boss", false);
+        users.setAddsServers("Nobody", false);
+        // another password doesn't change it, and it is stored
+        QCOMPARE(users.set("Alex", Role::Write, "long enough, too"), QString());
+        for (const auto& all : { users, Users::fromJson(users.toJson()) }) {
+            QVERIFY(!may(all, "Alex"));
+            QVERIFY(!may(all, "Steve"));
+            QVERIFY(may(all, "Boss"));
+        }
+        users.setAddsServers("Alex", true);
+        QVERIFY(may(Users::fromJson(users.toJson()), "Alex"));
+
+        // logins of earlier versions could do it. Something that can't be read doesn't allow it.
+        QVERIFY(may(Users::fromJson(R"([{"name":"x","role":"write","hash":"y"}])"), "x"));
+        for (const auto* broken : { "null", "1", "\"true\"", "{}" }) {
+            QVERIFY2(!may(Users::fromJson(QString(R"([{"name":"x","role":"write","hash":"y","addsServers":%1}])").arg(broken)), "x"), broken);
+        }
+    }
+
     void otherServers()
     {
         const QString line = "Port 25565 is already used by the running server \"My \"secret\" server\". Change the port in the server properties of one of them.";

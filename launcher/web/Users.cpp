@@ -139,10 +139,13 @@ Users Users::fromJson(const QString& json)
         const auto hash = object["hash"].toString().toLatin1();
         // somebody without a role must not get one by accident
         if (isValidName(name) && role && !hash.isEmpty() && !users.find(name)) {
-            User user{ name, *role, hash, std::nullopt };
+            User user{ name, *role, hash, std::nullopt, true };
             if (object.contains("servers")) {
                 // with a broken list it is better to see too little
                 user.servers = object["servers"].toVariant().toStringList();
+            }
+            if (object.contains("addsServers")) {
+                user.addsServers = object["addsServers"].toBool();
             }
             users.m_users.append(user);
         }
@@ -157,6 +160,9 @@ QString Users::toJson() const
         QJsonObject object{ { "name", user.name }, { "role", toId(user.role) }, { "hash", QString::fromLatin1(user.hash) } };
         if (user.servers) {
             object["servers"] = QJsonArray::fromStringList(*user.servers);
+        }
+        if (!user.addsServers) {
+            object["addsServers"] = false;
         }
         array.append(object);
     }
@@ -204,7 +210,7 @@ QString Users::set(const QString& name, Role role, const QString& password)
             existing->hash = hashPassword(password);
         }
     } else {
-        m_users.append({ name, role, hashPassword(password), std::nullopt });
+        m_users.append({ name, role, hashPassword(password), std::nullopt, true });
     }
     return {};
 }
@@ -221,6 +227,13 @@ void Users::setServers(const QString& name, const std::optional<QStringList>& se
         if (user->servers) {
             user->servers->removeDuplicates();
         }
+    }
+}
+
+void Users::setAddsServers(const QString& name, bool adds)
+{
+    if (auto* user = edit(name)) {
+        user->addsServers = adds;
     }
 }
 

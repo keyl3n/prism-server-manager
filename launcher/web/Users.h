@@ -53,8 +53,11 @@ struct User {
     QByteArray hash;
     /// The IDs of the only servers it may know about, or nothing for all of them, also those that are added later
     std::optional<QStringList> servers;
+    /// Whether it may add and copy servers, if it has write access
+    bool addsServers = true;
 
-    /// The same, but admins always see everything
+    bool mayAddServers() const { return role == Role::Admin || (role == Role::Write && addsServers); }
+    /// The servers it may know about, but admins always see everything
     std::optional<QStringList> limit() const { return role == Role::Admin ? std::nullopt : servers; }
 };
 
@@ -78,6 +81,8 @@ class Users {
 
     /// Decides which servers a login gets to see, see User::servers
     void setServers(const QString& name, const std::optional<QStringList>& servers);
+    /// Decides whether a login with write access may add servers
+    void setAddsServers(const QString& name, bool adds);
     /// Adds a server to those that a login sees. Returns whether that changed anything.
     bool shareServer(const QString& name, const QString& serverId);
     /// Takes a server away from everybody who doesn't see all of them. Returns whether that changed anything.
