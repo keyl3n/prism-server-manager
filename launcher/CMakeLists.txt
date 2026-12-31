@@ -613,6 +613,8 @@ set(SERVER_SOURCES
     server/Yaml.cpp
     server/PlayerData.h
     server/PlayerData.cpp
+    server/PlayerEditing.h
+    server/PlayerEditing.cpp
     server/PlayerHeads.h
     server/PlayerHeads.cpp
     server/PlayerHistory.h

@@ -51,66 +51,6 @@
 using Server::ItemStack;
 
 namespace {
-const QStringList s_gameModes = { "survival", "creative", "adventure", "spectator" };
-
-// experience needed to go from a level to the next one, and in total to reach a level
-int xpForNextLevel(int level)
-{
-    if (level <= 15) {
-        return 2 * level + 7;
-    }
-    if (level <= 30) {
-        return 5 * level - 38;
-    }
-    return 9 * level - 158;
-}
-
-int xpForLevel(int level)
-{
-    if (level <= 16) {
-        return level * level + 6 * level;
-    }
-    if (level <= 31) {
-        return static_cast<int>(2.5 * level * level - 40.5 * level + 360);
-    }
-    return static_cast<int>(4.5 * level * level - 162.5 * level + 2220);
-}
-
-QString readable(QString id)
-{
-    // "minecraft:story/mine_stone" -> "Story: mine stone"
-    id = id.section(':', -1);
-    id.replace('_', ' ');
-    if (id.contains('/')) {
-        auto group = id.section('/', 0, 0);
-        id = id.section('/', 1);
-        if (!group.isEmpty()) {
-            group[0] = group[0].toUpper();
-        }
-        return group + ": " + id;
-    }
-    if (!id.isEmpty()) {
-        id[0] = id[0].toUpper();
-    }
-    return id;
-}
-
-/// what a raw statistic means: times for ticks, distances for centimeters
-QString statMeaning(const QString& stat, qint64 value)
-{
-    if (stat.endsWith("_one_cm")) {
-        return value >= 100000 ? QObject::tr("%1 km").arg(QLocale().toString(value / 100000.0, 'f', 2))
-                               : QObject::tr("%1 m").arg(QLocale().toString(value / 100.0, 'f', 1));
-    }
-    if (stat.endsWith("play_time") || stat.endsWith("play_one_minute") || stat.endsWith("total_world_time") || stat.contains("time_since")) {
-        return Time::prettifyDuration(value / 20);
-    }
-    if (stat.startsWith("minecraft:damage")) {
-        return QObject::tr("%1 hearts").arg(QLocale().toString(value / 20.0, 'f', 1));
-    }
-    return {};
-}
-
 /// asks for an item to add: its id, count and (for offline players) the slot
 bool askForItem(QWidget* parent, const QString& title, const QStringList& slotNames, QString* id, int* count, int* slot)
 {
@@ -356,7 +296,7 @@ PlayerDataDialog::PlayerDataDialog(ServerInstance* instance, QString name, QStri
         m_stats->setValue(category, stat, value);
         m_statsChanged = true;
         m_filling = true;
-        item->setText(2, statMeaning(stat, value));
+        item->setText(2, Server::statMeaning(stat, value));
         m_filling = false;
     });
     m_tabs->addTab(statsPage, tr("Statistics"));
@@ -395,8 +335,8 @@ PlayerDataDialog::PlayerDataDialog(ServerInstance* instance, QString name, QStri
     });
     connect(m_level, &QSpinBox::valueChanged, this, [this] {
         if (!m_filling) {
-            m_totalXp->setText(tr("%1 experience in total").arg(xpForLevel(m_level->value()) +
-                                                                qRound(m_progress->value() / 100.0 * xpForNextLevel(m_level->value()))));
+            m_totalXp->setText(tr("%1 experience in total").arg(Server::xpForLevel(m_level->value()) +
+                                                                qRound(m_progress->value() / 100.0 * Server::xpForNextLevel(m_level->value()))));
         }
     });
 
@@ -419,11 +359,6 @@ bool PlayerDataDialog::isOnline() const
 {
     return m_instance->serverState() == ServerInstance::ServerState::Running &&
            m_instance->onlinePlayers().contains(m_name, Qt::CaseInsensitive);
-}
-
-bool PlayerDataDialog::hasItemCommand() const
-{
-    return Version(m_instance->gameVersion()) >= Version("1.13");
 }
 
 void PlayerDataDialog::reload()
@@ -475,7 +410,7 @@ void PlayerDataDialog::fill()
         m_food->setValue(data.foodLevel());
         m_saturation->setValue(data.saturation());
         m_level->setValue(data.xpLevel());
-        m_progress->setValue(qBound(0, static_cast<int>(std::floor(data.xpProgress() * 100)), 99));
+        m_progress->setValue(Server::xpPercent(data));
         m_totalXp->setText(tr("%1 experience in total").arg(data.xpTotal()));
         m_gameMode->setCurrentIndex(qBound(0, data.gameMode(), 3));
         m_canFly->setChecked(data.canFly());
@@ -492,7 +427,7 @@ void PlayerDataDialog::fill()
         QStringList effects;
         for (const auto& effect : data.effects()) {
             effects << tr("%1 %2 (%3)")
-                           .arg(readable(effect.id))
+                           .arg(Server::readableId(effect.id))
                            .arg(effect.amplifier + 1)
                            .arg(effect.durationTicks < 0 ? tr("infinite") : Time::prettifyDuration(effect.durationTicks / 20));
         }
@@ -548,12 +483,12 @@ void PlayerDataDialog::fill()
     if (m_stats) {
         const auto categories = m_stats->categories();
         for (auto it = categories.begin(); it != categories.end(); ++it) {
-            auto* category = new QTreeWidgetItem(m_statsTree, { readable(it.key()) });
+            auto* category = new QTreeWidgetItem(m_statsTree, { Server::readableId(it.key()) });
             category->setData(0, Qt::UserRole, it.key());
             const auto stats = it.value().toObject();
             for (auto stat = stats.begin(); stat != stats.end(); ++stat) {
                 const auto value = stat.value().toInteger();
-                auto* item = new QTreeWidgetItem(category, { Server::statName(stat.key()), QString::number(value), statMeaning(stat.key(), value) });
+                auto* item = new QTreeWidgetItem(category, { Server::statName(stat.key()), QString::number(value), Server::statMeaning(stat.key(), value) });
                 item->setData(0, Qt::UserRole, stat.key());
                 item->setFlags(item->flags() | Qt::ItemIsEditable);
             }
@@ -561,7 +496,7 @@ void PlayerDataDialog::fill()
             category->setFlags(category->flags() & ~Qt::ItemIsEditable);
         }
         m_statsTree->sortItems(0, Qt::AscendingOrder);
-        if (auto* custom = m_statsTree->topLevelItemCount() > 0 ? m_statsTree->findItems(readable("minecraft:custom"), Qt::MatchExactly).value(0)
+        if (auto* custom = m_statsTree->topLevelItemCount() > 0 ? m_statsTree->findItems(Server::readableId("minecraft:custom"), Qt::MatchExactly).value(0)
                                                                 : nullptr) {
             custom->setExpanded(true);
         }
@@ -585,7 +520,7 @@ void PlayerDataDialog::fill()
     m_advancements->clear();
     const auto advancements = Server::completedAdvancements(Server::PlayerFiles::of(m_instance->worldDir()).advancements(m_uuid));
     for (const auto& advancement : advancements) {
-        m_advancements->addItem(readable(advancement));
+        m_advancements->addItem(Server::readableId(advancement));
     }
     m_tabs->setTabText(m_tabs->indexOf(m_advancements), tr("Advancements (%1)").arg(advancements.size()));
 
@@ -647,11 +582,7 @@ void PlayerDataDialog::fillItems(Inventory inventory)
     m_filling = true;
     auto* tableWidget = table(inventory);
     auto& items = inventory == Inventory::Main ? m_inventory : m_enderChest;
-    // in inventory order: hotbar, inventory, armor, off hand
-    std::stable_sort(items.begin(), items.end(), [](const ItemStack& a, const ItemStack& b) {
-        auto order = [](const ItemStack& item) { return item.equipmentSlot.isEmpty() ? (item.slot < 0 ? 1000 - item.slot : item.slot) : 500; };
-        return order(a) < order(b);
-    });
+    Server::sortItems(items);
     tableWidget->setRowCount(static_cast<int>(items.size()));
     for (int row = 0; row < items.size(); row++) {
         const auto& item = items[row];
@@ -670,39 +601,6 @@ void PlayerDataDialog::fillItems(Inventory inventory)
                                                                           .arg(inventory == Inventory::Main ? tr("Inventory") : tr("Ender Chest"))
                                                                           .arg(items.size()));
     m_filling = wasFilling;
-}
-
-QString PlayerDataDialog::itemCommandSlot(const ItemStack& item, Inventory inventory) const
-{
-    if (inventory == Inventory::EnderChest) {
-        return QString("enderchest.%1").arg(item.slot);
-    }
-    if (!item.equipmentSlot.isEmpty()) {
-        static const QHash<QString, QString> s_slots = { { "head", "armor.head" },   { "chest", "armor.chest" }, { "legs", "armor.legs" },
-                                                          { "feet", "armor.feet" },   { "offhand", "weapon.offhand" },
-                                                          { "body", "armor.body" },   { "saddle", "saddle" } };
-        return s_slots.value(item.equipmentSlot);
-    }
-    if (item.slot >= 0 && item.slot <= 8) {
-        return QString("hotbar.%1").arg(item.slot);
-    }
-    if (item.slot >= 9 && item.slot <= 35) {
-        return QString("inventory.%1").arg(item.slot - 9);
-    }
-    switch (item.slot) {
-        case 100:
-            return "armor.feet";
-        case 101:
-            return "armor.legs";
-        case 102:
-            return "armor.chest";
-        case 103:
-            return "armor.head";
-        case -106:
-            return "weapon.offhand";
-        default:
-            return {};
-    }
 }
 
 void PlayerDataDialog::command(const QString& text)
@@ -739,37 +637,7 @@ void PlayerDataDialog::addItem(Inventory inventory)
 
     // free slots of the inventory
     auto& items = inventory == Inventory::Main ? m_inventory : m_enderChest;
-    QList<ItemStack> freeSlots;
-    const int slotCount = inventory == Inventory::Main ? 36 : 27;
-    for (int slot = 0; slot < slotCount; slot++) {
-        bool used = std::any_of(items.begin(), items.end(), [slot](const ItemStack& item) { return item.equipmentSlot.isEmpty() && item.slot == slot; });
-        if (!used) {
-            ItemStack free;
-            free.slot = slot;
-            freeSlots.append(free);
-        }
-    }
-    if (inventory == Inventory::Main) {
-        if (m_data->usesEquipmentTag()) {
-            for (const auto& equipment : { "head", "chest", "legs", "feet", "offhand" }) {
-                bool used = std::any_of(items.begin(), items.end(), [&](const ItemStack& item) { return item.equipmentSlot == equipment; });
-                if (!used) {
-                    ItemStack free;
-                    free.equipmentSlot = equipment;
-                    freeSlots.append(free);
-                }
-            }
-        } else {
-            for (int slot : { 103, 102, 101, 100, -106 }) {
-                bool used = std::any_of(items.begin(), items.end(), [slot](const ItemStack& item) { return item.equipmentSlot.isEmpty() && item.slot == slot; });
-                if (!used) {
-                    ItemStack free;
-                    free.slot = slot;
-                    freeSlots.append(free);
-                }
-            }
-        }
-    }
+    const auto freeSlots = Server::freeSlots(items, inventory == Inventory::EnderChest, m_data->usesEquipmentTag());
     if (freeSlots.isEmpty()) {
         CustomMessageBox::selectable(this, tr("Add Item"), tr("There is no free slot."), QMessageBox::Information)->exec();
         return;
@@ -804,17 +672,11 @@ void PlayerDataDialog::removeItems(Inventory inventory)
     std::sort(rows.begin(), rows.end(), std::greater<>());
     auto& items = inventory == Inventory::Main ? m_inventory : m_enderChest;
     if (isOnline()) {
-        if (!hasItemCommand()) {
-            return;
-        }
-        const bool modern = Version(m_instance->gameVersion()) >= Version("1.17");
         for (int row : rows) {
-            const auto slot = itemCommandSlot(items.value(row), inventory);
-            if (slot.isEmpty()) {
-                continue;
+            const auto text = Server::removeItemCommand(m_instance->gameVersion(), m_name, items.value(row), inventory == Inventory::EnderChest);
+            if (!text.isEmpty()) {
+                command(text);
             }
-            command(modern ? QString("item replace entity %1 %2 with minecraft:air").arg(m_name, slot)
-                           : QString("replaceitem entity %1 %2 minecraft:air").arg(m_name, slot));
         }
         return;
     }
@@ -837,12 +699,8 @@ void PlayerDataDialog::clearItems(Inventory inventory)
         return;
     }
     if (isOnline()) {
-        if (inventory == Inventory::Main) {
-            command("clear " + m_name);
-        } else if (Version(m_instance->gameVersion()) >= Version("1.17")) {
-            for (int slot = 0; slot < 27; slot++) {
-                command(QString("item replace entity %1 enderchest.%2 with minecraft:air").arg(m_name).arg(slot));
-            }
+        for (const auto& text : Server::clearItemsCommands(m_instance->gameVersion(), m_name, inventory == Inventory::EnderChest)) {
+            command(text);
         }
         return;
     }
@@ -875,18 +733,12 @@ bool PlayerDataDialog::saveOffline(QString* error)
         return false;
     }
     auto& data = *m_data;
-    data.setFloat("Health", static_cast<float>(m_health->value()));
-    data.setInt("foodLevel", m_food->value());
-    data.setFloat("foodSaturationLevel", static_cast<float>(m_saturation->value()));
-    const int level = m_level->value();
-    const double progress = m_progress->value() / 100.0;
-    data.setInt("XpLevel", level);
-    data.setFloat("XpP", static_cast<float>(progress));
-    data.setInt("XpTotal", xpForLevel(level) + qRound(progress * xpForNextLevel(level)));
-    data.setGameMode(m_gameMode->currentIndex());
-    data.setCanFly(m_canFly->isChecked());
-    data.setPosition(m_x->value(), m_y->value(), m_z->value());
-    data.setDimension(m_dimension->currentText().trimmed());
+    auto changes = this->changes();
+    changes.health = m_health->value();
+    changes.food = m_food->value();
+    changes.saturation = m_saturation->value();
+    changes.canFly = m_canFly->isChecked();
+    Server::applyChanges(data, changes);
 
     QList<ItemStack> listItems;
     QList<ItemStack> equipment;
@@ -899,11 +751,7 @@ bool PlayerDataDialog::saveOffline(QString* error)
     }
     data.setItems("EnderItems", m_enderChest);
 
-    // the game keeps the previous version next to the file, so do we
-    const auto path = dataPath(m_instance, m_uuid);
-    QFile::remove(path + "_old");
-    QFile::copy(path, path + "_old");
-    if (!data.save(path, error)) {
+    if (!Server::savePlayerData(data, dataPath(m_instance, m_uuid), error)) {
         return false;
     }
     if (m_statsChanged && m_stats && !m_stats->save(Server::PlayerFiles::of(m_instance->worldDir()).stats(m_uuid), error)) {
@@ -912,35 +760,22 @@ bool PlayerDataDialog::saveOffline(QString* error)
     return true;
 }
 
+Server::PlayerChanges PlayerDataDialog::changes() const
+{
+    Server::PlayerChanges changes;
+    changes.level = m_level->value();
+    changes.progress = m_progress->value();
+    changes.gameMode = m_gameMode->currentIndex();
+    changes.x = m_x->value();
+    changes.y = m_y->value();
+    changes.z = m_z->value();
+    changes.dimension = m_dimension->currentText().trimmed();
+    return changes;
+}
+
 void PlayerDataDialog::applyOnline()
 {
-    const auto& data = *m_data;
-    QStringList commands;
-    const int level = m_level->value();
-    if (level != data.xpLevel()) {
-        commands << QString("xp set %1 %2 levels").arg(m_name).arg(level);
-    }
-    const int progress = m_progress->value();
-    if (level != data.xpLevel() || progress != qBound(0, static_cast<int>(std::floor(data.xpProgress() * 100)), 99)) {
-        commands << QString("xp set %1 %2 points").arg(m_name).arg(qRound(progress / 100.0 * xpForNextLevel(level)));
-    }
-    if (m_gameMode->currentIndex() != data.gameMode()) {
-        commands << QString("gamemode %1 %2").arg(s_gameModes.value(m_gameMode->currentIndex(), "survival"), m_name);
-    }
-    auto position = data.position();
-    const auto dimension = m_dimension->currentText().trimmed();
-    const bool moved = position.size() != 3 || std::abs(position[0] - m_x->value()) > 0.01 || std::abs(position[1] - m_y->value()) > 0.01 ||
-                       std::abs(position[2] - m_z->value()) > 0.01 || dimension != data.dimension();
-    if (moved) {
-        const auto x = QString::number(m_x->value(), 'f', 2);
-        const auto y = QString::number(m_y->value(), 'f', 2);
-        const auto z = QString::number(m_z->value(), 'f', 2);
-        commands << QString("execute in %1 run tp %2 %3 %4 %5").arg(dimension, m_name, x, y, z);
-    }
-    if (commands.isEmpty()) {
-        return;
-    }
-    for (const auto& text : commands) {
+    for (const auto& text : Server::changeCommands(*m_data, changes(), m_name)) {
         command(text);
     }
 }

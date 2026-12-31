@@ -23,6 +23,7 @@
 #include <optional>
 
 #include "server/PlayerData.h"
+#include "server/PlayerEditing.h"
 
 class ServerInstance;
 class QCheckBox;
@@ -71,9 +72,7 @@ class PlayerDataDialog : public QDialog {
     void applyOnline();
     /// runs a command for this player; refreshes the data shortly after
     void command(const QString& command);
-    /// the slot argument of /item for an item, empty if there is none
-    QString itemCommandSlot(const Server::ItemStack& item, Inventory inventory) const;
-    bool hasItemCommand() const;
+    Server::PlayerChanges changes() const;
 
     ServerInstance* m_instance;
     QString m_name;
