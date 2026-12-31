@@ -225,10 +225,10 @@ class Analyzer {
         static const auto s_bind = re(R"((FAILED TO BIND TO PORT|Address already in use|Can't bind to|BindException))", QRegularExpression::CaseInsensitiveOption);
         static const auto s_starting = re(R"(Starting (?:Minecraft server|query|remote control listener|listener)? ?on \S*?:(\d+))", QRegularExpression::CaseInsensitiveOption);
         static const auto s_cannotAssign = re(R"(Cannot assign requested address)", QRegularExpression::CaseInsensitiveOption);
-        static const auto s_port = re(R"(Port (\d+) is already (?:used|in use) by (.*))");
+        static const auto s_port = re(R"rx(Port (\d+) is already (?:used|in use) by (the running server ".*"|[^.]*))rx");
         if (auto hit = find(s_port)) {
             add(hit, tr("Port %1 is already in use").arg(hit.captured(1)),
-                tr("Two programs can't listen on the same port. This one is used by %1").arg(hit.captured(2).section(". ", 0, 0).remove(QRegularExpression("\\.$")) + "."),
+                tr("Two programs can't listen on the same port. This one is used by %1.").arg(hit.captured(2)),
                 tr("Stop the other program, or give this server another port in its properties."), "server-properties");
             return;
         }

@@ -125,6 +125,16 @@ class CrashAnalyzerTest : public QObject {
         QVERIFY(!findings.last().certain);
     }
 
+    void portOfAnotherServer()
+    {
+        const auto findings = explain({}, Type::Paper, "Port 25565 is already used by the running server \"No. 1 \"old\"\". Change the port in the server properties of one of them.");
+        QCOMPARE(findings.size(), 1);
+        QCOMPARE(findings[0].explanation, QString("Two programs can't listen on the same port. This one is used by the running server \"No. 1 \"old\"\"."));
+        const auto others = explain({}, Type::Paper, "Port 25565 is already in use by another program. Stop that program or change the server port.");
+        QCOMPARE(others.size(), 1);
+        QCOMPARE(others[0].explanation, QString("Two programs can't listen on the same port. This one is used by another program."));
+    }
+
     void crashReport()
     {
         const auto findings = explain({ "[Server thread/ERROR]: This crash report has been saved to: ./crash-reports/crash.txt" }, Type::Fabric, {},
