@@ -35,6 +35,7 @@ Turn it on under Settings > Web Panel, after adding at least one login there. Th
 | --- | --- | --- | --- |
 | See the servers and their pages | yes, all of them | yes | yes, without passwords, tokens and IP addresses |
 | Start and stop servers, send commands, change settings, files, players, worlds and backups | yes | yes | no |
+| Add and copy servers | yes | yes, unless you turn it off for the login | no |
 | Commands that run on the computer, Java path, JVM arguments, custom and uploaded JARs | yes | no | no |
 | Settings and logins of the web panel | yes | no | no |
 
