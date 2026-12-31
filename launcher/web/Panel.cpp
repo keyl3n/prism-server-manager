@@ -72,6 +72,7 @@ Panel::Panel(SettingsObject* settings) : m_settings(settings), m_services(std::m
     m_users = Users::fromJson(m_settings->get("WebPanelUsers").toString());
     m_services->panel = this;
     addSessionRoutes();
+    addServerListRoutes(m_router, *m_services);
 }
 
 Panel::~Panel()

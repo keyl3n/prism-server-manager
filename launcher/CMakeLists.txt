@@ -675,6 +675,7 @@ set(WEB_SOURCES
     web/Users.h
     web/Users.cpp
     web/Watches.cpp
+    web/routes/ServerListRoutes.cpp
 )
 
 set(LOGIC_SOURCES
