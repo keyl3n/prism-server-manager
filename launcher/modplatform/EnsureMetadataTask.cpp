@@ -12,6 +12,7 @@
 
 #include "modplatform/flame/FlameAPI.h"
 #include "modplatform/flame/FlameModIndex.h"
+#include "modplatform/hangar/HangarAPI.h"
 #include "modplatform/helpers/HashUtils.h"
 #include "modplatform/modrinth/ModrinthAPI.h"
 #include "modplatform/modrinth/ModrinthPackIndex.h"
@@ -120,6 +121,9 @@ void EnsureMetadataTask::executeTask()
         case (ModPlatform::ResourceProvider::FLAME):
             version_task = flameVersionsTask();
             break;
+        case (ModPlatform::ResourceProvider::HANGAR):
+            version_task = hangarProjectsTask();
+            break;
     }
 
     auto invalidade_leftover = [this] {
@@ -139,6 +143,9 @@ void EnsureMetadataTask::executeTask()
                 break;
             case (ModPlatform::ResourceProvider::FLAME):
                 project_task = flameProjectsTask();
+                break;
+            case (ModPlatform::ResourceProvider::HANGAR):
+                project_task = hangarVersionsTask();
                 break;
         }
 
@@ -474,6 +481,62 @@ Task::Ptr EnsureMetadataTask::flameProjectsTask()
     });
 
     return proj_task;
+}
+
+// Hangar
+Task::Ptr EnsureMetadataTask::hangarProjectsTask()
+{
+    auto task = makeShared<HangarRequests>();
+    for (const auto& hash : m_resources.keys()) {
+        task->add(hash, HangarAPI::hashUrl(hash));
+    }
+    connect(task.get(), &HangarRequests::answered, this, [this](const QString& hash, const QJsonDocument& answer) {
+        if (!answer.isObject()) {
+            return;
+        }
+        try {
+            auto object = answer.object();
+            ModPlatform::IndexedPack pack;
+            HangarAPI().loadIndexedPack(pack, object);
+            m_tempPacks.insert(hash, pack);
+        } catch (const Json::JsonException& e) {
+            qDebug() << "Unexpected answer from Hangar:" << e.cause();
+        }
+    });
+    return task;
+}
+
+Task::Ptr EnsureMetadataTask::hangarVersionsTask()
+{
+    if (m_tempPacks.isEmpty()) {
+        return Task::Ptr{ nullptr };
+    }
+    auto task = makeShared<HangarRequests>();
+    for (auto it = m_tempPacks.cbegin(); it != m_tempPacks.cend(); ++it) {
+        task->add(it.key(), HangarAPI::allVersionsUrl(it->addonId.toString()));
+    }
+    connect(task.get(), &HangarRequests::answered, this, [this](const QString& hash, const QJsonDocument& answer) {
+        auto* resource = m_resources.value(hash);
+        if (!resource) {
+            return;
+        }
+        auto version = HangarAPI::findFile(answer, hash);
+        if (!version) {
+            // an old version that isn't in the list. The next update still needs to know the project.
+            const auto* mod = dynamic_cast<const Mod*>(resource);
+            version.emplace();
+            version->addonId = m_tempPacks[hash].addonId;
+            version->fileId = "0";
+            version->version = mod ? mod->version() : QString();
+            version->version_number = version->version;
+            version->version_type = ModPlatform::IndexedVersionType::Release;
+            version->hash_type = "sha256";
+            version->hash = hash;
+        }
+        setStatus(tr("Parsing API response from Hangar for '%1'...").arg(resource->name()));
+        updateMetadata(m_tempPacks[hash], *version, resource);
+    });
+    return task;
 }
 
 void EnsureMetadataTask::updateMetadata(ModPlatform::IndexedPack& pack, ModPlatform::IndexedVersion& ver, Resource* resource)

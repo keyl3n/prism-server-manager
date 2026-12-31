@@ -36,6 +36,9 @@ class EnsureMetadataTask : public Task {
     Task::Ptr flameVersionsTask();
     Task::Ptr flameProjectsTask();
 
+    Task::Ptr hangarProjectsTask();
+    Task::Ptr hangarVersionsTask();
+
     // Helpers
     enum class RemoveFromList { Yes, No };
     void emitReady(Resource*, QString key = {}, RemoveFromList = RemoveFromList::Yes);
@@ -59,6 +62,8 @@ class EnsureMetadataTask : public Task {
     ModPlatform::ResourceProvider m_provider;
 
     QHash<QString, ModPlatform::IndexedVersion> m_tempVersions;
+    /// by hash of the file, only for Hangar, which finds the project first and its versions after that
+    QHash<QString, ModPlatform::IndexedPack> m_tempPacks;
     Task::Ptr m_hashingTask;
     Task::Ptr m_currentTask;
     QHash<QString, Task::Ptr> m_updateMetadataTasks;
