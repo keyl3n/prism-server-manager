@@ -177,8 +177,9 @@ export class ServerWindow {
     update() {
         const server = this.server;
         if (!server) {
-            // somebody deleted it
-            if (state.loaded) {
+            // somebody deleted it, or took it away from this login
+            if (state.loaded && !this.gone) {
+                this.gone = true;
                 this.view = null;
                 location.hash = "#/";
                 message("Server", "This server doesn't exist (any more).");
