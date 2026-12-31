@@ -169,6 +169,10 @@ void addConfigRoutes(Router& router, Services&)
             return;
         }
         text = call->body["text"].toString();
+        if (files.resolve(path) == QFileInfo(call->server->serverPropertiesPath()).canonicalFilePath() && !mayChangeWorld(*call, text.toUtf8())) {
+            call->fail(403, tr("Only admins can use a world outside of the server's folder."));
+            return;
+        }
         if (const auto mistake = ConfigFiles::findMistake(kind, text); !mistake.isEmpty() && !call->body["force"].toBool()) {
             auto response = Response::error(422, tr("There is a mistake in the file, so the plugin may not be able to read it: %1").arg(mistake));
             call->send(response);

@@ -97,6 +97,10 @@ QList<ServerInstance*> visibleServers(const Call& call);
 /// Makes the task that adds a server. The login will see it, even if it doesn't see all servers.
 Task::Ptr addServer(const Call& call, Panel* panel, InstanceTask* task);
 
+/// Whether the login may save this server.properties. Backups and players come from the world it names, so only admins may
+/// choose one that isn't in the folder of the server.
+bool mayChangeWorld(const Call& call, const QByteArray& properties);
+
 /// The folder behind "content" (plugins or mods) or "datapacks", nullptr if the server has none
 ResourceFolderModel* contentFolder(ServerInstance* server, const QString& kind);
 

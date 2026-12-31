@@ -19,6 +19,7 @@
 #include "web/Routes.h"
 
 #include <QCryptographicHash>
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -66,7 +67,22 @@ QString kindId(Server::PropertySpec::Kind kind)
     return "text";
 }
 
+QString worldName(const QByteArray& properties)
+{
+    return Server::ServerProperties::parse(properties).value("level-name").trimmed();
+}
+
 }  // namespace
+
+bool mayChangeWorld(const Call& call, const QByteArray& properties)
+{
+    const auto world = worldName(properties);
+    if (call.isAdmin() || world == worldName(contentOf(call.server))) {
+        return true;
+    }
+    const auto path = QDir::cleanPath(QDir::fromNativeSeparators(world));
+    return !QDir::isAbsolutePath(path) && path != ".." && !path.startsWith("../");
+}
 
 void addPropertiesRoutes(Router& router, Services&)
 {
@@ -134,6 +150,10 @@ void addPropertiesRoutes(Router& router, Services&)
                 }
             }
             content = properties.serialize();
+        }
+        if (!mayChangeWorld(*call, content)) {
+            call->fail(403, tr("Only admins can use a world outside of the server's folder."));
+            return;
         }
         FS::ensureFolderPathExists(server->gameRoot());
         QSaveFile file(pathOf(server));
