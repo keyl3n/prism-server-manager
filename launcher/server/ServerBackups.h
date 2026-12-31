@@ -68,6 +68,8 @@ class ServerBackups : public QObject {
     QList<Backup> list() const;
     /// true while a backup or restore runs
     bool isBusy() const { return m_task != nullptr; }
+    /// The server must not be started while its files are replaced
+    bool isRestoring() const { return m_task && m_restoring; }
     Task::Ptr currentTask() const { return m_task; }
 
     /// Starts a backup. Returns nullptr (and sets error) if it can't be made right now.
@@ -97,6 +99,7 @@ class ServerBackups : public QObject {
 
     ServerInstance* m_instance;
     Task::Ptr m_task;
+    bool m_restoring = false;
     QTimer m_automaticTimer;
     bool m_playedSinceBackup = false;
 };

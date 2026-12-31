@@ -105,6 +105,7 @@
 
 #include "InstanceList.h"
 #include "server/Notifier.h"
+#include "server/ServerBackups.h"
 #include "server/ServerInstance.h"
 #include "server/UpdateChecker.h"
 #include "MTPixmapCache.h"
@@ -1441,6 +1442,12 @@ bool Application::launch(BaseInstance* instance)
     if (m_updateRunning) {
         qDebug() << "Cannot launch instances while an update is running. Please try again when updates are completed.";
     } else if (instance->canLaunch()) {
+        if (auto* server = dynamic_cast<ServerInstance*>(instance); server && server->backups()->isRestoring()) {
+            CustomMessageBox::selectable(m_mainWindow, tr("Start Server"), tr("A backup of the server is being restored. Wait until it is done."),
+                                         QMessageBox::Information)
+                ->exec();
+            return false;
+        }
         QMutexLocker locker(&m_instanceExtrasMutex);
         auto& extras = m_instanceExtras[instance->id()];
         auto window = extras.window;

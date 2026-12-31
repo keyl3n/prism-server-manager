@@ -258,6 +258,7 @@ Task::Ptr ServerBackups::create(Backup::Reason reason, QString* error)
         m_playedSinceBackup = !m_instance->onlinePlayers().isEmpty();
     });
     const auto name = QFileInfo(target).fileName();
+    m_restoring = false;
     return track(task, tr("Backup saved: %1").arg(name));
 }
 
@@ -276,6 +277,7 @@ Task::Ptr ServerBackups::restore(const Backup& backup, QString* error)
         return nullptr;
     }
     auto task = makeShared<RestoreTask>(m_instance, backup);
+    m_restoring = true;
     return track(task, tr("Backup restored: %1").arg(QFileInfo(backup.path).fileName()));
 }
 
