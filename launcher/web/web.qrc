@@ -4,6 +4,7 @@
     <file alias="index.html">ui/index.html</file>
     <file alias="js/api.js">ui/js/api.js</file>
     <file alias="js/dialogs.js">ui/js/dialogs.js</file>
+    <file alias="js/panel.js">ui/js/panel.js</file>
     <file alias="js/server.js">ui/js/server.js</file>
     <file alias="js/state.js">ui/js/state.js</file>
     <file alias="js/ui.js">ui/js/ui.js</file>
