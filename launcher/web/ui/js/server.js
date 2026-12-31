@@ -6,10 +6,11 @@ import { attempt, button, h, icon, message, replace, stretch } from "/js/ui.js";
 import { describeJobs, findServer, refresh, serverAddress, state, subscribe } from "/js/state.js";
 import { killServer, startServer } from "/js/dialogs.js";
 import { overviewPage } from "/js/pages/overview.js";
+import { consolePage } from "/js/pages/console.js";
 
 /// { id, title or title(server), icon, visible(server), create(context) }
 /// create() returns { element, hasChanges(), save(), update(server) }, all but the element are optional
-const pages = [overviewPage];
+const pages = [overviewPage, consolePage];
 
 /// What pages get to work with
 class Context {
