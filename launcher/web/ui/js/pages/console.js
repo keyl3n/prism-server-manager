@@ -3,7 +3,7 @@
 import { session } from "/js/api.js";
 import { attempt, button, h, lineEdit, row } from "/js/ui.js";
 import { CrashBanner } from "/js/crashbanner.js";
-import { LogView } from "/js/logview.js";
+import { LogView } from "/js/textview.js";
 
 export const consolePage = {
     id: "console",

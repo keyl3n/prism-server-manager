@@ -7,7 +7,6 @@
     <file alias="js/crashbanner.js">ui/js/crashbanner.js</file>
     <file alias="js/dialogs.js">ui/js/dialogs.js</file>
     <file alias="js/download.js">ui/js/download.js</file>
-    <file alias="js/logview.js">ui/js/logview.js</file>
     <file alias="js/main.js">ui/js/main.js</file>
     <file alias="js/pages/backups.js">ui/js/pages/backups.js</file>
     <file alias="js/pages/configs.js">ui/js/pages/configs.js</file>
@@ -28,6 +27,7 @@
     <file alias="js/server.js">ui/js/server.js</file>
     <file alias="js/sparkline.js">ui/js/sparkline.js</file>
     <file alias="js/state.js">ui/js/state.js</file>
+    <file alias="js/textview.js">ui/js/textview.js</file>
     <file alias="js/ui.js">ui/js/ui.js</file>
   </qresource>
 </RCC>

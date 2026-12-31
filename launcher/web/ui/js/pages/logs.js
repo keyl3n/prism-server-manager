@@ -2,7 +2,7 @@
 
 import { session } from "/js/api.js";
 import { attempt, button, comboBox, confirm, formatBytes, formatDate, h, hint, row, setOptions } from "/js/ui.js";
-import { LogView } from "/js/logview.js";
+import { LogView } from "/js/textview.js";
 
 export const logsPage = {
     id: "logs",
