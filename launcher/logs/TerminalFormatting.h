@@ -66,4 +66,15 @@ QString strip(const QString& line);
 /// The colors of the 256 color palette above the 16 basic ones (16-231 a color cube, 232-255 grays)
 QColor extendedColor(int index);
 
+/// The colors a style is shown with
+struct Look {
+    QColor foreground;
+    std::optional<QColor> background;  //!< only if it differs from the one of the line
+    bool bold = false;
+};
+
+/// How a style looks in a line with these colors. Colors that couldn't be read on their background are made lighter or darker.
+/// The paper is the background of the whole console, which decides between the palettes for dark and light themes.
+Look look(const Style& style, const QColor& text, const QColor& surface, const QColor& paper);
+
 }  // namespace TerminalFormatting

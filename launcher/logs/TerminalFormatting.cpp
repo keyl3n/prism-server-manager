@@ -19,6 +19,8 @@
 #include "TerminalFormatting.h"
 
 #include <QStringList>
+#include <cmath>
+#include <utility>
 
 namespace TerminalFormatting {
 
@@ -344,6 +346,90 @@ QString strip(const QString& line)
         result += span.text;
     }
     return result;
+}
+
+namespace {
+// the 16 terminal colors (normal, then bright), tuned for dark and for light backgrounds
+const QColor s_darkPalette[16] = {
+    QColor("#000000"), QColor("#cd3131"), QColor("#0dbc79"), QColor("#e5e510"), QColor("#2472c8"), QColor("#bc3fbc"),
+    QColor("#11a8cd"), QColor("#e5e5e5"), QColor("#666666"), QColor("#f14c4c"), QColor("#23d18b"), QColor("#f5f543"),
+    QColor("#3b8eea"), QColor("#d670d6"), QColor("#29b8db"), QColor("#ffffff"),
+};
+const QColor s_lightPalette[16] = {
+    QColor("#000000"), QColor("#cd3131"), QColor("#00bc00"), QColor("#949800"), QColor("#0451a5"), QColor("#bc05bc"),
+    QColor("#0598bc"), QColor("#555555"), QColor("#666666"), QColor("#cd3131"), QColor("#14ce14"), QColor("#b5ba00"),
+    QColor("#0451a5"), QColor("#bc05bc"), QColor("#0598bc"), QColor("#a5a5a5"),
+};
+
+double luminance(const QColor& color)
+{
+    auto channel = [](double value) { return value <= 0.03928 ? value / 12.92 : std::pow((value + 0.055) / 1.055, 2.4); };
+    return 0.2126 * channel(color.redF()) + 0.7152 * channel(color.greenF()) + 0.0722 * channel(color.blueF());
+}
+
+double contrast(const QColor& a, const QColor& b)
+{
+    auto la = luminance(a);
+    auto lb = luminance(b);
+    return (qMax(la, lb) + 0.05) / (qMin(la, lb) + 0.05);
+}
+
+/// Lightens or darkens a color until it can be read on the background, keeping its hue
+QColor readable(QColor color, const QColor& background)
+{
+    constexpr double minimum = 3.0;
+    if (contrast(color, background) >= minimum) {
+        return color;
+    }
+    const bool darkBackground = luminance(background) < 0.2;
+    auto hsl = color.toHsl();
+    for (int step = 0; step < 24 && contrast(hsl, background) < minimum; step++) {
+        const int lightness = darkBackground ? qMin(255, hsl.lightness() + 12) : qMax(0, hsl.lightness() - 12);
+        hsl.setHsl(hsl.hslHue(), hsl.hslSaturation(), lightness);
+    }
+    return hsl.toRgb();
+}
+
+QColor mix(const QColor& a, const QColor& b, double amount)
+{
+    return QColor::fromRgbF(a.redF() + (b.redF() - a.redF()) * amount, a.greenF() + (b.greenF() - a.greenF()) * amount,
+                            a.blueF() + (b.blueF() - a.blueF()) * amount);
+}
+
+QColor resolve(const Color& color, const QColor& background, const QColor& paper)
+{
+    if (color.isPalette()) {
+        const bool dark = luminance(paper) < 0.2;
+        return readable((dark ? s_darkPalette : s_lightPalette)[qBound(0, color.index, 15)], background);
+    }
+    return readable(color.rgb, background);
+}
+}  // namespace
+
+Look look(const Style& style, const QColor& text, const QColor& surface, const QColor& paper)
+{
+    auto foregroundColor = style.foreground;
+    // like most terminals: bold makes the eight basic colors bright, and is shown as bold type otherwise
+    Look look;
+    look.bold = style.bold;
+    if (style.bold && foregroundColor && foregroundColor->isPalette() && foregroundColor->index < 8) {
+        foregroundColor->index += 8;
+        look.bold = false;
+    }
+
+    QColor background = style.background ? resolve(*style.background, surface, paper) : surface;
+    QColor foreground = foregroundColor ? resolve(*foregroundColor, background, paper) : text;
+    if (style.inverse) {
+        std::swap(foreground, background);
+    }
+    if (style.faint) {
+        foreground = mix(foreground, background, 0.4);
+    }
+    if (style.background || style.inverse) {
+        look.background = background;
+    }
+    look.foreground = readable(foreground, background);
+    return look;
 }
 
 }  // namespace TerminalFormatting
