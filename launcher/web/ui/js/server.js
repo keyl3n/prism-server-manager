@@ -12,10 +12,11 @@ import { propertiesPage } from "/js/pages/properties.js";
 import { playersPage } from "/js/pages/players.js";
 import { luckPermsPage } from "/js/pages/luckperms.js";
 import { contentPage, dataPacksPage } from "/js/pages/content.js";
+import { worldsPage } from "/js/pages/worlds.js";
 
 /// { id, title or title(server), icon, visible(server), create(context) }
 /// create() returns { element, hasChanges(), save(), update(server) }, all but the element are optional
-const pages = [overviewPage, consolePage, softwarePage, propertiesPage, playersPage, luckPermsPage, contentPage, dataPacksPage];
+const pages = [overviewPage, consolePage, softwarePage, propertiesPage, playersPage, luckPermsPage, contentPage, dataPacksPage, worldsPage];
 
 /// What pages get to work with
 class Context {
