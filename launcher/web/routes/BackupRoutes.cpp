@@ -21,9 +21,8 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QJsonArray>
+#include <algorithm>
 
-#include "Application.h"
-#include "InstanceList.h"
 #include "server/ServerBackups.h"
 #include "settings/SettingsObject.h"
 
@@ -33,18 +32,27 @@ namespace {
 
 using Server::Backup;
 
-/// The backups the login may know about. Servers can share a folder for them, and nobody can tell from outside whose they are.
+/// The backups the login may know about, because servers can share a folder for them
 QList<Backup> backupsOf(const Call& call)
 {
-    const QDir folder(call.server->backups()->folder());
-    auto* instances = APPLICATION->instances();
-    for (int i = 0; i < instances->count(); i++) {
-        auto* other = instances->at(i);
-        if (!call.maySee(other->id()) && QDir(other->backups()->folder()) == folder) {
-            return {};
-        }
+    auto backups = call.server->backups()->list();
+    if (!call.servers) {
+        return backups;
     }
-    return call.server->backups()->list();
+    const auto sharing = call.server->backups()->sharingServers();
+    const bool sharesWithHidden = std::ranges::any_of(sharing, [&call](const auto* server) { return !call.maySee(server->id()); });
+    backups.removeIf([&](const Backup& backup) {
+        if (backup.own) {
+            return false;
+        }
+        if (backup.maker.isEmpty()) {
+            return sharesWithHidden;
+        }
+        // nobody knows any more who was allowed to see servers that are gone
+        const auto* maker = Server::ServerBackups::makerOf(backup);
+        return !maker || !call.maySee(maker->id());
+    });
+    return backups;
 }
 
 /// The names are looked up in the list, so nothing else can be asked for
