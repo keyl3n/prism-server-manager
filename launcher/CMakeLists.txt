@@ -657,6 +657,8 @@ set(SERVER_SOURCES
 
 # The web panel
 set(WEB_SOURCES
+    web/ConsoleFeed.h
+    web/ConsoleFeed.cpp
     web/HttpServer.h
     web/HttpServer.cpp
     web/Jobs.h
