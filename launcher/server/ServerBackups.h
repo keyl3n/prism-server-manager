@@ -38,12 +38,14 @@ struct Backup {
     Contents contents = Contents::Server;
     Reason reason = Reason::Manual;
     qint64 size = 0;
+    /// The server that made it, see ServerBackups::makerId(). Empty for backups of earlier versions and files with other names.
+    QString maker;
 
     bool isAutomatic() const { return reason != Reason::Manual; }
     static QString contentsName(Contents contents);
     static QString reasonName(Reason reason);
-    /// "2026-11-21_16-47-15_worlds_manual.zip"
-    static QString fileName(const QDateTime& created, Contents contents, Reason reason);
+    /// "2026-11-21_16-47-15_worlds_manual_1a2b3c4d.zip"
+    static QString fileName(const QDateTime& created, Contents contents, Reason reason, const QString& maker);
     /// Reads a backup's details from its file name. Files with other names count as manual backups of the whole server.
     static Backup fromFile(const QFileInfo& file);
 };
@@ -66,6 +68,8 @@ class ServerBackups : public QObject {
     Backup::Contents defaultContents() const;
     /// newest first
     QList<Backup> list() const;
+    /// Tells apart the backups of different servers. It is the start of the UUID, which stays the same when a server is renamed.
+    static QString makerId(const ServerInstance& server);
     /// true while a backup or restore runs
     bool isBusy() const { return m_task != nullptr; }
     /// The server must not be started while its files are replaced

@@ -75,14 +75,14 @@ QString Backup::reasonName(Reason reason)
     return {};
 }
 
-QString Backup::fileName(const QDateTime& created, Contents contents, Reason reason)
+QString Backup::fileName(const QDateTime& created, Contents contents, Reason reason, const QString& maker)
 {
-    return QString("%1_%2_%3.zip").arg(created.toString(s_timeFormat), contentsId(contents), reasonId(reason));
+    return QString("%1_%2_%3_%4.zip").arg(created.toString(s_timeFormat), contentsId(contents), reasonId(reason), maker);
 }
 
 Backup Backup::fromFile(const QFileInfo& file)
 {
-    static const QRegularExpression s_name(R"(^(\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d)_(worlds|server)_(manual|scheduled|update|restore)(_\d+)?\.zip$)");
+    static const QRegularExpression s_name(R"(^(\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d)_(worlds|server)_(manual|scheduled|update|restore)(?:_([0-9a-f]{8}))?(?:_\d+)?\.zip$)");
     Backup backup;
     backup.path = file.absoluteFilePath();
     backup.size = file.size();
@@ -104,6 +104,7 @@ Backup Backup::fromFile(const QFileInfo& file)
     } else if (reason == "restore") {
         backup.reason = Reason::Restore;
     }
+    backup.maker = match.captured(4);
     return backup;
 }
 
@@ -132,6 +133,11 @@ QString ServerBackups::folder() const
         return QDir(custom).absolutePath();
     }
     return FS::PathCombine(m_instance->instanceRoot(), "backups");
+}
+
+QString ServerBackups::makerId(const ServerInstance& server)
+{
+    return server.uuid().left(8).toLower();
 }
 
 Backup::Contents ServerBackups::defaultContents() const
@@ -245,10 +251,10 @@ Task::Ptr ServerBackups::create(Backup::Reason reason, QString* error)
         return nullptr;
     }
     const auto contents = defaultContents();
-    auto created = QDateTime::currentDateTime();
-    auto target = FS::PathCombine(folder(), Backup::fileName(created, contents, reason));
+    const auto fileName = Backup::fileName(QDateTime::currentDateTime(), contents, reason, makerId(*m_instance));
+    auto target = FS::PathCombine(folder(), fileName);
     for (int i = 2; QFileInfo::exists(target); i++) {
-        target = FS::PathCombine(folder(), Backup::fileName(created, contents, reason).replace(".zip", QString("_%1.zip").arg(i)));
+        target = FS::PathCombine(folder(), QString(fileName).replace(".zip", QString("_%1.zip").arg(i)));
     }
     auto task = makeShared<BackupTask>(m_instance, this, target, contents);
     connect(task.get(), &Task::succeeded, this, [this, reason] {

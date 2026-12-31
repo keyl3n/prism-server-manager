@@ -81,8 +81,8 @@ class ServerFeaturesTest : public QObject {
     void test_backupNames()
     {
         const QDateTime created(QDate(2026, 11, 21), QTime(16, 47, 15));
-        auto name = Backup::fileName(created, Backup::Contents::Worlds, Backup::Reason::Scheduled);
-        QCOMPARE(name, QString("2026-11-21_16-47-15_worlds_scheduled.zip"));
+        auto name = Backup::fileName(created, Backup::Contents::Worlds, Backup::Reason::Scheduled, "12345678");
+        QCOMPARE(name, QString("2026-11-21_16-47-15_worlds_scheduled_12345678.zip"));
 
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
@@ -96,14 +96,22 @@ class ServerFeaturesTest : public QObject {
         QCOMPARE(backup.reason, Backup::Reason::Scheduled);
         QVERIFY(backup.isAutomatic());
         QCOMPARE(backup.size, 3);
+        QCOMPARE(backup.maker, QString("12345678"));
 
-        // a second backup in the same second, and a zip someone put there
-        auto second = Backup::fromFile(QFileInfo(dir.filePath("2026-11-21_16-47-15_server_manual_2.zip")));
+        // a second backup in the same second, one of an earlier version, and a zip someone put there
+        auto second = Backup::fromFile(QFileInfo(dir.filePath("2026-11-21_16-47-15_server_manual_1a2b3c4d_2.zip")));
         QCOMPARE(second.contents, Backup::Contents::Server);
         QCOMPARE(second.reason, Backup::Reason::Manual);
+        QCOMPARE(second.maker, QString("1a2b3c4d"));
         QVERIFY(!second.isAutomatic());
+        for (const auto* earlier : { "2026-11-21_16-47-15_server_update.zip", "2026-11-21_16-47-15_server_update_2.zip" }) {
+            const auto old = Backup::fromFile(QFileInfo(dir.filePath(earlier)));
+            QCOMPARE(old.reason, Backup::Reason::Update);
+            QCOMPARE(old.maker, QString());
+        }
         auto other = Backup::fromFile(QFileInfo(dir.filePath("my world.zip")));
         QCOMPARE(other.reason, Backup::Reason::Manual);
+        QCOMPARE(other.maker, QString());
     }
 
     void test_nextDailyRun()
