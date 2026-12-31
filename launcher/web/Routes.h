@@ -67,6 +67,7 @@ void addServerListRoutes(Router& router, Services& services);
 void addServerRoutes(Router& router, Services& services);
 void addConsoleRoutes(Router& router, Services& services);
 void addSoftwareRoutes(Router& router, Services& services);
+void addPropertiesRoutes(Router& router, Services& services);
 
 inline QString tr(const char* text)
 {
