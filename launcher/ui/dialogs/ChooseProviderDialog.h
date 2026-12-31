@@ -28,7 +28,8 @@ class ChooseProviderDialog : public QDialog {
     };
 
    public:
-    explicit ChooseProviderDialog(QWidget* parent, bool single_choice = false, bool allow_skipping = true);
+    /// Hangar only has plugins, so it's only offered for servers that run them
+    explicit ChooseProviderDialog(QWidget* parent, bool single_choice = false, bool allow_skipping = true, bool offerHangar = false);
     ~ChooseProviderDialog();
 
     auto getResponse() const -> Response { return m_response; }
@@ -42,7 +43,7 @@ class ChooseProviderDialog : public QDialog {
     void confirmAll();
 
    private:
-    void addProviders();
+    void addProviders(bool offerHangar);
     void disableInput();
 
     auto getSelectedProvider() const -> ModPlatform::ResourceProvider;

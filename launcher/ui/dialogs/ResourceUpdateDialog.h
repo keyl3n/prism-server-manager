@@ -11,6 +11,7 @@
 class Mod;
 class ModrinthCheckUpdate;
 class FlameCheckUpdate;
+class HangarCheckUpdate;
 class ConcurrentTask;
 namespace Server::LuckPerms {
 class CheckUpdate;
@@ -41,15 +42,14 @@ class ResourceUpdateDialog final : public ReviewMessageBox {
 
    private slots:
     void onMetadataEnsured(Resource* resource);
-    void onMetadataFailed(Resource* resource,
-                          bool tryOthers = false,
-                          ModPlatform::ResourceProvider firstChoice = ModPlatform::ResourceProvider::MODRINTH);
+    void onMetadataFailed(Resource* resource, bool tryOthers, ModPlatform::ResourceProvider tried);
 
    private:
     QWidget* m_parent;
 
     shared_qobject_ptr<ModrinthCheckUpdate> m_modrinthCheckTask;
     shared_qobject_ptr<FlameCheckUpdate> m_flameCheckTask;
+    shared_qobject_ptr<HangarCheckUpdate> m_hangarCheckTask;
     shared_qobject_ptr<Server::LuckPerms::CheckUpdate> m_luckPermsCheckTask;
 
     ResourceFolderModel* m_resourceModel;
@@ -57,9 +57,13 @@ class ResourceUpdateDialog final : public ReviewMessageBox {
     QList<Resource*>& m_candidates;
     QList<Resource*> m_modrinthToUpdate;
     QList<Resource*> m_flameToUpdate;
+    QList<Resource*> m_hangarToUpdate;
     QList<Resource*> m_luckPermsToUpdate;
 
     ConcurrentTask::Ptr m_secondTryMetadata;
+    /// Whether the server runs plugins that may come from Hangar
+    bool m_usesHangar = false;
+    QHash<Resource*, QList<ModPlatform::ResourceProvider>> m_triedProviders;
     QList<std::tuple<Resource*, QString>> m_failedMetadata;
     QList<std::tuple<Resource*, QString, QUrl>> m_failedCheckUpdate;
 

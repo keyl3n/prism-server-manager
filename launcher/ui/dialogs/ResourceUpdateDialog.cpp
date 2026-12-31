@@ -20,6 +20,7 @@
 
 #include "modplatform/EnsureMetadataTask.h"
 #include "modplatform/flame/FlameCheckUpdate.h"
+#include "modplatform/hangar/HangarCheckUpdate.h"
 #include "modplatform/modrinth/ModrinthCheckUpdate.h"
 
 #include <QClipboard>
@@ -52,6 +53,12 @@ ResourceUpdateDialog::ResourceUpdateDialog(QWidget* parent,
     , m_loadersList(std::move(loadersList))
 {
     ReviewMessageBox::setGeometry(0, 0, 800, 600);
+
+    ModPlatform::ModLoaderTypes loaders;
+    for (const auto loader : m_loadersList) {
+        loaders |= loader;
+    }
+    m_usesHangar = dynamic_cast<ModFolderModel*>(m_resourceModel) != nullptr && HangarAPI::validateModLoaders(loaders);
 
     ui->explainLabel->setText(tr("You're about to update the following resources:"));
     ui->onlyCheckedLabel->setText(tr("Only resources with a check will be updated!"));
@@ -107,6 +114,15 @@ void ResourceUpdateDialog::checkCandidates()
                     m_failedCheckUpdate.append({ resource, reason, recoverUrl });
                 });
         checkTask.addTask(m_flameCheckTask);
+    }
+
+    if (!m_hangarToUpdate.empty()) {
+        m_hangarCheckTask.reset(new HangarCheckUpdate(m_hangarToUpdate, versions, m_loadersList, m_resourceModel));
+        connect(m_hangarCheckTask.get(), &CheckUpdateTask::checkFailed, this,
+                [this](Resource* resource, const QString& reason, const QUrl& recoverUrl) {
+                    m_failedCheckUpdate.append({ resource, reason, recoverUrl });
+                });
+        checkTask.addTask(m_hangarCheckTask);
     }
 
     if (!m_luckPermsToUpdate.empty()) {
@@ -165,6 +181,16 @@ void ResourceUpdateDialog::checkCandidates()
             m_tasks.insert(updatable.name, updatable.download);
         }
         selectedVers.append(m_flameCheckTask->getDependencies());
+    }
+
+    // Add found updates for Hangar
+    if (m_hangarCheckTask) {
+        auto hangarUpdates = m_hangarCheckTask->getUpdates();
+        for (auto& updatable : hangarUpdates) {
+            appendResource(updatable);
+            m_tasks.insert(updatable.name, updatable.download);
+        }
+        selectedVers.append(m_hangarCheckTask->getDependencies());
     }
 
     // Add found updates for LuckPerms
@@ -306,6 +332,7 @@ auto ResourceUpdateDialog::ensureMetadata() -> bool
     QHash<QString, bool> shouldTryOthers;
     QList<Resource*> modrinthTmp;
     QList<Resource*> flameTmp;
+    QList<Resource*> hangarTmp;
 
     bool confirmRest = false;
     bool tryOthersRest = false;
@@ -313,13 +340,16 @@ auto ResourceUpdateDialog::ensureMetadata() -> bool
     ModPlatform::ResourceProvider providerRest = ModPlatform::ResourceProvider::MODRINTH;
 
     // adds resource to list based on provider
-    auto addToTmp = [&modrinthTmp, &flameTmp](Resource* resource, ModPlatform::ResourceProvider p) {
+    auto addToTmp = [&modrinthTmp, &flameTmp, &hangarTmp](Resource* resource, ModPlatform::ResourceProvider p) {
         switch (p) {
             case ModPlatform::ResourceProvider::MODRINTH:
                 modrinthTmp.push_back(resource);
                 break;
             case ModPlatform::ResourceProvider::FLAME:
                 flameTmp.push_back(resource);
+                break;
+            case ModPlatform::ResourceProvider::HANGAR:
+                hangarTmp.push_back(resource);
                 break;
         }
     };
@@ -351,7 +381,7 @@ auto ResourceUpdateDialog::ensureMetadata() -> bool
             continue;
         }
 
-        ChooseProviderDialog chooser(this);
+        ChooseProviderDialog chooser(this, false, true, m_usesHangar);
         chooser.setDescription(tr("The resource '%1' does not have a metadata yet. We need to generate it in order to track relevant "
                                   "information on how to update this mod. "
                                   "To do this, please select a mod provider which we can use to check for updates for this mod.")
@@ -410,6 +440,23 @@ auto ResourceUpdateDialog::ensureMetadata() -> bool
         seq.addTask(flameTask);
     }
 
+    // prepare task for the plugins from Hangar
+    if (!hangarTmp.empty()) {
+        auto hangarTask = makeShared<EnsureMetadataTask>(hangarTmp, indexDir2, ModPlatform::ResourceProvider::HANGAR);
+        connect(hangarTask.get(), &EnsureMetadataTask::metadataReady, [this](Resource* candidate) { onMetadataEnsured(candidate); });
+        connect(hangarTask.get(), &EnsureMetadataTask::metadataFailed, [this, &shouldTryOthers](Resource* candidate) {
+            onMetadataFailed(candidate, shouldTryOthers.find(candidate->internal_id()).value(), ModPlatform::ResourceProvider::HANGAR);
+        });
+        connect(hangarTask.get(), &EnsureMetadataTask::failed,
+                [this](const QString& reason) { CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->exec(); });
+
+        if (hangarTask->getHashingTask()) {
+            seq.addTask(hangarTask->getHashingTask());
+        }
+
+        seq.addTask(hangarTask);
+    }
+
     seq.addTask(m_secondTryMetadata);
 
     // execute all the tasks
@@ -435,29 +482,32 @@ void ResourceUpdateDialog::onMetadataEnsured(Resource* resource)
         case ModPlatform::ResourceProvider::FLAME:
             m_flameToUpdate.push_back(resource);
             break;
+        case ModPlatform::ResourceProvider::HANGAR:
+            m_hangarToUpdate.push_back(resource);
+            break;
     }
 }
 
-ModPlatform::ResourceProvider next(ModPlatform::ResourceProvider p)
+void ResourceUpdateDialog::onMetadataFailed(Resource* resource, bool tryOthers, ModPlatform::ResourceProvider tried)
 {
-    switch (p) {
-        case ModPlatform::ResourceProvider::MODRINTH:
-            return ModPlatform::ResourceProvider::FLAME;
-        case ModPlatform::ResourceProvider::FLAME:
-            return ModPlatform::ResourceProvider::MODRINTH;
+    auto& triedProviders = m_triedProviders[resource];
+    triedProviders.append(tried);
+    std::optional<ModPlatform::ResourceProvider> next;
+    for (const auto provider :
+         { ModPlatform::ResourceProvider::MODRINTH, ModPlatform::ResourceProvider::HANGAR, ModPlatform::ResourceProvider::FLAME }) {
+        if (!triedProviders.contains(provider) && (provider != ModPlatform::ResourceProvider::HANGAR || m_usesHangar)) {
+            next = provider;
+            break;
+        }
     }
-
-    return ModPlatform::ResourceProvider::FLAME;
-}
-
-void ResourceUpdateDialog::onMetadataFailed(Resource* resource, bool tryOthers, ModPlatform::ResourceProvider firstChoice)
-{
-    if (tryOthers) {
+    if (tryOthers && next) {
         auto indexDir2 = indexDir();
 
-        auto task = makeShared<EnsureMetadataTask>(resource, indexDir2, next(firstChoice));
+        auto task = makeShared<EnsureMetadataTask>(resource, indexDir2, *next);
         connect(task.get(), &EnsureMetadataTask::metadataReady, [this](Resource* candidate) { onMetadataEnsured(candidate); });
-        connect(task.get(), &EnsureMetadataTask::metadataFailed, [this](Resource* candidate) { onMetadataFailed(candidate, false); });
+        connect(task.get(), &EnsureMetadataTask::metadataFailed, [this, provider = *next](Resource* candidate) {
+            onMetadataFailed(candidate, true, provider);
+        });
         connect(task.get(), &EnsureMetadataTask::failed,
                 [this](const QString& reason) { CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->exec(); });
         if (task->getHashingTask()) {
@@ -529,7 +579,7 @@ void ResourceUpdateDialog::appendResource(const CheckUpdateTask::Update& info, Q
 
     QString text = info.changelog;
     changelog->setData(0, Qt::UserRole, text);
-    if (info.provider == ModPlatform::ResourceProvider::MODRINTH) {
+    if (info.provider == ModPlatform::ResourceProvider::MODRINTH || info.provider == ModPlatform::ResourceProvider::HANGAR) {
         text = markdownToHTML(info.changelog.toUtf8());
     }
 

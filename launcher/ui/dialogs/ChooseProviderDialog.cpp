@@ -6,13 +6,13 @@
 
 #include "modplatform/ModIndex.h"
 
-ChooseProviderDialog::ChooseProviderDialog(QWidget* parent, bool single_choice, bool allow_skipping)
+ChooseProviderDialog::ChooseProviderDialog(QWidget* parent, bool single_choice, bool allow_skipping, bool offerHangar)
     : QDialog(parent), ui(new Ui::ChooseProviderDialog)
 {
     ui->setupUi(this);
 
-    addProviders();
-    m_providers.button(0)->click();
+    addProviders(offerHangar);
+    m_providers.buttons().first()->click();
 
     connect(ui->skipOneButton, &QPushButton::clicked, this, &ChooseProviderDialog::skipOne);
     connect(ui->skipAllButton, &QPushButton::clicked, this, &ChooseProviderDialog::skipAll);
@@ -70,15 +70,16 @@ auto ChooseProviderDialog::getSelectedProvider() const -> ModPlatform::ResourceP
     return ModPlatform::ResourceProvider(m_providers.checkedId());
 }
 
-void ChooseProviderDialog::addProviders()
+void ChooseProviderDialog::addProviders(bool offerHangar)
 {
-    int btn_index = 0;
-    QRadioButton* btn;
-
-    for (auto& provider : { ModPlatform::ResourceProvider::MODRINTH, ModPlatform::ResourceProvider::FLAME }) {
-        btn = new QRadioButton(ModPlatform::ProviderCapabilities::readableName(provider), this);
-        m_providers.addButton(btn, btn_index++);
-        ui->providersLayout->addWidget(btn);
+    QList<ModPlatform::ResourceProvider> providers{ ModPlatform::ResourceProvider::MODRINTH, ModPlatform::ResourceProvider::FLAME };
+    if (offerHangar) {
+        providers.insert(1, ModPlatform::ResourceProvider::HANGAR);
+    }
+    for (const auto provider : providers) {
+        auto* button = new QRadioButton(ModPlatform::ProviderCapabilities::readableName(provider), this);
+        m_providers.addButton(button, static_cast<int>(provider));
+        ui->providersLayout->addWidget(button);
     }
 }
 
