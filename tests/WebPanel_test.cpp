@@ -49,6 +49,8 @@ class WebPanelTest : public QObject {
     QTemporaryDir m_folder;
     std::unique_ptr<INISettingsObject> m_settings;
     std::unique_ptr<Panel> m_panel;
+    /// the servers that somebody asked for. None of them exists.
+    QStringList m_wanted;
 
     static int freePort()
     {
@@ -113,7 +115,11 @@ class WebPanelTest : public QObject {
         m_settings->set("WebPanelEnabled", true);
         m_settings->set("WebPanelAddress", "local");
         m_settings->set("WebPanelPort", freePort());
-        m_panel = std::make_unique<Panel>(m_settings.get());
+        m_wanted.clear();
+        m_panel = std::make_unique<Panel>(m_settings.get(), [this](const QString& id) {
+            m_wanted << id;
+            return nullptr;
+        });
         Users users;
         users.set("reader", Role::ReadOnly, "password one");
         users.set("writer", Role::Write, "password two");
@@ -255,6 +261,83 @@ class WebPanelTest : public QObject {
         QCOMPARE(m_panel->users().all().size(), 2);
         // they are stored
         QCOMPARE(Users::fromJson(m_settings->get("WebPanelUsers").toString()).all().size(), 2);
+    }
+
+    void hiddenServers()
+    {
+        auto users = m_panel->users();
+        users.setServers("reader", QStringList{ "mine" });
+        users.setServers("writer", QStringList{ "mine", "x" });
+        users.setServers("boss", QStringList());
+        m_panel->setUsers(users);
+        const auto reader = headersOf(logIn("reader", "password one"));
+        const auto writer = headersOf(logIn("writer", "password two"));
+        const auto boss = headersOf(logIn("boss", "password three"));
+
+        // a server that is hidden isn't even looked for, and the answer is the one for servers that don't exist
+        const auto missing = send("GET", "/api/servers/mine/overview", reader);
+        QCOMPARE(missing.status, 404);
+        QCOMPARE(m_wanted, QStringList("mine"));
+        m_wanted.clear();
+        int count = 0;
+        for (const auto& route : m_panel->router().routes()) {
+            if (!route.parts.contains(":server")) {
+                continue;
+            }
+            const auto path = pathOf(route);
+            const auto hidden = send(route.method, path, reader);
+            if (route.role == Role::ReadOnly) {
+                QCOMPARE(hidden.status, 404);
+                QCOMPARE(hidden.body, missing.body);
+                count++;
+            } else {
+                QCOMPARE(hidden.status, 403);
+            }
+        }
+        QVERIFY(count > 10);
+        QVERIFY2(m_wanted.isEmpty(), qPrintable(m_wanted.join(", ")));
+        QCOMPARE(send("GET", "/api/servers/x/overview", writer).status, 404);
+        QCOMPARE(send("GET", "/api/servers/MINE/overview", writer).status, 404);
+        QCOMPARE(m_wanted, QStringList("x"));
+        // admins see everything, whatever their list says
+        QCOMPARE(send("GET", "/api/servers/anything/overview", boss).status, 404);
+        QCOMPARE(m_wanted, QStringList({ "x", "anything" }));
+
+        // it counts right away
+        QCOMPARE(send("POST", "/api/panel/users/set", boss, R"({"name":"reader","role":"read-only","password":"","servers":null})").status, 200);
+        QVERIFY(!m_panel->users().find("reader")->limit());
+        m_wanted.clear();
+        QCOMPARE(send("GET", "/api/servers/x/overview", reader).status, 404);
+        QCOMPARE(m_wanted, QStringList("x"));
+    }
+
+    void choosingServers()
+    {
+        const auto boss = headersOf(logIn("boss", "password three"));
+        const auto set = [&](const QByteArray& body) { return send("POST", "/api/panel/users/set", boss, body).status; };
+        const auto limit = [this](const QString& name) { return m_panel->users().find(name)->limit(); };
+
+        // there are none, so none of them can be chosen
+        QCOMPARE(set(R"({"name":"reader","role":"read-only","password":"","servers":["x","y"]})"), 200);
+        QCOMPARE(*limit("reader"), QStringList());
+        QCOMPARE(set(R"({"name":"writer","role":"write","password":"","servers":"x"})"), 400);
+        QVERIFY(!limit("writer"));
+
+        // whoever adds a server sees it, nobody else does
+        m_panel->serverAdded("new");
+        m_panel->shareNewServer("reader");
+        QCOMPARE(*limit("reader"), QStringList("new"));
+        // whoever doesn't know about the choice doesn't change it
+        QCOMPARE(set(R"({"name":"reader","role":"write","password":""})"), 200);
+        QCOMPARE(*limit("reader"), QStringList("new"));
+        m_panel->serverRenamed("new", "old");
+        QCOMPARE(*limit("reader"), QStringList("old"));
+        QCOMPARE(*Users::fromJson(m_settings->get("WebPanelUsers").toString()).find("reader")->limit(), QStringList("old"));
+        // another server with the name of one that was deleted
+        m_panel->serverAdded("old");
+        QCOMPARE(*limit("reader"), QStringList());
+        m_panel->shareNewServer("writer");
+        QVERIFY(!limit("writer"));
     }
 
     void pages()
