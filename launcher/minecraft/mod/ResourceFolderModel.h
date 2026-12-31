@@ -125,6 +125,8 @@ class ResourceFolderModel : public QAbstractListModel {
     /// Copies stay valid when the folder is read again
     QList<Resource::Ptr> sharedResources() const { return m_resources; }
 
+    /// Whether the user is asked before files of a running server are changed. Changes from the web panel can't ask here.
+    void setAsksWhileRunning(bool ask) { m_asksWhileRunning = ask; }
     /// Whether the folder is being read right now
     bool isUpdating() const { return m_current_update_task != nullptr; }
 
@@ -265,6 +267,7 @@ class ResourceFolderModel : public QAbstractListModel {
 
     Task::Ptr m_current_update_task = nullptr;
     bool m_scheduled_update = false;
+    bool m_asksWhileRunning = true;
 
     QList<Resource::Ptr> m_resources;
 

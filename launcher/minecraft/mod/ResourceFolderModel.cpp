@@ -274,7 +274,7 @@ void ResourceFolderModel::deleteMetadata(const QModelIndexList& indexes)
 
 bool ResourceFolderModel::setResourceEnabled(const QModelIndexList& indexes, EnableAction action)
 {
-    if (m_instance != nullptr && m_instance->isRunning()) {
+    if (m_asksWhileRunning && m_instance != nullptr && m_instance->isRunning()) {
         auto response =
             CustomMessageBox::selectable(nullptr, tr("Confirm toggle"),
                                          tr("If you enable/disable this resource while the game is running it may crash your game.\n"
