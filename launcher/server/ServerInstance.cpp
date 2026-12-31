@@ -143,6 +143,11 @@ void ServerInstance::loadSpecificSettings()
         m_settings->registerOverride(global_settings->getSetting("AutoRestartDelay"), behaviourSetting);
         m_settings->registerOverride(global_settings->getSetting("StopTimeout"), behaviourSetting);
 
+        auto notificationSetting = m_settings->registerSetting("OverrideNotifications", false);
+        for (const auto* id : { "NotifyDesktop", "NotifyDiscord", "DiscordWebhook", "NotifyTpsBelow" }) {
+            m_settings->registerOverride(global_settings->getSetting(id), notificationSetting);
+        }
+
         auto envSetting = m_settings->registerSetting("OverrideEnv", false);
         m_settings->registerOverride(global_settings->getSetting("Env"), envSetting);
     }

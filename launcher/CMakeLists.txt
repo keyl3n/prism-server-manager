@@ -599,6 +599,8 @@ set(SERVER_SOURCES
     server/LuckPerms.cpp
     server/LuckPermsUpdate.h
     server/LuckPermsUpdate.cpp
+    server/Notifier.h
+    server/Notifier.cpp
     server/TabPlugin.h
     server/TabPlugin.cpp
     server/Yaml.h

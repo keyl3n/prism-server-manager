@@ -102,6 +102,7 @@
 #include <QWindow>
 
 #include "InstanceList.h"
+#include "server/Notifier.h"
 #include "server/ServerInstance.h"
 #include "server/UpdateChecker.h"
 #include "MTPixmapCache.h"
@@ -677,7 +678,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("AutoRestartDelay", 10);
         m_settings->registerSetting("StopTimeout", 60);
 
-        // Newer versions of plugins and mods
+        // Notifications on the desktop and on Discord, newer versions of plugins
+        Server::Notifier::registerSettings(m_settings.get());
         Server::UpdateChecker::registerSettings(m_settings.get());
 
         // Proxy Settings
@@ -1228,7 +1230,9 @@ void Application::setupWizardFinished(int status)
 
 void Application::initServerServices()
 {
+    m_notifier = std::make_unique<Server::Notifier>(m_settings.get(), m_instances.get());
     m_contentUpdateChecker = std::make_unique<Server::UpdateChecker>(m_settings.get(), m_instances.get());
+    connect(m_contentUpdateChecker.get(), &Server::UpdateChecker::updatesFound, m_notifier.get(), &Server::Notifier::updatesFound);
 }
 
 void Application::performMainStartupAction()

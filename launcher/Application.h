@@ -79,6 +79,7 @@ class ServerInstance;
 class LogModel;
 
 namespace Server {
+class Notifier;
 class UpdateChecker;
 }
 
@@ -152,6 +153,8 @@ class Application : public QApplication {
 
     Meta::Index* metadataIndex();
 
+    /// tells the user about crashes, failed backups, players, ... on the desktop and on Discord
+    Server::Notifier* notifier() const { return m_notifier.get(); }
     /// looks for newer versions of the plugins and mods of all servers
     Server::UpdateChecker* contentUpdateChecker() const { return m_contentUpdateChecker.get(); }
     void updateCapabilities();
@@ -266,6 +269,7 @@ class Application : public QApplication {
     std::unique_ptr<MCEditTool> m_mcedit;
     QSet<QString> m_features;
     std::unique_ptr<ThemeManager> m_themeManager;
+    std::unique_ptr<Server::Notifier> m_notifier;
     std::unique_ptr<Server::UpdateChecker> m_contentUpdateChecker;
 
     QMap<QString, std::shared_ptr<BaseProfilerFactory>> m_profilers;
