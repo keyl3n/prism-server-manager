@@ -39,6 +39,8 @@ class Call {
     const Request request;
     QString user;
     Role role = Role::ReadOnly;
+    /// the IDs of the only servers it may know about, or nothing for all of them
+    std::optional<QStringList> servers;
     /// the ":name" parts of the address
     QHash<QString, QString> path;
     /// the server of addresses with ":server"
@@ -49,6 +51,8 @@ class Call {
     bool isAdmin() const { return role == Role::Admin; }
     /// Read-only logins don't get to see passwords and the addresses of players
     bool hidesSecrets() const { return role == Role::ReadOnly; }
+    /// For everything that isn't about 'server': the others must look as if they didn't exist
+    bool maySee(const QString& serverId) const { return !servers || servers->contains(serverId); }
     /// A line of text, without secrets if the login may not see them
     QString shown(const QString& line) const;
     /// The same for a file

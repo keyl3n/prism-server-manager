@@ -66,8 +66,12 @@ void Panel::registerSettings(SettingsObject* settings)
     settings->registerSetting("WebPanelKey", "");
 }
 
-Panel::Panel(SettingsObject* settings) : m_settings(settings), m_services(std::make_unique<Services>())
+Panel::Panel(SettingsObject* settings, FindServer findServer)
+    : m_settings(settings), m_findServer(std::move(findServer)), m_services(std::make_unique<Services>())
 {
+    if (!m_findServer) {
+        m_findServer = [](const QString& id) { return APPLICATION->instances()->getInstanceById(id); };
+    }
     m_hashing.setMaxThreadCount(2);
     m_users = Users::fromJson(m_settings->get("WebPanelUsers").toString());
     m_services->panel = this;
@@ -293,6 +297,14 @@ Panel::Access Panel::authorize(const Request& request)
         (!isSameOrigin(request) || !equalsInConstantTime(request.header("x-csrf-token"), access.session->csrf))) {
         return refuse(403, tr("The request didn't come from the web panel. Reload the page and try again."));
     }
+    if (const auto id = access.match.path.constFind("server"); id != access.match.path.constEnd()) {
+        // nobody can tell apart whether a server is hidden from them or doesn't exist
+        const auto limit = access.user->limit();
+        access.server = limit && !limit->contains(*id) ? nullptr : m_findServer(*id);
+        if (!access.server) {
+            return refuse(404, tr("This server doesn't exist (any more)."));
+        }
+    }
     return access;
 }
 
@@ -339,14 +351,9 @@ void Panel::handle(const Request& request, const Reply& reply)
     auto call = std::make_shared<Call>(request, reply);
     call->user = access.user->name;
     call->role = access.user->role;
+    call->servers = access.user->limit();
     call->path = access.match.path;
-    if (call->path.contains("server")) {
-        call->server = APPLICATION->instances()->getInstanceById(call->path["server"]);
-        if (!call->server) {
-            call->fail(404, tr("This server doesn't exist (any more)."));
-            return;
-        }
-    }
+    call->server = access.server;
     if (!request.body.isEmpty()) {
         QJsonParseError error;
         const auto document = QJsonDocument::fromJson(request.body, &error);

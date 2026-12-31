@@ -43,7 +43,10 @@ class Panel : public QObject {
    public:
     static constexpr int defaultPort = 8850;
 
-    explicit Panel(SettingsObject* settings);
+    using FindServer = std::function<ServerInstance*(const QString& id)>;
+
+    /// Without a function it looks for the servers in the instance list of the application
+    explicit Panel(SettingsObject* settings, FindServer findServer = {});
     ~Panel() override;
 
     static void registerSettings(SettingsObject* settings);
@@ -65,6 +68,8 @@ class Panel : public QObject {
     void setUsers(const Users& users);
     Sessions& sessions() { return m_sessions; }
 
+    /// The server with an ID, or nullptr
+    ServerInstance* findServer(const QString& id) const { return m_findServer(id); }
     /// Reads a certificate and its key from PEM files. Returns nothing and sets the error if they don't work.
     static std::optional<QSslConfiguration> loadCertificate(const QString& certificate, const QString& key, QString& error);
 
@@ -80,6 +85,7 @@ class Panel : public QObject {
         const User* user = nullptr;
         Sessions::Session* session = nullptr;
         Router::Match match;
+        ServerInstance* server = nullptr;
         std::optional<Response> refusal;
     };
 
@@ -96,6 +102,7 @@ class Panel : public QObject {
     void addSessionRoutes();
 
     SettingsObject* m_settings;
+    FindServer m_findServer;
     std::unique_ptr<HttpServer> m_server;
     Router m_router;
     std::unique_ptr<Services> m_services;
