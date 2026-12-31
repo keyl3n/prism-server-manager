@@ -1,0 +1,9 @@
+<RCC>
+  <qresource prefix="/web">
+    <file alias="app.css">ui/app.css</file>
+    <file alias="index.html">ui/index.html</file>
+    <file alias="js/api.js">ui/js/api.js</file>
+    <file alias="js/state.js">ui/js/state.js</file>
+    <file alias="js/ui.js">ui/js/ui.js</file>
+  </qresource>
+</RCC>
