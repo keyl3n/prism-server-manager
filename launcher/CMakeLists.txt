@@ -665,6 +665,8 @@ set(WEB_SOURCES
     web/Mask.cpp
     web/Router.h
     web/Router.cpp
+    web/Theme.h
+    web/Theme.cpp
     web/Users.h
     web/Users.cpp
 )
