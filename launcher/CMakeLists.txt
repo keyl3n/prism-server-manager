@@ -912,6 +912,8 @@ SET(LAUNCHER_SOURCES
     # GUI - widgets
     ui/widgets/CheckComboBox.cpp
     ui/widgets/CheckComboBox.h
+    ui/widgets/CrashBanner.cpp
+    ui/widgets/CrashBanner.h
     ui/widgets/Common.cpp
     ui/widgets/Common.h
     ui/widgets/ServerSettingsWidget.cpp

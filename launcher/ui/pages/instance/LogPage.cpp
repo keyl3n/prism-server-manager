@@ -57,6 +57,7 @@
 
 #include "ui/GuiUtil.h"
 #include "ui/themes/ThemeManager.h"
+#include "ui/widgets/CrashBanner.h"
 
 #include <BuildConfig.h>
 
@@ -257,6 +258,23 @@ LogPage::LogPage(BaseInstance* instance, QWidget* parent) : QWidget(parent), ui(
         if (grid) {
             grid->addWidget(m_commandInput, 3, 0, 1, 4);
             grid->addWidget(m_sendButton, 3, 4);
+        }
+        if (grid) {
+            // why the server crashed, above its output
+            int row = 0;
+            int column = 0;
+            int rowSpan = 1;
+            int columnSpan = 1;
+            grid->getItemPosition(grid->indexOf(ui->text), &row, &column, &rowSpan, &columnSpan);
+            grid->removeWidget(ui->text);
+            auto* box = new QVBoxLayout();
+            box->addWidget(new CrashBanner(static_cast<ServerInstance*>(m_instance), [this](const QString& page) {
+                if (m_container) {
+                    m_container->selectPage(page);
+                }
+            }, this));
+            box->addWidget(ui->text, 1);
+            grid->addLayout(box, row, column, rowSpan, columnSpan);
         }
         connect(m_commandInput, &QLineEdit::returnPressed, this, &LogPage::sendCommand);
         connect(m_sendButton, &QPushButton::clicked, this, &LogPage::sendCommand);
