@@ -59,6 +59,7 @@ class WebLoginDialog : public QDialog {
     QLineEdit* m_repeated;
     QComboBox* m_role;
     QLabel* m_description;
+    QCheckBox* m_addsServers;
     QLabel* m_serversLabel;
     QComboBox* m_which;
     QListWidget* m_servers;

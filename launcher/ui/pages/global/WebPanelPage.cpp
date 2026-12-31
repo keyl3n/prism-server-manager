@@ -76,6 +76,11 @@ QString roleName(Role role)
     return {};
 }
 
+QString describeAccess(const Web::User& user)
+{
+    return user.role == Role::Write && !user.addsServers ? QObject::tr("%1 (can't add servers)").arg(roleName(user.role)) : roleName(user.role);
+}
+
 /// Which servers a login gets to see, in a few words
 QString describeServers(const Web::User& user)
 {
@@ -133,6 +138,9 @@ WebLoginDialog::WebLoginDialog(const Web::Users& users, const Web::User* user, Q
     form->addRow(tr("&Access:"), m_role);
     m_description = makeHint({}, this);
     form->addRow(m_description);
+    m_addsServers = new QCheckBox(tr("Can add &new servers and copy existing ones"), this);
+    m_addsServers->setChecked(!user || user->addsServers);
+    form->addRow(m_addsServers);
     addServers(user ? user->limit() : std::nullopt);
     connect(m_role, &QComboBox::currentIndexChanged, this, &WebLoginDialog::updateControls);
     connect(m_which, &QComboBox::currentIndexChanged, this, &WebLoginDialog::updateControls);
@@ -182,8 +190,10 @@ void WebLoginDialog::addServers(const std::optional<QStringList>& chosen)
 void WebLoginDialog::updateControls()
 {
     m_description->setText(roleTexts().value(m_role->currentIndex()).description);
+    const auto role = static_cast<Role>(m_role->currentData().toInt());
+    m_addsServers->setVisible(role == Role::Write);
     // admins could give themselves access to all of them anyway
-    const bool admin = static_cast<Role>(m_role->currentData().toInt()) == Role::Admin;
+    const bool admin = role == Role::Admin;
     m_serversLabel->setVisible(!admin);
     m_which->setVisible(!admin);
     const bool some = !admin && m_which->currentIndex() == 1;
@@ -228,6 +238,7 @@ void WebLoginDialog::accept()
     }
     if (problem.isEmpty()) {
         m_users.setServers(name, chosenServers());
+        m_users.setAddsServers(name, m_addsServers->isChecked());
         QDialog::accept();
         return;
     }
@@ -383,7 +394,7 @@ void WebPanelPage::showLogins()
     m_logins->clear();
     const auto users = APPLICATION->webPanel()->users();
     for (const auto& user : users.all()) {
-        auto* item = new QTreeWidgetItem(m_logins, { user.name, roleName(user.role), describeServers(user) });
+        auto* item = new QTreeWidgetItem(m_logins, { user.name, describeAccess(user), describeServers(user) });
         item->setSelected(user.name == selected);
     }
     m_logins->resizeColumnToContents(1);
