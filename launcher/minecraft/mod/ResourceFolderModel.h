@@ -122,6 +122,11 @@ class ResourceFolderModel : public QAbstractListModel {
     const Resource& at(int index) const { return *m_resources.at(index).get(); }
     QList<Resource*> selectedResources(const QModelIndexList& indexes);
     QList<Resource*> allResources();
+    /// Copies stay valid when the folder is read again
+    QList<Resource::Ptr> sharedResources() const { return m_resources; }
+
+    /// Whether the folder is being read right now
+    bool isUpdating() const { return m_current_update_task != nullptr; }
 
     Resource::Ptr find(QString id);
 

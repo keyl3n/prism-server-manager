@@ -286,6 +286,7 @@ void CheckUpdate::checkResponse()
         Update update(mod->name(), {}, installed.isEmpty() ? tr("unknown") : installed, release->version, std::nullopt,
                       changelog(*release, installed), std::nullopt, task);
         update.providerName = "luckperms.net";
+        update.file = file.fileName();
         m_updates.push_back(std::move(update));
     }
     emitSucceeded();

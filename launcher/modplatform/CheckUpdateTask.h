@@ -30,6 +30,8 @@ class CheckUpdateTask : public Task {
         Task::Ptr download;
         bool enabled = true;
         QString providerName;
+        /// The installed file that is replaced
+        QString file;
 
        public:
         Update(QString name,
