@@ -586,6 +586,8 @@ set(SERVER_SOURCES
     server/BackupTasks.cpp
     server/ConfigFiles.h
     server/ConfigFiles.cpp
+    server/ConsoleCommands.h
+    server/ConsoleCommands.cpp
     server/ContentHistory.h
     server/ContentHistory.cpp
     server/ContentUpdates.h

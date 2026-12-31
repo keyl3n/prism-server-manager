@@ -124,7 +124,6 @@ class LogPage : public QWidget, public BasePage {
     /// Completes the word at the cursor of the command input; repeated calls cycle through the matches
     void completeCommand();
     QStringList completionCandidates(bool firstWord) const;
-    void saveCommandHistory();
 
    private:
     Ui::LogPage* ui;

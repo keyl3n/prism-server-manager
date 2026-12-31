@@ -37,11 +37,10 @@
 
 #include <QComboBox>
 #include <QGridLayout>
-#include <QJsonArray>
-#include <QJsonDocument>
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QPushButton>
+#include "server/ConsoleCommands.h"
 #include "server/ServerInstance.h"
 #include "LogPage.h"
 #include "ui_LogPage.h"
@@ -60,33 +59,6 @@
 #include "ui/widgets/CrashBanner.h"
 
 #include <BuildConfig.h>
-
-namespace {
-// commands of the Java server, plus the most used ones of popular server software
-const QStringList s_javaCommands = {
-    "advancement", "attribute", "ban",        "ban-ip",   "banlist",     "bossbar",        "clear",       "clone",
-    "damage",      "data",      "datapack",   "debug",    "defaultgamemode", "deop",       "difficulty",  "effect",
-    "enchant",     "execute",   "experience", "fill",     "fillbiome",   "forceload",      "function",    "gamemode",
-    "gamerule",    "give",      "help",       "item",     "jfr",         "kick",           "kill",        "list",
-    "locate",      "loot",      "me",         "msg",      "op",          "pardon",         "pardon-ip",   "particle",
-    "perf",        "place",     "playsound",  "random",   "recipe",      "reload",         "ride",        "save-all",
-    "save-off",    "save-on",   "say",        "schedule", "scoreboard",  "seed",           "setblock",    "setidletimeout",
-    "setworldspawn", "spawnpoint", "spectate", "spreadplayers", "stop",  "stopsound",      "summon",      "tag",
-    "team",        "teammsg",   "teleport",   "tell",     "tellraw",     "tick",           "time",        "title",
-    "tm",          "tp",        "transfer",   "trigger",  "w",           "weather",        "whitelist",   "worldborder",
-    "xp",
-};
-const QStringList s_pluginServerCommands = { "plugins", "pl", "version", "ver", "tps", "mspt", "timings", "restart" };
-const QStringList s_velocityCommands = { "velocity", "server", "glist", "send", "shutdown", "end", "callback" };
-const QStringList s_bedrockCommands = {
-    "allowlist", "changesetting", "clear",    "clearspawnpoint", "clone",    "damage",  "deop",     "difficulty",
-    "effect",    "enchant",       "execute",  "fill",            "gamemode", "gamerule", "give",    "kick",
-    "kill",      "list",          "locate",   "me",              "msg",      "op",      "permission", "playsound",
-    "reload",    "save",          "say",      "scoreboard",      "setblock", "setmaxplayers", "setworldspawn",
-    "spawnpoint", "stop",         "summon",   "tag",             "teleport", "tell",    "tellraw",  "time",
-    "title",     "tp",            "transfer", "weather",         "xp",
-};
-}  // namespace
 
 void LogLevelFilterModel::setFilter(Filter filter)
 {
@@ -247,12 +219,7 @@ LogPage::LogPage(BaseInstance* instance, QWidget* parent) : QWidget(parent), ui(
         connect(m_commandInput, &QLineEdit::textEdited, this, [this] { m_completions.clear(); });
 
         // earlier commands of this server
-        auto history = QJsonDocument::fromJson(m_instance->settings()->get("ConsoleHistory").toString().toUtf8()).array();
-        for (const auto& entry : history) {
-            if (entry.isString()) {
-                m_commandHistory.append(entry.toString());
-            }
-        }
+        m_commandHistory = Server::consoleHistory(*static_cast<ServerInstance*>(m_instance));
         m_historyIndex = m_commandHistory.size();
         m_sendButton = new QPushButton(tr("Send"), this);
         if (grid) {
@@ -318,71 +285,20 @@ void LogPage::sendCommand()
     if (!m_commandInput) {
         return;
     }
-    auto command = m_commandInput->text().trimmed();
-    if (command.isEmpty()) {
+    auto& server = *static_cast<ServerInstance*>(m_instance);
+    if (!Server::sendConsoleCommand(server, m_commandInput->text())) {
         return;
     }
-    // commands typed into the server console don't take a leading slash
-    if (command.startsWith('/')) {
-        command = command.mid(1);
-    }
-    auto* server = static_cast<ServerInstance*>(m_instance);
-    if (!server->sendCommand(command)) {
-        return;
-    }
-    if (m_model) {
-        m_model->append(MessageLevel::Launcher, "> " + command);
-    }
-    m_commandHistory.removeAll(command);
-    m_commandHistory.append(command);
-    while (m_commandHistory.size() > 100) {
-        m_commandHistory.removeFirst();
-    }
+    m_commandHistory = Server::consoleHistory(server);
     m_historyIndex = m_commandHistory.size();
     m_commandInput->clear();
     m_completions.clear();
-    saveCommandHistory();
-}
-
-void LogPage::saveCommandHistory()
-{
-    m_instance->settings()->set("ConsoleHistory",
-                                QString::fromUtf8(QJsonDocument(QJsonArray::fromStringList(m_commandHistory)).toJson(QJsonDocument::Compact)));
 }
 
 QStringList LogPage::completionCandidates(bool firstWord) const
 {
-    auto* server = static_cast<ServerInstance*>(m_instance);
-    const auto type = server->serverType();
-    if (firstWord) {
-        if (type == Server::Type::Bedrock) {
-            return s_bedrockCommands;
-        }
-        if (type == Server::Type::Velocity) {
-            return s_velocityCommands;
-        }
-        QStringList commands = s_javaCommands;
-        switch (server->typeInfo().content) {
-            case Server::Content::Plugins:
-                commands << s_pluginServerCommands;
-                break;
-            case Server::Content::Mods:
-                if (type == Server::Type::Forge) {
-                    commands << "forge";
-                } else if (type == Server::Type::NeoForge) {
-                    commands << "neoforge";
-                }
-                break;
-            case Server::Content::None:
-                break;
-        }
-        return commands;
-    }
-    QStringList arguments = server->onlinePlayers();
-    if (Server::isJava(type) && !server->typeInfo().proxy) {
-        arguments << "@a" << "@e" << "@p" << "@r" << "@s";
-    }
-    return arguments;
+    const auto& server = *static_cast<ServerInstance*>(m_instance);
+    return firstWord ? Server::consoleCommands(server) : Server::commandArguments(server);
 }
 
 void LogPage::completeCommand()
