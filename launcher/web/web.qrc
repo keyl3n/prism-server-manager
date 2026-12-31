@@ -6,9 +6,11 @@
     <file alias="js/app.js">ui/js/app.js</file>
     <file alias="js/crashbanner.js">ui/js/crashbanner.js</file>
     <file alias="js/dialogs.js">ui/js/dialogs.js</file>
+    <file alias="js/download.js">ui/js/download.js</file>
     <file alias="js/logview.js">ui/js/logview.js</file>
     <file alias="js/main.js">ui/js/main.js</file>
     <file alias="js/pages/console.js">ui/js/pages/console.js</file>
+    <file alias="js/pages/content.js">ui/js/pages/content.js</file>
     <file alias="js/pages/luckperms.js">ui/js/pages/luckperms.js</file>
     <file alias="js/pages/overview.js">ui/js/pages/overview.js</file>
     <file alias="js/pages/players.js">ui/js/pages/players.js</file>
