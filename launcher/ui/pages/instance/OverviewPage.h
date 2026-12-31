@@ -43,9 +43,6 @@ class OverviewPage : public QWidget, public BasePage {
     void openedImpl() override;
     void closedImpl() override;
 
-    /// IPv4 addresses of this computer in its local networks
-    static QStringList localAddresses();
-
    private:
     void updateStatus();
     void updateUsage();
@@ -53,7 +50,6 @@ class OverviewPage : public QWidget, public BasePage {
     void updateAddresses();
     void lookUpPublicAddress();
     void testReachability();
-    QString addressWithPort(const QString& ip) const;
 
     ServerInstance* m_instance;
     QTimer m_clock;

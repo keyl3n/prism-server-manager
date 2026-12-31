@@ -26,7 +26,6 @@
 #include <QJsonObject>
 #include <QLabel>
 #include <QLocale>
-#include <QNetworkInterface>
 #include <QPushButton>
 #include <QThread>
 #include <QVBoxLayout>
@@ -34,6 +33,7 @@
 #include "Application.h"
 #include "MMCTime.h"
 #include "net/Download.h"
+#include "server/NetworkAddresses.h"
 #include "server/ServerInstance.h"
 #include "server/ServerMonitor.h"
 #include "server/ServerProperties.h"
@@ -55,15 +55,6 @@ QList<Sparkline::Point> toPoints(const QList<ServerMonitor::Sample>& samples)
 QString formatBytes(double bytes)
 {
     return QLocale().formattedDataSize(static_cast<qint64>(bytes), 1, QLocale::DataSizeTraditionalFormat);
-}
-
-bool isPrivateIPv4(const QHostAddress& address)
-{
-    const auto ip = address.toIPv4Address();
-    return (ip >> 24) == 10                     // 10.0.0.0/8
-           || (ip >> 20) == ((172 << 4) | 1)    // 172.16.0.0/12
-           || (ip >> 16) == ((192 << 8) | 168)  // 192.168.0.0/16
-           || (ip >> 22) == ((100 << 2) | 1);   // 100.64.0.0/10, used by VPNs like Tailscale
 }
 }  // namespace
 
@@ -143,7 +134,7 @@ OverviewPage::OverviewPage(ServerInstance* instance, QWidget* parent) : QWidget(
     layout->addStretch(1);
 
     connect(m_copyLocal, &QPushButton::clicked, this, [this] { GuiUtil::setClipboardText(m_localAddress->property("address").toString()); });
-    connect(m_copyPublic, &QPushButton::clicked, this, [this] { GuiUtil::setClipboardText(addressWithPort(m_publicIp)); });
+    connect(m_copyPublic, &QPushButton::clicked, this, [this] { GuiUtil::setClipboardText(Server::playerAddress(*m_instance, m_publicIp)); });
     connect(m_lookUpPublic, &QPushButton::clicked, this, &OverviewPage::lookUpPublicAddress);
     connect(m_test, &QPushButton::clicked, this, &OverviewPage::testReachability);
 
@@ -199,47 +190,6 @@ void OverviewPage::closedImpl()
 {
     m_clock.stop();
     m_instance->monitor()->watchTps(false);
-}
-
-QStringList OverviewPage::localAddresses()
-{
-    // virtual adapters of virtual machines and containers are not where players come from
-    static const QStringList s_virtual = { "virtualbox", "vmware", "vethernet", "hyper-v", "wsl", "docker", "virbr", "veth", "br-", "bluetooth" };
-    QStringList preferred;
-    QStringList others;
-    for (const auto& iface : QNetworkInterface::allInterfaces()) {
-        const auto flags = iface.flags();
-        if (!flags.testFlag(QNetworkInterface::IsUp) || !flags.testFlag(QNetworkInterface::IsRunning) ||
-            flags.testFlag(QNetworkInterface::IsLoopBack) || iface.type() == QNetworkInterface::Virtual) {
-            continue;
-        }
-        const auto name = (iface.humanReadableName() + " " + iface.name()).toLower();
-        if (std::any_of(s_virtual.begin(), s_virtual.end(), [&](const QString& word) { return name.contains(word); })) {
-            continue;
-        }
-        for (const auto& entry : iface.addressEntries()) {
-            const auto ip = entry.ip();
-            if (ip.protocol() != QAbstractSocket::IPv4Protocol || ip.isLoopback() || ip.isLinkLocal()) {
-                continue;
-            }
-            (isPrivateIPv4(ip) ? preferred : others).append(ip.toString());
-        }
-    }
-    return preferred + others;
-}
-
-QString OverviewPage::addressWithPort(const QString& ip) const
-{
-    const int port = m_instance->serverPort();
-    const auto host = ip.contains(':') ? QString("[%1]").arg(ip) : ip;
-    if (port == m_instance->typeInfo().defaultPort) {
-        return host;
-    }
-    if (m_instance->serverType() == Server::Type::Bedrock) {
-        // Bedrock clients take the port in a field of its own
-        return tr("%1, port %2").arg(host).arg(port);
-    }
-    return QString("%1:%2").arg(host).arg(port);
 }
 
 void OverviewPage::updateStatus()
@@ -346,7 +296,7 @@ void OverviewPage::updateAddresses()
     if (!bind.isEmpty()) {
         local = bind;
     } else {
-        auto addresses = localAddresses();
+        auto addresses = Server::localAddresses();
         if (!addresses.isEmpty()) {
             local = addresses.takeFirst();
             alternatives = addresses;
@@ -357,12 +307,12 @@ void OverviewPage::updateAddresses()
         m_localAddress->setProperty("address", QString());
         m_copyLocal->setEnabled(false);
     } else {
-        auto text = addressWithPort(local);
+        auto text = Server::playerAddress(*m_instance, local);
         m_localAddress->setProperty("address", text);
         if (!alternatives.isEmpty()) {
             QStringList others;
             for (const auto& address : alternatives) {
-                others << addressWithPort(address);
+                others << Server::playerAddress(*m_instance, address);
             }
             text += "  " + tr("(also %1)").arg(others.join(", "));
         }
@@ -402,7 +352,7 @@ void OverviewPage::lookUpPublicAddress()
             return;
         }
         m_publicIp = ip;
-        m_publicAddress->setText(addressWithPort(ip));
+        m_publicAddress->setText(Server::playerAddress(*m_instance, ip));
         m_copyPublic->setEnabled(true);
         m_test->setEnabled(m_instance->serverState() == ServerInstance::ServerState::Running);
     });

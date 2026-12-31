@@ -601,6 +601,8 @@ set(SERVER_SOURCES
     server/LuckPerms.cpp
     server/LuckPermsUpdate.h
     server/LuckPermsUpdate.cpp
+    server/NetworkAddresses.h
+    server/NetworkAddresses.cpp
     server/Notifier.h
     server/Notifier.cpp
     server/TabPlugin.h
