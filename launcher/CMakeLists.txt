@@ -597,6 +597,8 @@ set(SERVER_SOURCES
     server/ServerApis.h
     server/ServerBackups.h
     server/ServerBackups.cpp
+    server/KnownPlayers.h
+    server/KnownPlayers.cpp
     server/LuckPerms.h
     server/LuckPerms.cpp
     server/LuckPermsUpdate.h

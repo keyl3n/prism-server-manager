@@ -19,7 +19,6 @@
 #include "PlayersPage.h"
 
 #include <QCheckBox>
-#include <QDir>
 #include <QFileInfo>
 #include <QFileSystemWatcher>
 #include <QHBoxLayout>
@@ -33,7 +32,6 @@
 #include <QLocale>
 #include <QMenu>
 #include <QPushButton>
-#include <QSet>
 #include <QTabWidget>
 #include <QTimer>
 #include <QTreeWidget>
@@ -44,7 +42,6 @@
 #include "FileSystem.h"
 #include "MMCTime.h"
 #include "net/ApiDownload.h"
-#include "server/PlayerData.h"
 #include "server/PlayerHeads.h"
 #include "server/PlayerHistory.h"
 #include "server/ServerApis.h"
@@ -56,21 +53,6 @@
 using Server::PlayerList;
 
 namespace {
-QString listTitle(PlayerList list)
-{
-    switch (list) {
-        case PlayerList::Operators:
-            return QObject::tr("Operators");
-        case PlayerList::Whitelist:
-            return QObject::tr("Whitelist");
-        case PlayerList::BannedPlayers:
-            return QObject::tr("Banned Players");
-        case PlayerList::BannedIps:
-            return QObject::tr("Banned IPs");
-    }
-    return {};
-}
-
 QStringList listColumns(PlayerList list)
 {
     switch (list) {
@@ -128,7 +110,7 @@ PlayersPage::PlayersPage(ServerInstance* instance, QWidget* parent) : QWidget(pa
         m_tabs.append(ListTab{ list });
     }
     for (auto& listTab : m_tabs) {
-        tabs->addTab(createListTab(listTab), listTitle(listTab.list));
+        tabs->addTab(createListTab(listTab), Server::playerListTitle(listTab.list));
     }
 
     m_watcher = new QFileSystemWatcher(this);
@@ -264,11 +246,6 @@ PlayersPage::ListTab& PlayersPage::tab(PlayerList list)
     Q_UNREACHABLE();
 }
 
-QString PlayersPage::listPath(PlayerList list) const
-{
-    return FS::PathCombine(m_instance->gameRoot(), Server::playerListFileName(list));
-}
-
 bool PlayersPage::isRunning() const
 {
     return m_instance->serverState() == ServerInstance::ServerState::Running;
@@ -301,12 +278,12 @@ void PlayersPage::refresh()
     QStringList errors;
     for (auto& listTab : m_tabs) {
         QString error;
-        if (!Server::readPlayerList(listPath(listTab.list), listTab.list, listTab.entries, &error)) {
+        if (!Server::readPlayerList(Server::playerListPath(*m_instance, listTab.list), listTab.list, listTab.entries, &error)) {
             errors << error;
         }
         fillTree(listTab);
         // files are replaced on save, which drops them from the watcher
-        auto path = listPath(listTab.list);
+        auto path = Server::playerListPath(*m_instance, listTab.list);
         if (QFileInfo::exists(path) && !m_watcher->files().contains(path)) {
             m_watcher->addPath(path);
         }
@@ -411,13 +388,13 @@ void PlayersPage::addTo(PlayerList list)
 {
     bool ok = false;
     const bool ip = list == PlayerList::BannedIps;
-    auto value = QInputDialog::getText(this, listTitle(list), ip ? tr("IP address to ban:") : tr("Player name:"), QLineEdit::Normal, {}, &ok)
+    auto value = QInputDialog::getText(this, Server::playerListTitle(list), ip ? tr("IP address to ban:") : tr("Player name:"), QLineEdit::Normal, {}, &ok)
                      .trimmed();
     if (!ok || value.isEmpty()) {
         return;
     }
     if (ip ? !Server::isValidIp(value) : !Server::isValidPlayerName(value)) {
-        CustomMessageBox::selectable(this, listTitle(list),
+        CustomMessageBox::selectable(this, Server::playerListTitle(list),
                                      ip ? tr("\"%1\" is not a valid IP address.").arg(value)
                                         : tr("\"%1\" is not a valid player name. Names have 1 to 16 letters, digits or underscores.").arg(value),
                                      QMessageBox::Warning)
@@ -426,7 +403,7 @@ void PlayersPage::addTo(PlayerList list)
     }
     QString reason;
     if (isBanList(list)) {
-        reason = QInputDialog::getText(this, listTitle(list), tr("Reason (optional):"), QLineEdit::Normal, {}, &ok).trimmed();
+        reason = QInputDialog::getText(this, Server::playerListTitle(list), tr("Reason (optional):"), QLineEdit::Normal, {}, &ok).trimmed();
         if (!ok) {
             return;
         }
@@ -449,28 +426,8 @@ void PlayersPage::addTo(PlayerList list, const QString& nameOrIp, const QString&
 
 void PlayersPage::addOffline(PlayerList list, const QString& nameOrIp, const QString& uuid, const QString& reason)
 {
-    auto& listTab = tab(list);
-    // re-read so nothing the server wrote in the meantime is lost
-    QString error;
-    if (!Server::readPlayerList(listPath(list), list, listTab.entries, &error)) {
-        CustomMessageBox::selectable(this, listTitle(list), tr("Couldn't read %1: %2").arg(Server::playerListFileName(list), error),
-                                     QMessageBox::Critical)
-            ->show();
-        return;
-    }
-    listTab.entries.removeIf([&](const Server::PlayerEntry& entry) {
-        return entry.key(list).compare(nameOrIp, Qt::CaseInsensitive) == 0 || (!uuid.isEmpty() && entry.uuid == uuid);
-    });
-    auto entry = Server::makePlayerEntry(list, nameOrIp, uuid, reason);
-    if (list == PlayerList::Operators) {
-        Server::ServerProperties props;
-        props.load(m_instance->serverPropertiesPath());
-        entry.level = props.intValue("op-permission-level", 4);
-    }
-    listTab.entries.append(entry);
-    if (!Server::writePlayerList(listPath(list), list, listTab.entries)) {
-        CustomMessageBox::selectable(this, listTitle(list), tr("Couldn't save %1.").arg(Server::playerListFileName(list)), QMessageBox::Critical)
-            ->show();
+    if (const auto problem = Server::addToPlayerList(*m_instance, list, nameOrIp, uuid, reason); !problem.isEmpty()) {
+        CustomMessageBox::selectable(this, Server::playerListTitle(list), problem, QMessageBox::Critical)->show();
     }
     refresh();
 }
@@ -490,18 +447,8 @@ void PlayersPage::removeSelected(ListTab& listTab)
         }
         return;
     }
-    QString error;
-    if (!Server::readPlayerList(listPath(listTab.list), listTab.list, listTab.entries, &error)) {
-        CustomMessageBox::selectable(this, listTitle(listTab.list), tr("Couldn't read %1: %2").arg(Server::playerListFileName(listTab.list), error),
-                                     QMessageBox::Critical)
-            ->show();
-        return;
-    }
-    const auto list = listTab.list;
-    listTab.entries.removeIf([&](const Server::PlayerEntry& entry) { return keys.contains(entry.key(list)); });
-    if (!Server::writePlayerList(listPath(list), list, listTab.entries)) {
-        CustomMessageBox::selectable(this, listTitle(list), tr("Couldn't save %1.").arg(Server::playerListFileName(list)), QMessageBox::Critical)
-            ->show();
+    if (const auto problem = Server::removeFromPlayerList(*m_instance, listTab.list, keys); !problem.isEmpty()) {
+        CustomMessageBox::selectable(this, Server::playerListTitle(listTab.list), problem, QMessageBox::Critical)->show();
     }
     refresh();
 }
@@ -556,7 +503,7 @@ void PlayersPage::setWhitelistEnabled(bool enabled)
     props.load(m_instance->serverPropertiesPath());
     props.setValue("white-list", enabled ? "true" : "false");
     if (!props.save(m_instance->serverPropertiesPath())) {
-        CustomMessageBox::selectable(this, listTitle(PlayerList::Whitelist), tr("Couldn't save the server properties."), QMessageBox::Critical)
+        CustomMessageBox::selectable(this, Server::playerListTitle(PlayerList::Whitelist), tr("Couldn't save the server properties."), QMessageBox::Critical)
             ->show();
     }
     refresh();
@@ -593,99 +540,7 @@ QWidget* PlayersPage::createAllPlayersTab()
 
 void PlayersPage::refreshKnownPlayers()
 {
-    QHash<QString, KnownPlayer> players;
-    auto add = [&players](const QString& name, const QString& uuid) -> KnownPlayer& {
-        auto& player = players[name.toLower()];
-        if (player.name.isEmpty()) {
-            player.name = name;
-        }
-        if (player.uuid.isEmpty() && !uuid.isEmpty()) {
-            player.uuid = uuid.toLower();
-        }
-        return player;
-    };
-
-    // names and UUIDs the server looked up
-    QFile cache(FS::PathCombine(m_instance->gameRoot(), "usercache.json"));
-    if (cache.open(QIODevice::ReadOnly)) {
-        for (const auto& value : QJsonDocument::fromJson(cache.readAll()).array()) {
-            const auto object = value.toObject();
-            const auto name = object.value("name").toString();
-            if (!name.isEmpty()) {
-                add(name, object.value("uuid").toString());
-            }
-        }
-    }
-    for (const auto& listTab : m_tabs) {
-        if (listTab.list == PlayerList::BannedIps) {
-            continue;
-        }
-        for (const auto& entry : listTab.entries) {
-            if (!entry.name.isEmpty()) {
-                add(entry.name, entry.uuid).lists << listTitle(listTab.list);
-            }
-        }
-    }
-    for (const auto& record : m_instance->playerHistory()->records()) {
-        auto& player = add(record.name, {});
-        player.firstSeen = record.firstSeen;
-        player.lastSeen = record.lastSeen;
-        player.lastIp = record.lastIp;
-        player.sessions = record.sessions;
-        player.playSeconds = record.onlineSeconds > 0 ? record.onlineSeconds : -1;
-    }
-    for (const auto& name : m_instance->onlinePlayers()) {
-        add(name, {}).online = true;
-    }
-
-    // offline mode servers make the UUIDs up from the names
-    Server::ServerProperties props;
-    props.load(m_instance->serverPropertiesPath());
-    const bool onlineMode = props.boolValue("online-mode", true);
-    for (auto& player : players) {
-        if (player.uuid.isEmpty() && !onlineMode) {
-            player.uuid = Server::offlinePlayerUuid(player.name);
-        }
-    }
-
-    // players with a data file nobody named yet
-    const auto files = Server::PlayerFiles::of(m_instance->worldDir());
-    const QDir playerData(files.dataFolder);
-    QSet<QString> knownUuids;
-    for (const auto& player : players) {
-        knownUuids.insert(player.uuid);
-    }
-    for (const auto& file : playerData.entryInfoList({ "*.dat" }, QDir::Files)) {
-        const auto uuid = file.completeBaseName().toLower();
-        if (knownUuids.contains(uuid)) {
-            continue;
-        }
-        auto data = Server::PlayerData::load(file.absoluteFilePath());
-        auto name = data ? data->lastKnownName() : QString();
-        add(name.isEmpty() ? uuid : name, uuid);
-    }
-
-    // the statistics know the play time best, the data files when someone was last there
-    const auto statsFolder = files.statsFolder;
-    for (auto& player : players) {
-        if (player.uuid.isEmpty()) {
-            continue;
-        }
-        if (auto stats = Server::PlayerStats::load(FS::PathCombine(statsFolder, player.uuid + ".json"))) {
-            auto seconds = stats->playTimeSeconds();
-            if (seconds >= 0) {
-                player.playSeconds = seconds;
-            }
-        }
-        if (!player.lastSeen.isValid()) {
-            QFileInfo dataFile(playerData.absoluteFilePath(player.uuid + ".dat"));
-            if (dataFile.exists()) {
-                player.lastSeen = dataFile.lastModified();
-            }
-        }
-    }
-
-    m_known = players.values();
+    m_known = Server::knownPlayers(*m_instance);
     m_allPlayers->setSortingEnabled(false);
     m_allPlayers->clear();
     for (const auto& player : m_known) {
@@ -694,7 +549,9 @@ void PlayersPage::refreshKnownPlayers()
         item->setText(0, player.name);
         item->setToolTip(0, player.uuid.isEmpty() ? tr("UUID unknown") : player.uuid);
         QStringList status{ player.online ? tr("Online") : tr("Offline") };
-        status << player.lists;
+        for (const auto list : player.lists) {
+            status << Server::playerListTitle(list);
+        }
         item->setText(1, status.join(", "));
         if (player.playSeconds >= 0) {
             item->setText(2, Time::prettifyDuration(player.playSeconds));
@@ -734,17 +591,7 @@ void PlayersPage::refreshHeads()
 
 QString PlayersPage::uuidFor(const QString& name) const
 {
-    for (const auto& player : m_known) {
-        if (player.name.compare(name, Qt::CaseInsensitive) == 0 && !player.uuid.isEmpty()) {
-            return player.uuid;
-        }
-    }
-    Server::ServerProperties props;
-    props.load(m_instance->serverPropertiesPath());
-    if (!props.boolValue("online-mode", true)) {
-        return Server::offlinePlayerUuid(name);
-    }
-    return {};
+    return Server::uuidOfPlayer(*m_instance, m_known, name);
 }
 
 void PlayersPage::showPlayerMenu(const QString& name, const QPoint& globalPosition)

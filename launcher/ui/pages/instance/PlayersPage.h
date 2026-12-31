@@ -25,6 +25,7 @@
 #include <functional>
 
 #include "net/NetJob.h"
+#include "server/KnownPlayers.h"
 #include "server/PlayerLists.h"
 #include "ui/pages/BasePage.h"
 
@@ -61,19 +62,6 @@ class PlayersPage : public QWidget, public BasePage {
     void scheduleRefresh();
 
    private:
-    /// a player the server has seen, with what is known about them
-    struct KnownPlayer {
-        QString name;
-        QString uuid;
-        bool online = false;
-        QStringList lists;
-        QDateTime firstSeen;
-        QDateTime lastSeen;
-        QString lastIp;
-        qint64 playSeconds = -1;
-        int sessions = 0;
-    };
-
     struct ListTab {
         Server::PlayerList list;
         QTreeWidget* tree = nullptr;
@@ -92,7 +80,6 @@ class PlayersPage : public QWidget, public BasePage {
     QWidget* createListTab(ListTab& tab);
     void fillTree(ListTab& tab);
     ListTab& tab(Server::PlayerList list);
-    QString listPath(Server::PlayerList list) const;
     bool isRunning() const;
 
     void addTo(Server::PlayerList list);
@@ -111,7 +98,7 @@ class PlayersPage : public QWidget, public BasePage {
     QList<QPushButton*> m_onlineButtons;
     QCheckBox* m_whitelistEnabled = nullptr;
     QTreeWidget* m_allPlayers = nullptr;
-    QList<KnownPlayer> m_known;
+    QList<Server::KnownPlayer> m_known;
     QLabel* m_hint = nullptr;
     QFileSystemWatcher* m_watcher = nullptr;
     QTimer* m_refreshTimer = nullptr;
