@@ -19,8 +19,9 @@ export class MainWindow {
             const place = user.getBoundingClientRect();
             menu(place.right, place.bottom, [{ text: "Log Out", icon: "status-bad", action: logOut }]);
         });
+        this.add = button("Add Server...", { icon: "new", className: "tool", hidden: true, onclick: () => addServer() });
         const toolbar = h("div", { class: "toolbar", role: "toolbar" },
-            write && button("Add Server...", { icon: "new", className: "tool", onclick: () => addServer() }),
+            this.add,
             this.stopAll,
             session.isAdmin && button("Settings...", { icon: "settings", className: "tool", onclick: () => panelSettings() }),
             button("Help", { icon: "help", className: "tool", onclick: () => this.about() }), stretch(), user);
@@ -54,11 +55,12 @@ export class MainWindow {
     update() {
         const server = findServer(selected);
         this.stopAll.disabled = state.running === 0;
+        this.add.hidden = !state.mayAddServers;
         this.jobs.textContent = describeJobs();
         this.status.textContent = server ? `${server.name}, ${server.status}` : `${plural(state.servers.length, "server", "servers")}, ${state.running} running`;
         document.title = (state.running > 0 ? `(${state.running}) ` : "") + session.app;
         // nothing is drawn again while nothing changes, so nothing flickers
-        const fingerprint = JSON.stringify([state.servers, [...collapsed], selected]);
+        const fingerprint = JSON.stringify([state.servers, state.mayAddServers, [...collapsed], selected]);
         if (fingerprint === this.fingerprint) {
             return;
         }
@@ -70,7 +72,7 @@ export class MainWindow {
     showServers() {
         if (state.servers.length === 0) {
             replace(this.view, h("div", { class: "empty-view" }, h("p", {}, "There are no servers yet."),
-                session.canWrite && button("Add Server...", { icon: "new", onclick: () => addServer() })));
+                state.mayAddServers && button("Add Server...", { icon: "new", onclick: () => addServer() })));
             return;
         }
         const groups = new Map();
@@ -139,9 +141,9 @@ export class MainWindow {
             { text: "Rename...", icon: "rename", action: () => this.rename(server) },
             { text: "Change Icon...", icon: "appearance", action: () => chooseIcon(server) },
             { text: "Change Group...", icon: "tag", action: () => changeGroup(server) },
-            { text: "Copy...", icon: "copy", disabled: server.running, action: () => copyServer(server) },
+            state.mayAddServers && { text: "Copy...", icon: "copy", disabled: server.running, action: () => copyServer(server) },
             { text: "Delete", icon: "delete", disabled: server.running, action: () => deleteServer(server) },
-        ];
+        ].filter((action) => action !== false);
     }
 
     showSide(server) {

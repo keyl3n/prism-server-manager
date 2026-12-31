@@ -4,7 +4,7 @@
 import { ApiError, get, post } from "/js/api.js";
 import { attempt, dialog, h, image, message, plural, scale, toast } from "/js/ui.js";
 
-export const state = { servers: [], groups: [], jobs: [], running: 0, connected: true, loaded: false };
+export const state = { servers: [], groups: [], jobs: [], running: 0, mayAddServers: false, connected: true, loaded: false };
 
 const listeners = new Set();
 let timer;

@@ -225,6 +225,7 @@ void addServerListRoutes(Router& router, Services& services)
         call->ok({ { "servers", servers },
                    { "groups", visibleGroups(*call) },
                    { "running", running },
+                   { "mayAddServers", call->mayAddServers },
                    { "jobs", services.jobs.toJson(*call) } });
     });
 
