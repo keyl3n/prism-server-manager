@@ -10,9 +10,11 @@
     <file alias="js/main.js">ui/js/main.js</file>
     <file alias="js/pages/console.js">ui/js/pages/console.js</file>
     <file alias="js/pages/overview.js">ui/js/pages/overview.js</file>
+    <file alias="js/pages/players.js">ui/js/pages/players.js</file>
     <file alias="js/pages/properties.js">ui/js/pages/properties.js</file>
     <file alias="js/pages/software.js">ui/js/pages/software.js</file>
     <file alias="js/panel.js">ui/js/panel.js</file>
+    <file alias="js/playerdata.js">ui/js/playerdata.js</file>
     <file alias="js/server.js">ui/js/server.js</file>
     <file alias="js/sparkline.js">ui/js/sparkline.js</file>
     <file alias="js/state.js">ui/js/state.js</file>
