@@ -78,7 +78,14 @@ QString roleName(Role role)
 
 QString describeAccess(const Web::User& user)
 {
-    return user.role == Role::Write && !user.addsServers ? QObject::tr("%1 (can't add servers)").arg(roleName(user.role)) : roleName(user.role);
+    const auto role = roleName(user.role);
+    if (user.role != Role::Write || (user.addsServers && user.deletesServers)) {
+        return role;
+    }
+    const auto text = user.deletesServers ? QObject::tr("%1 (can't add servers)")
+                      : user.addsServers  ? QObject::tr("%1 (can't delete servers)")
+                                          : QObject::tr("%1 (can't add or delete servers)");
+    return text.arg(role);
 }
 
 /// Which servers a login gets to see, in a few words
@@ -141,6 +148,9 @@ WebLoginDialog::WebLoginDialog(const Web::Users& users, const Web::User* user, Q
     m_addsServers = new QCheckBox(tr("Can add &new servers and copy existing ones"), this);
     m_addsServers->setChecked(!user || user->addsServers);
     form->addRow(m_addsServers);
+    m_deletesServers = new QCheckBox(tr("Can &delete servers"), this);
+    m_deletesServers->setChecked(!user || user->deletesServers);
+    form->addRow(m_deletesServers);
     addServers(user ? user->limit() : std::nullopt);
     connect(m_role, &QComboBox::currentIndexChanged, this, &WebLoginDialog::updateControls);
     connect(m_which, &QComboBox::currentIndexChanged, this, &WebLoginDialog::updateControls);
@@ -192,6 +202,7 @@ void WebLoginDialog::updateControls()
     m_description->setText(roleTexts().value(m_role->currentIndex()).description);
     const auto role = static_cast<Role>(m_role->currentData().toInt());
     m_addsServers->setVisible(role == Role::Write);
+    m_deletesServers->setVisible(role == Role::Write);
     // admins could give themselves access to all of them anyway
     const bool admin = role == Role::Admin;
     m_serversLabel->setVisible(!admin);
@@ -239,6 +250,7 @@ void WebLoginDialog::accept()
     if (problem.isEmpty()) {
         m_users.setServers(name, chosenServers());
         m_users.setAddsServers(name, m_addsServers->isChecked());
+        m_users.setDeletesServers(name, m_deletesServers->isChecked());
         QDialog::accept();
         return;
     }

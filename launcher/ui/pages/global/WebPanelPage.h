@@ -60,6 +60,7 @@ class WebLoginDialog : public QDialog {
     QComboBox* m_role;
     QLabel* m_description;
     QCheckBox* m_addsServers;
+    QCheckBox* m_deletesServers;
     QLabel* m_serversLabel;
     QComboBox* m_which;
     QListWidget* m_servers;
