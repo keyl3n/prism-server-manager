@@ -8,6 +8,18 @@
 
 #include "net/ApiDownload.h"
 
+namespace {
+/// CurseForge puts its lists in "data", Hangar in "result", and Modrinth in nothing
+QJsonArray versionList(const QJsonDocument& doc)
+{
+    if (!doc.isObject()) {
+        return doc.array();
+    }
+    const auto object = doc.object();
+    return object[object.contains("result") ? "result" : "data"].toArray();
+}
+}  // namespace
+
 Task::Ptr ResourceAPI::searchProjects(SearchArgs&& args, Callback<QList<ModPlatform::IndexedPack::Ptr>>&& callbacks) const
 {
     auto search_url_optional = getSearchURL(args);
@@ -100,7 +112,7 @@ Task::Ptr ResourceAPI::getProjectVersions(VersionSearchArgs&& args, Callback<QVe
 
         QVector<ModPlatform::IndexedVersion> unsortedVersions;
         try {
-            auto arr = doc.isObject() ? doc.object()["data"].toArray() : doc.array();
+            auto arr = versionList(doc);
 
             for (auto versionIter : arr) {
                 auto obj = versionIter.toObject();
@@ -222,7 +234,7 @@ Task::Ptr ResourceAPI::getDependencyVersion(DependencySearchArgs&& args, Callbac
         if (args.dependency.version.length() != 0 && doc.isObject()) {
             arr.append(doc.object());
         } else {
-            arr = doc.isObject() ? doc.object()["data"].toArray() : doc.array();
+            arr = versionList(doc);
         }
 
         QVector<ModPlatform::IndexedVersion> versions;

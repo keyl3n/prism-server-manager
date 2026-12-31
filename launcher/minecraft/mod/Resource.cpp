@@ -99,8 +99,10 @@ auto Resource::provider() const -> QString
 
 auto Resource::homepage() const -> QString
 {
-    if (metadata())
-        return ModPlatform::getMetaURL(metadata()->provider, metadata()->project_id);
+    if (metadata()) {
+        const bool usesSlug = metadata()->provider == ModPlatform::ResourceProvider::HANGAR;
+        return ModPlatform::getMetaURL(metadata()->provider, usesSlug ? QVariant(metadata()->slug) : metadata()->project_id);
+    }
 
     return {};
 }
