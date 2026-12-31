@@ -659,6 +659,8 @@ set(SERVER_SOURCES
 set(WEB_SOURCES
     web/HttpServer.h
     web/HttpServer.cpp
+    web/Jobs.h
+    web/Jobs.cpp
     web/Mask.h
     web/Mask.cpp
     web/Router.h
