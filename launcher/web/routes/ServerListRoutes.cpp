@@ -226,6 +226,7 @@ void addServerListRoutes(Router& router, Services& services)
                    { "groups", visibleGroups(*call) },
                    { "running", running },
                    { "mayAddServers", call->mayAddServers },
+                   { "mayDeleteServers", call->mayDeleteServers },
                    { "jobs", services.jobs.toJson(*call) } });
     });
 

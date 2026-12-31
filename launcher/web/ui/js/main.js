@@ -60,7 +60,7 @@ export class MainWindow {
         this.status.textContent = server ? `${server.name}, ${server.status}` : `${plural(state.servers.length, "server", "servers")}, ${state.running} running`;
         document.title = (state.running > 0 ? `(${state.running}) ` : "") + session.app;
         // nothing is drawn again while nothing changes, so nothing flickers
-        const fingerprint = JSON.stringify([state.servers, state.mayAddServers, [...collapsed], selected]);
+        const fingerprint = JSON.stringify([state.servers, state.mayAddServers, state.mayDeleteServers, [...collapsed], selected]);
         if (fingerprint === this.fingerprint) {
             return;
         }
@@ -142,7 +142,7 @@ export class MainWindow {
             { text: "Change Icon...", icon: "appearance", action: () => chooseIcon(server) },
             { text: "Change Group...", icon: "tag", action: () => changeGroup(server) },
             state.mayAddServers && { text: "Copy...", icon: "copy", disabled: server.running, action: () => copyServer(server) },
-            { text: "Delete", icon: "delete", disabled: server.running, action: () => deleteServer(server) },
+            state.mayDeleteServers && { text: "Delete", icon: "delete", disabled: server.running, action: () => deleteServer(server) },
         ].filter((action) => action !== false);
     }
 
@@ -209,7 +209,7 @@ export class MainWindow {
             location.hash = serverAddress(server.id);
         } else if (event.key === "F2" && session.canWrite) {
             this.rename(server);
-        } else if (event.key === "Delete" && session.canWrite && !server.running) {
+        } else if (event.key === "Delete" && state.mayDeleteServers && !server.running) {
             deleteServer(server);
         }
     }
