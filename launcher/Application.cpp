@@ -62,6 +62,7 @@
 #include "ui/pages/global/JavaPage.h"
 #include "ui/pages/global/LanguagePage.h"
 #include "ui/pages/global/LauncherPage.h"
+#include "ui/pages/global/NotificationsPage.h"
 #include "ui/pages/global/ServerPage.h"
 #include "ui/pages/global/ProxyPage.h"
 
@@ -834,6 +835,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             m_globalSettingsProvider->addPage<LanguagePage>();
             m_globalSettingsProvider->addPage<AppearancePage>();
             m_globalSettingsProvider->addPage<ServerPage>();
+            m_globalSettingsProvider->addPage<NotificationsPage>();
             m_globalSettingsProvider->addPage<JavaPage>();
             m_globalSettingsProvider->addPage<APIPage>();
             m_globalSettingsProvider->addPage<ExternalToolsPage>();

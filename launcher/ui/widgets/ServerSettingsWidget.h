@@ -25,6 +25,7 @@ class SettingsObject;
 class JavaSettingsWidget;
 class CustomCommands;
 class EnvironmentVariables;
+class NotificationSettingsWidget;
 class QCheckBox;
 class QGroupBox;
 class QLineEdit;
@@ -67,4 +68,6 @@ class ServerSettingsWidget : public QWidget {
     JavaSettingsWidget* m_java = nullptr;
     CustomCommands* m_customCommands = nullptr;
     EnvironmentVariables* m_environment = nullptr;
+    // the global ones have a page of their own
+    NotificationSettingsWidget* m_notifications = nullptr;
 };

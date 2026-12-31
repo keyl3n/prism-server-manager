@@ -36,6 +36,7 @@
 #include "ui/widgets/CustomCommands.h"
 #include "ui/widgets/EnvironmentVariables.h"
 #include "ui/widgets/JavaSettingsWidget.h"
+#include "ui/widgets/NotificationSettingsWidget.h"
 
 namespace {
 QWidget* scrollable(QWidget* content, QWidget* parent)
@@ -121,6 +122,11 @@ ServerSettingsWidget::ServerSettingsWidget(ServerInstance* instance, QWidget* pa
     m_environment = new EnvironmentVariables(m_tabs);
     m_tabs->addTab(m_environment, tr("Environment Variables"));
 
+    if (m_instance) {
+        m_notifications = new NotificationSettingsWidget(m_instance, nullptr);
+        m_tabs->addTab(scrollable(m_notifications, m_tabs), tr("Notifications"));
+    }
+
     loadSettings();
 }
 
@@ -156,6 +162,10 @@ void ServerSettingsWidget::loadSettings()
     m_customCommands->initialize(m_instance != nullptr, m_instance == nullptr || s->get("OverrideCommands").toBool(),
                                  s->get("PreLaunchCommand").toString(),
                                  s->get("WrapperCommand").toString(), s->get("PostExitCommand").toString());
+
+    if (m_notifications) {
+        m_notifications->loadSettings();
+    }
 
     m_environment->initialize(m_instance != nullptr, m_instance == nullptr || s->get("OverrideEnv").toBool(),
                               Json::toMap(s->get("Env").toString()));
@@ -216,6 +226,10 @@ void ServerSettingsWidget::saveSettings()
         s->reset("PreLaunchCommand");
         s->reset("WrapperCommand");
         s->reset("PostExitCommand");
+    }
+
+    if (m_notifications) {
+        m_notifications->saveSettings();
     }
 
     bool env = m_instance == nullptr || m_environment->override();
