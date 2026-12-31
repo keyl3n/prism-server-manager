@@ -655,6 +655,12 @@ set(SERVER_SOURCES
     server/UpdateChecker.cpp
 )
 
+# The web panel
+set(WEB_SOURCES
+    web/HttpServer.h
+    web/HttpServer.cpp
+)
+
 set(LOGIC_SOURCES
     ${CORE_SOURCES}
     ${NET_SOURCES}
@@ -674,6 +680,7 @@ set(LOGIC_SOURCES
     ${HANGAR_SOURCES}
     ${PACKWIZ_SOURCES}
     ${SERVER_SOURCES}
+    ${WEB_SOURCES}
 )
 
 if(APPLE AND Launcher_ENABLE_UPDATER)
