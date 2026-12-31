@@ -119,7 +119,7 @@ export const consolePage = {
 
         let state = "";
         return {
-            element: h("div", { class: "fill console" }, crash.element, log.tools, log.view, line, log.finder),
+            element: h("div", { class: "fill console" }, crash.element, log.tools, log.view, log.finder, line),
             update(server) {
                 input.disabled = enter.disabled = server.state !== "running" && server.state !== "starting";
                 if (server.state !== state && server.state === "running") {
