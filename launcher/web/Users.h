@@ -55,8 +55,11 @@ struct User {
     std::optional<QStringList> servers;
     /// Whether it may add and copy servers, if it has write access
     bool addsServers = true;
+    /// Whether it may delete servers, if it has write access
+    bool deletesServers = true;
 
     bool mayAddServers() const { return role == Role::Admin || (role == Role::Write && addsServers); }
+    bool mayDeleteServers() const { return role == Role::Admin || (role == Role::Write && deletesServers); }
     /// The servers it may know about, but admins always see everything
     std::optional<QStringList> limit() const { return role == Role::Admin ? std::nullopt : servers; }
 };
@@ -83,6 +86,8 @@ class Users {
     void setServers(const QString& name, const std::optional<QStringList>& servers);
     /// Decides whether a login with write access may add servers
     void setAddsServers(const QString& name, bool adds);
+    /// Decides whether a login with write access may delete servers
+    void setDeletesServers(const QString& name, bool deletes);
     /// Adds a server to those that a login sees. Returns whether that changed anything.
     bool shareServer(const QString& name, const QString& serverId);
     /// Takes a server away from everybody who doesn't see all of them. Returns whether that changed anything.

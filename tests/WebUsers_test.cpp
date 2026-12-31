@@ -151,6 +151,37 @@ class WebUsersTest : public QObject {
         }
     }
 
+    void deletingServers()
+    {
+        Users users;
+        for (const auto& [name, role] : { std::pair("Alex", Role::Write), std::pair("Steve", Role::ReadOnly), std::pair("Boss", Role::Admin) }) {
+            QCOMPARE(users.set(name, role, "long enough"), QString());
+        }
+        const auto may = [](const Users& all, const QString& name) { return all.find(name)->mayDeleteServers(); };
+        QVERIFY(may(users, "Alex"));
+        QVERIFY(!may(users, "Steve"));
+        QVERIFY(may(users, "Boss"));
+
+        // it has nothing to do with adding them
+        users.setDeletesServers("alex", false);
+        users.setDeletesServers("Boss", false);
+        for (const auto& all : { users, Users::fromJson(users.toJson()) }) {
+            QVERIFY(!may(all, "Alex"));
+            QVERIFY(all.find("Alex")->mayAddServers());
+            QVERIFY(may(all, "Boss"));
+        }
+        users.setAddsServers("Alex", false);
+        users.setDeletesServers("Alex", true);
+        const auto read = Users::fromJson(users.toJson());
+        QVERIFY(may(read, "Alex"));
+        QVERIFY(!read.find("Alex")->mayAddServers());
+
+        QVERIFY(may(Users::fromJson(R"([{"name":"x","role":"write","hash":"y"}])"), "x"));
+        for (const auto* broken : { "null", "1", "\"true\"", "{}" }) {
+            QVERIFY2(!may(Users::fromJson(QString(R"([{"name":"x","role":"write","hash":"y","deletesServers":%1}])").arg(broken)), "x"), broken);
+        }
+    }
+
     void otherServers()
     {
         const QString line = "Port 25565 is already used by the running server \"My \"secret\" server\". Change the port in the server properties of one of them.";
