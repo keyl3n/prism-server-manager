@@ -546,6 +546,8 @@ QList<bool> ServerInstance::handleServerOutput(const QStringList& lines)
     QStringList visible;
     visible.reserve(lines.size());
     auto players = m_onlinePlayers;
+    QStringList joined;
+    QStringList left;
     for (const auto& line : lines) {
         const bool consumed = m_monitor->consumeLine(line) || m_luckPerms->consumeLine(line);
         shown.append(!consumed);
@@ -570,10 +572,13 @@ QList<bool> ServerInstance::handleServerOutput(const QStringList& lines)
         if (event->kind == Server::Output::PlayerEvent::Kind::Joined) {
             if (!players.contains(event->name)) {
                 players.append(event->name);
+                joined.append(event->name);
             }
             m_history->playerJoined(event->name, event->ip);
         } else {
-            players.removeAll(event->name);
+            if (players.removeAll(event->name) > 0) {
+                left.append(event->name);
+            }
             m_history->playerLeft(event->name);
         }
     }
@@ -583,6 +588,12 @@ QList<bool> ServerInstance::handleServerOutput(const QStringList& lines)
         m_recentOutput.remove(0, m_recentOutput.size() - maxRecentOutput);
     }
     setOnlinePlayers(players);
+    for (const auto& name : joined) {
+        emit playerJoined(name);
+    }
+    for (const auto& name : left) {
+        emit playerLeft(name);
+    }
     if (!visible.isEmpty()) {
         emit serverOutput(visible);
     }

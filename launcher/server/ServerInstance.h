@@ -193,6 +193,8 @@ class ServerInstance : public BaseInstance {
     void onlinePlayersChanged(const QStringList& players);
     /// lines the server printed to its console
     void serverOutput(const QStringList& lines);
+    void playerJoined(const QString& name);
+    void playerLeft(const QString& name);
     /// the server crashed or couldn't be started, see lastCrash()
     void crashed();
     /// lastCrash() was set or cleared
