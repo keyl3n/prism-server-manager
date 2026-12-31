@@ -589,6 +589,8 @@ set(SERVER_SOURCES
     server/ContentUpdates.h
     server/ContentUpdateTask.h
     server/ContentUpdateTask.cpp
+    server/CrashAnalyzer.h
+    server/CrashAnalyzer.cpp
     server/Expected.h
     server/ServerApis.h
     server/ServerBackups.h
