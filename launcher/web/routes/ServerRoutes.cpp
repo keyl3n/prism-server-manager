@@ -258,6 +258,7 @@ void addServerRoutes(Router& router, Services& services)
         }
         call->ok();
     });
+    router.deletesServer();
 
     // --- reaching it from the internet ---
 
