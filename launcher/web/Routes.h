@@ -72,6 +72,7 @@ void addPlayerRoutes(Router& router, Services& services);
 void addLuckPermsRoutes(Router& router, Services& services);
 void addContentRoutes(Router& router, Services& services);
 void addDownloadRoutes(Router& router, Services& services);
+void addWorldRoutes(Router& router, Services& services);
 
 inline QString tr(const char* text)
 {

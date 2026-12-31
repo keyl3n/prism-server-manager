@@ -81,6 +81,7 @@ Panel::Panel(SettingsObject* settings) : m_settings(settings), m_services(std::m
     addLuckPermsRoutes(m_router, *m_services);
     addContentRoutes(m_router, *m_services);
     addDownloadRoutes(m_router, *m_services);
+    addWorldRoutes(m_router, *m_services);
 }
 
 Panel::~Panel()
