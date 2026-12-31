@@ -109,6 +109,7 @@
 #include "server/ServerBackups.h"
 #include "server/ServerInstance.h"
 #include "server/UpdateChecker.h"
+#include "web/Panel.h"
 #include "MTPixmapCache.h"
 
 #include "icons/IconList.h"
@@ -690,6 +691,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // Notifications on the desktop and on Discord, newer versions of plugins
         Server::Notifier::registerSettings(m_settings.get());
         Server::UpdateChecker::registerSettings(m_settings.get());
+        Web::Panel::registerSettings(m_settings.get());
 
         // Proxy Settings
         m_settings->registerSetting("ProxyType", "None");
@@ -960,6 +962,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 #endif
 
     connect(this, &Application::aboutToQuit, [this]() {
+        m_webPanel.reset();
         m_tray.reset();
         if (m_instances) {
             // save any remaining instance state
@@ -1247,6 +1250,9 @@ void Application::initServerServices()
 
     connect(m_contentUpdateChecker.get(), &Server::UpdateChecker::updatesFound, m_notifier.get(), &Server::Notifier::updatesFound);
     connect(m_notifier.get(), &Server::Notifier::desktopNotification, m_tray.get(), &TrayIcon::notify);
+
+    m_webPanel = std::make_unique<Web::Panel>(m_settings.get());
+    m_webPanel->applySettings();
 }
 
 bool Application::staysInTray() const
@@ -1254,7 +1260,8 @@ bool Application::staysInTray() const
     if (m_quitting || !m_tray || !m_tray->isShown()) {
         return false;
     }
-    return m_settings->get("CloseToTray").toBool();
+    // nobody expects the web panel to be gone because a window was closed
+    return m_settings->get("CloseToTray").toBool() || (m_webPanel && m_webPanel->isListening());
 }
 
 void Application::requestQuit(QWidget* parent)

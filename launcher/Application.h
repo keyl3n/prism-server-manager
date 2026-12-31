@@ -84,6 +84,9 @@ class Notifier;
 class UpdateChecker;
 }
 
+namespace Web {
+class Panel;
+}
 
 namespace Meta {
 class Index;
@@ -159,6 +162,8 @@ class Application : public QApplication {
     /// looks for newer versions of the plugins and mods of all servers
     Server::UpdateChecker* contentUpdateChecker() const { return m_contentUpdateChecker.get(); }
     TrayIcon* tray() const { return m_tray.get(); }
+    /// control of the servers from a browser
+    Web::Panel* webPanel() const { return m_webPanel.get(); }
     /// Whether the manager goes on running with only the icon in the tray when all windows are closed
     bool staysInTray() const;
 
@@ -286,6 +291,7 @@ class Application : public QApplication {
     std::unique_ptr<Server::Notifier> m_notifier;
     std::unique_ptr<Server::UpdateChecker> m_contentUpdateChecker;
     std::unique_ptr<TrayIcon> m_tray;
+    std::unique_ptr<Web::Panel> m_webPanel;
 
     QMap<QString, std::shared_ptr<BaseProfilerFactory>> m_profilers;
 

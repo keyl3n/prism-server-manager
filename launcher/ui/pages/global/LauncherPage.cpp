@@ -97,12 +97,13 @@ LauncherPage::LauncherPage(QWidget* parent) : QWidget(parent), ui(new Ui::Launch
     m_showTrayIcon = new QCheckBox(tr("Show an icon in the system tray"), trayBox);
     m_showTrayIcon->setToolTip(tr("Shows how your servers are doing, starts and stops them, and shows notifications on the desktop."));
     m_closeToTray = new QCheckBox(tr("Keep running in the tray when the main window is closed"), trayBox);
-    m_closeToTray->setToolTip(tr("Servers and schedules go on without a window. Quit with a right click on the icon."));
+    m_closeToTray->setToolTip(tr("Servers, schedules and the web panel go on without a window. Quit with a right click on the icon."));
     trayLayout->addWidget(m_showTrayIcon);
     trayLayout->addWidget(m_closeToTray);
     connect(m_showTrayIcon, &QCheckBox::toggled, m_closeToTray, &QWidget::setEnabled);
     trayBox->setVisible(QSystemTrayIcon::isSystemTrayAvailable());
     ui->verticalLayout_8->insertWidget(m_autostart ? 2 : 1, trayBox);
+
     loadSettings();
 
     ui->updateSettingsBox->setHidden(!APPLICATION->updater());
@@ -235,6 +236,7 @@ void LauncherPage::applySettings()
 
     s->set("ShowTrayIcon", m_showTrayIcon->isChecked());
     s->set("CloseToTray", m_closeToTray->isChecked());
+
     s->set("NumberOfConcurrentTasks", ui->numberOfConcurrentTasksSpinBox->value());
     s->set("NumberOfConcurrentDownloads", ui->numberOfConcurrentDownloadsSpinBox->value());
     s->set("NumberOfManualRetries", ui->numberOfManualRetriesSpinBox->value());
@@ -301,6 +303,7 @@ void LauncherPage::loadSettings()
     m_showTrayIcon->setChecked(s->get("ShowTrayIcon").toBool());
     m_closeToTray->setChecked(s->get("CloseToTray").toBool());
     m_closeToTray->setEnabled(m_showTrayIcon->isChecked());
+
     ui->numberOfConcurrentTasksSpinBox->setValue(s->get("NumberOfConcurrentTasks").toInt());
     ui->numberOfConcurrentDownloadsSpinBox->setValue(s->get("NumberOfConcurrentDownloads").toInt());
     ui->numberOfManualRetriesSpinBox->setValue(s->get("NumberOfManualRetries").toInt());

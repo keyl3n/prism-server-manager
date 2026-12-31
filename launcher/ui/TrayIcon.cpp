@@ -29,6 +29,7 @@
 #include "ui/InstanceWindow.h"
 #include "ui/MainWindow.h"
 #include "ui/themes/ThemeManager.h"
+#include "web/Panel.h"
 
 namespace {
 
@@ -233,8 +234,9 @@ void TrayIcon::explainOnce()
         return;
     }
     settings->set("TrayExplained", true);
+    const bool webPanel = APPLICATION->webPanel() && APPLICATION->webPanel()->isListening();
     notify(tr("%1 is still running").arg(BuildConfig.LAUNCHER_DISPLAYNAME),
-           tr("Quit with a right click on this icon."), {}, false);
+           webPanel ? tr("The web panel stays available. Quit with a right click on this icon.") : tr("Quit with a right click on this icon."), {}, false);
 }
 
 void TrayIcon::notify(const QString& title, const QString& text, const QString& instanceId, bool problem)
