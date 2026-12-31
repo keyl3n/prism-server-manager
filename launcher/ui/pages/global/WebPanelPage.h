@@ -28,6 +28,7 @@ class QCheckBox;
 class QComboBox;
 class QLabel;
 class QLineEdit;
+class QListWidget;
 class QPushButton;
 class QSpinBox;
 class QTreeWidget;
@@ -44,7 +45,12 @@ class WebLoginDialog : public QDialog {
     void accept() override;
 
    private:
-    void describeRole();
+    void addServers(const std::optional<QStringList>& chosen);
+    /// Shows what belongs to the chosen access
+    void updateControls();
+    /// Keeps the width, unlike adjustSize()
+    void fitHeight();
+    std::optional<QStringList> chosenServers() const;
 
     Web::Users m_users;
     bool m_isNew;
@@ -53,6 +59,10 @@ class WebLoginDialog : public QDialog {
     QLineEdit* m_repeated;
     QComboBox* m_role;
     QLabel* m_description;
+    QLabel* m_serversLabel;
+    QComboBox* m_which;
+    QListWidget* m_servers;
+    QLabel* m_serversHint;
     QLabel* m_problem;
 };
 

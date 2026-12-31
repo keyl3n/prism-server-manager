@@ -28,6 +28,7 @@
 #include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSignalBlocker>
@@ -36,6 +37,9 @@
 #include <QVBoxLayout>
 
 #include "Application.h"
+#include "InstanceList.h"
+#include "icons/IconList.h"
+#include "server/ServerInstance.h"
 #include "settings/SettingsObject.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "web/Panel.h"
@@ -54,7 +58,7 @@ QList<RoleText> roleTexts()
 {
     return {
         { Role::ReadOnly, QObject::tr("Read-only"),
-          QObject::tr("Can look at everything, but change nothing. Passwords, tokens and the IP addresses of players are hidden.") },
+          QObject::tr("Can look at the servers, but change nothing. Passwords, tokens and the IP addresses of players are hidden.") },
         { Role::Write, QObject::tr("Write access"),
           QObject::tr("Can control and change the servers, but not the web panel, its logins, or the settings that run programs on this "
                       "computer. Plugins are programs, too, so only give it to people you trust.") },
@@ -70,6 +74,25 @@ QString roleName(Role role)
         }
     }
     return {};
+}
+
+/// Which servers a login gets to see, in a few words
+QString describeServers(const Web::User& user)
+{
+    const auto limit = user.limit();
+    if (!limit) {
+        return QObject::tr("All");
+    }
+    QStringList names;
+    for (const auto& id : *limit) {
+        if (const auto* server = APPLICATION->instances()->getInstanceById(id)) {
+            names << server->name();
+        }
+    }
+    if (names.isEmpty()) {
+        return QObject::tr("None");
+    }
+    return names.size() > 2 ? QObject::tr("%n server(s)", "", static_cast<int>(names.size())) : names.join(", ");
 }
 
 QLabel* makeHint(const QString& text, QWidget* parent)
@@ -110,8 +133,9 @@ WebLoginDialog::WebLoginDialog(const Web::Users& users, const Web::User* user, Q
     form->addRow(tr("&Access:"), m_role);
     m_description = makeHint({}, this);
     form->addRow(m_description);
-    connect(m_role, &QComboBox::currentIndexChanged, this, &WebLoginDialog::describeRole);
-    describeRole();
+    addServers(user ? user->limit() : std::nullopt);
+    connect(m_role, &QComboBox::currentIndexChanged, this, &WebLoginDialog::updateControls);
+    connect(m_which, &QComboBox::currentIndexChanged, this, &WebLoginDialog::updateControls);
 
     m_problem = new QLabel(this);
     m_problem->setWordWrap(true);
@@ -121,19 +145,80 @@ WebLoginDialog::WebLoginDialog(const Web::Users& users, const Web::User* user, Q
     form->addRow(buttons);
     connect(buttons, &QDialogButtonBox::accepted, this, &WebLoginDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    resize(420, sizeHint().height());
+    resize(420, height());
+    updateControls();
     (m_isNew ? m_name : m_password)->setFocus();
 }
 
-void WebLoginDialog::describeRole()
+void WebLoginDialog::addServers(const std::optional<QStringList>& chosen)
+{
+    auto* layout = static_cast<QFormLayout*>(this->layout());
+    m_which = new QComboBox(this);
+    m_which->addItems({ tr("All servers"), tr("Only these servers") });
+    m_which->setCurrentIndex(chosen ? 1 : 0);
+    m_serversLabel = new QLabel(tr("&Servers:"), this);
+    m_serversLabel->setBuddy(m_which);
+    layout->addRow(m_serversLabel, m_which);
+
+    m_servers = new QListWidget(this);
+    m_servers->setMinimumHeight(120);
+    auto* instances = APPLICATION->instances();
+    for (int i = 0; i < instances->count(); i++) {
+        const auto* server = instances->at(i);
+        auto* item = new QListWidgetItem(APPLICATION->icons()->getIcon(server->iconKey()), server->name(), m_servers);
+        item->setData(Qt::UserRole, server->id());
+        item->setToolTip(server->id());
+        item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsUserCheckable);
+        item->setCheckState(chosen && chosen->contains(server->id()) ? Qt::Checked : Qt::Unchecked);
+    }
+    m_servers->sortItems();
+    layout->addRow(m_servers);
+    m_serversHint = makeHint(tr("The login can't tell that there are other servers. New servers aren't on its list until you add them, "
+                                "except for those it creates itself."),
+                             this);
+    layout->addRow(m_serversHint);
+}
+
+void WebLoginDialog::updateControls()
 {
     m_description->setText(roleTexts().value(m_role->currentIndex()).description);
+    // admins could give themselves access to all of them anyway
+    const bool admin = static_cast<Role>(m_role->currentData().toInt()) == Role::Admin;
+    m_serversLabel->setVisible(!admin);
+    m_which->setVisible(!admin);
+    const bool some = !admin && m_which->currentIndex() == 1;
+    m_servers->setVisible(some);
+    m_serversHint->setVisible(some);
+    fitHeight();
+}
+
+void WebLoginDialog::fitHeight()
+{
+    layout()->activate();
+    resize(width(), layout()->totalHeightForWidth(width()));
+}
+
+std::optional<QStringList> WebLoginDialog::chosenServers() const
+{
+    // not isVisible(), which is false as long as the dialog is
+    if (m_servers->isHidden()) {
+        return std::nullopt;
+    }
+    QStringList servers;
+    for (int i = 0; i < m_servers->count(); i++) {
+        if (m_servers->item(i)->checkState() == Qt::Checked) {
+            servers << m_servers->item(i)->data(Qt::UserRole).toString();
+        }
+    }
+    return servers;
 }
 
 void WebLoginDialog::accept()
 {
     const auto name = m_name->text().trimmed();
     QString problem;
+    // the logins may have changed in the meantime, for example because somebody added a server in a browser
+    m_users = APPLICATION->webPanel()->users();
     if (m_password->text() != m_repeated->text()) {
         problem = tr("The two passwords aren't the same.");
     } else if (m_isNew && m_users.find(name)) {
@@ -142,12 +227,13 @@ void WebLoginDialog::accept()
         problem = m_users.set(name, static_cast<Role>(m_role->currentData().toInt()), m_password->text());
     }
     if (problem.isEmpty()) {
+        m_users.setServers(name, chosenServers());
         QDialog::accept();
         return;
     }
     m_problem->setText(problem);
     m_problem->show();
-    adjustSize();
+    fitHeight();
 }
 
 // --- the page -------------------------------------------------------------------------------------------------------------
@@ -186,7 +272,7 @@ QWidget* WebPanelPage::createLogins()
     auto* layout = new QHBoxLayout(group);
     m_logins = new QTreeWidget(group);
     m_logins->setRootIsDecorated(false);
-    m_logins->setHeaderLabels({ tr("Username"), tr("Access") });
+    m_logins->setHeaderLabels({ tr("Username"), tr("Access"), tr("Servers") });
     m_logins->header()->setSectionResizeMode(0, QHeaderView::Stretch);
     m_logins->header()->setStretchLastSection(false);
     layout->addWidget(m_logins, 1);
@@ -297,10 +383,11 @@ void WebPanelPage::showLogins()
     m_logins->clear();
     const auto users = APPLICATION->webPanel()->users();
     for (const auto& user : users.all()) {
-        auto* item = new QTreeWidgetItem(m_logins, { user.name, roleName(user.role) });
+        auto* item = new QTreeWidgetItem(m_logins, { user.name, roleName(user.role), describeServers(user) });
         item->setSelected(user.name == selected);
     }
     m_logins->resizeColumnToContents(1);
+    m_logins->resizeColumnToContents(2);
     updateControls();
 }
 
