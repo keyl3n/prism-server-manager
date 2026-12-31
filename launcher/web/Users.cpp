@@ -139,7 +139,12 @@ Users Users::fromJson(const QString& json)
         const auto hash = object["hash"].toString().toLatin1();
         // somebody without a role must not get one by accident
         if (isValidName(name) && role && !hash.isEmpty() && !users.find(name)) {
-            users.m_users.append({ name, *role, hash });
+            User user{ name, *role, hash, std::nullopt };
+            if (object.contains("servers")) {
+                // with a broken list it is better to see too little
+                user.servers = object["servers"].toVariant().toStringList();
+            }
+            users.m_users.append(user);
         }
     }
     return users;
@@ -149,7 +154,11 @@ QString Users::toJson() const
 {
     QJsonArray array;
     for (const auto& user : m_users) {
-        array.append(QJsonObject{ { "name", user.name }, { "role", toId(user.role) }, { "hash", QString::fromLatin1(user.hash) } });
+        QJsonObject object{ { "name", user.name }, { "role", toId(user.role) }, { "hash", QString::fromLatin1(user.hash) } };
+        if (user.servers) {
+            object["servers"] = QJsonArray::fromStringList(*user.servers);
+        }
+        array.append(object);
     }
     return QString::fromUtf8(QJsonDocument(array).toJson(QJsonDocument::Compact));
 }
@@ -158,6 +167,12 @@ const User* Users::find(const QString& name) const
 {
     const auto found = std::ranges::find_if(m_users, [&name](const User& user) { return user.name.compare(name, Qt::CaseInsensitive) == 0; });
     return found == m_users.end() ? nullptr : &*found;
+}
+
+User* Users::edit(const QString& name)
+{
+    const auto* user = find(name);
+    return user ? &m_users[user - m_users.constData()] : nullptr;
 }
 
 bool Users::hasAdmin() const
@@ -176,7 +191,7 @@ QString Users::set(const QString& name, Role role, const QString& password)
     if (!isValidName(name)) {
         return Text::tr("Usernames consist of up to 32 letters, digits, dots, dashes, underscores and @ signs.");
     }
-    const auto* existing = find(name);
+    auto* existing = edit(name);
     if (password.isEmpty() && !existing) {
         return Text::tr("%1 needs a password.").arg(name);
     }
@@ -184,13 +199,12 @@ QString Users::set(const QString& name, Role role, const QString& password)
         return Text::tr("Passwords need at least %1 characters.").arg(minPasswordLength);
     }
     if (existing) {
-        auto& user = m_users[existing - m_users.constData()];
-        user.role = role;
+        existing->role = role;
         if (!password.isEmpty()) {
-            user.hash = hashPassword(password);
+            existing->hash = hashPassword(password);
         }
     } else {
-        m_users.append({ name, role, hashPassword(password) });
+        m_users.append({ name, role, hashPassword(password), std::nullopt });
     }
     return {};
 }
@@ -198,6 +212,51 @@ QString Users::set(const QString& name, Role role, const QString& password)
 bool Users::remove(const QString& name)
 {
     return m_users.removeIf([&name](const User& user) { return user.name.compare(name, Qt::CaseInsensitive) == 0; }) > 0;
+}
+
+void Users::setServers(const QString& name, const std::optional<QStringList>& servers)
+{
+    if (auto* user = edit(name)) {
+        user->servers = servers;
+        if (user->servers) {
+            user->servers->removeDuplicates();
+        }
+    }
+}
+
+bool Users::shareServer(const QString& name, const QString& serverId)
+{
+    auto* user = edit(name);
+    if (!user || !user->servers || user->servers->contains(serverId)) {
+        return false;
+    }
+    user->servers->append(serverId);
+    return true;
+}
+
+bool Users::forgetServer(const QString& serverId)
+{
+    bool changed = false;
+    for (auto& user : m_users) {
+        changed |= user.servers && user.servers->removeAll(serverId) > 0;
+    }
+    return changed;
+}
+
+bool Users::renameServer(const QString& oldId, const QString& newId)
+{
+    if (oldId == newId) {
+        return false;
+    }
+    // an entry with the new ID can only be left over from a server that is gone
+    bool changed = forgetServer(newId);
+    for (auto& user : m_users) {
+        if (const auto index = user.servers ? user.servers->indexOf(oldId) : -1; index >= 0) {
+            user.servers->replace(index, newId);
+            changed = true;
+        }
+    }
+    return changed;
 }
 
 // --- sessions -------------------------------------------------------------------------------------------------------------

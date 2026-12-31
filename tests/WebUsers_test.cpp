@@ -71,6 +71,53 @@ class WebUsersTest : public QObject {
         QVERIFY(Users::fromJson("garbage").isEmpty());
     }
 
+    void servers()
+    {
+        Users users;
+        QCOMPARE(users.set("Alex", Role::Write, "long enough"), QString());
+        QCOMPARE(users.set("Steve", Role::ReadOnly, "long enough"), QString());
+        QCOMPARE(users.set("Boss", Role::Admin, "long enough"), QString());
+        // everybody sees everything unless somebody decides otherwise
+        QVERIFY(!users.find("Alex")->limit());
+        users.setServers("alex", QStringList{ "A", "B", "A" });
+        users.setServers("Steve", QStringList());
+        users.setServers("Boss", QStringList{ "A" });
+        QCOMPARE(*users.find("Alex")->limit(), QStringList({ "A", "B" }));
+        QCOMPARE(*users.find("Steve")->limit(), QStringList());
+        QVERIFY(!users.find("Boss")->limit());
+
+        // another role or password doesn't change it, and it is stored
+        QCOMPARE(users.set("Alex", Role::ReadOnly, "long enough, too"), QString());
+        const auto read = Users::fromJson(users.toJson());
+        QCOMPARE(*read.find("Alex")->limit(), QStringList({ "A", "B" }));
+        QCOMPARE(*read.find("Steve")->limit(), QStringList());
+        QVERIFY(!read.find("Boss")->limit());
+
+        QVERIFY(users.shareServer("Alex", "C"));
+        QVERIFY(!users.shareServer("Alex", "C"));
+        QVERIFY(!users.shareServer("Nobody", "C"));
+        QVERIFY(users.renameServer("B", "D"));
+        QVERIFY(!users.renameServer("B", "E"));
+        QCOMPARE(*users.find("Alex")->limit(), QStringList({ "A", "D", "C" }));
+        // "C" is a server that is gone, whose folder name is used for "E" now
+        QVERIFY(users.renameServer("E", "C"));
+        QCOMPARE(*users.find("Alex")->limit(), QStringList({ "A", "D" }));
+        QVERIFY(users.forgetServer("A"));
+        QVERIFY(!users.forgetServer("A"));
+        QCOMPARE(*users.find("Alex")->limit(), QStringList("D"));
+        users.setServers("Alex", std::nullopt);
+        QVERIFY(!users.find("Alex")->limit());
+        QVERIFY(!users.shareServer("Alex", "A"));
+        QVERIFY(!users.find("Alex")->limit());
+
+        // a list that can't be read doesn't open everything
+        for (const auto* broken : { "null", "7", "{}", "[1, null]", "true" }) {
+            const auto json = QString(R"([{"name":"x","role":"write","hash":"y","servers":%1}])").arg(broken);
+            QVERIFY2(Users::fromJson(json).find("x")->limit(), broken);
+            QVERIFY2(!Users::fromJson(json).find("x")->limit()->contains("A"), broken);
+        }
+    }
+
     void sessions()
     {
         Sessions sessions;

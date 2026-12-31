@@ -23,6 +23,7 @@
 #include <QHash>
 #include <QList>
 #include <QString>
+#include <QStringList>
 #include <optional>
 
 namespace Web {
@@ -50,6 +51,11 @@ struct User {
     QString name;
     Role role = Role::ReadOnly;
     QByteArray hash;
+    /// The IDs of the only servers it may know about, or nothing for all of them, also those that are added later
+    std::optional<QStringList> servers;
+
+    /// The same, but admins always see everything
+    std::optional<QStringList> limit() const { return role == Role::Admin ? std::nullopt : servers; }
 };
 
 /// The logins, as they are stored in the settings
@@ -70,9 +76,20 @@ class Users {
     QString set(const QString& name, Role role, const QString& password);
     bool remove(const QString& name);
 
+    /// Decides which servers a login gets to see, see User::servers
+    void setServers(const QString& name, const std::optional<QStringList>& servers);
+    /// Adds a server to those that a login sees. Returns whether that changed anything.
+    bool shareServer(const QString& name, const QString& serverId);
+    /// Takes a server away from everybody who doesn't see all of them. Returns whether that changed anything.
+    bool forgetServer(const QString& serverId);
+    /// Those who saw the server still do when it has another ID. Returns whether that changed anything.
+    bool renameServer(const QString& oldId, const QString& newId);
+
     static bool isValidName(const QString& name);
 
    private:
+    User* edit(const QString& name);
+
     QList<User> m_users;
 };
 
