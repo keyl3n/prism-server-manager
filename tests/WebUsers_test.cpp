@@ -1,0 +1,161 @@
+// SPDX-License-Identifier: GPL-3.0-only
+/*
+ *  Prism Server Manager - Minecraft Server Manager
+ *  Copyright (C) 2026 Prism Server Manager Contributors
+ *
+ *  This program is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, version 3.
+ *
+ *  This program is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+#include <QTest>
+
+#include "web/Mask.h"
+#include "web/Users.h"
+
+using namespace Web;
+
+class WebUsersTest : public QObject {
+    Q_OBJECT
+
+   private slots:
+    void passwords()
+    {
+        const auto hash = hashPassword("correct horse");
+        QVERIFY(!hash.contains("correct"));
+        QVERIFY(verifyPassword("correct horse", hash));
+        QVERIFY(!verifyPassword("correct horsE", hash));
+        QVERIFY(!verifyPassword("", hash));
+        QVERIFY(!verifyPassword("x", {}));
+        QVERIFY(!verifyPassword("x", "pbkdf2-sha512$0$$"));
+        QVERIFY(!verifyPassword("x", "plain$x"));
+        // everybody gets their own salt
+        QVERIFY(hash != hashPassword("correct horse"));
+    }
+
+    void users()
+    {
+        Users users;
+        QVERIFY(!users.hasAdmin());
+        QCOMPARE(users.set("Alex", Role::Admin, "long enough"), QString());
+        QVERIFY(!users.set("Steve", Role::Write, "short").isEmpty());
+        QVERIFY(!users.set("Steve", Role::Write, "").isEmpty());
+        QVERIFY(!users.set("a b", Role::Write, "long enough").isEmpty());
+        QVERIFY(!users.set("", Role::Write, "long enough").isEmpty());
+        QCOMPARE(users.all().size(), 1);
+
+        // another role, the same password
+        const auto hash = users.find("alex")->hash;
+        QCOMPARE(users.set("ALEX", Role::ReadOnly, ""), QString());
+        QCOMPARE(users.all().size(), 1);
+        QCOMPARE(users.find("Alex")->hash, hash);
+        QVERIFY(users.find("Alex")->role == Role::ReadOnly);
+
+        const auto read = Users::fromJson(users.toJson());
+        QCOMPARE(read.all().size(), 1);
+        QCOMPARE(read.find("Alex")->hash, hash);
+        QVERIFY(read.find("Alex")->role == Role::ReadOnly);
+        QVERIFY(!users.toJson().contains("long enough"));
+
+        QVERIFY(users.remove("aLeX"));
+        QVERIFY(users.isEmpty());
+        QVERIFY(Users::fromJson("[{\"name\":\"x\",\"role\":\"king\",\"hash\":\"y\"},{\"name\":\"z\",\"hash\":\"y\"}]").isEmpty());
+        QVERIFY(Users::fromJson("garbage").isEmpty());
+    }
+
+    void sessions()
+    {
+        Sessions sessions;
+        const auto first = sessions.create("Alex", "1.2.3.4");
+        const auto second = sessions.create("alex", "1.2.3.4");
+        QVERIFY(first != second);
+        QVERIFY(first.size() >= 40);
+        QCOMPARE(sessions.find(first)->user, QString("Alex"));
+        QVERIFY(sessions.find(first)->csrf != sessions.find(second)->csrf);
+        QVERIFY(!sessions.find("x"));
+        QVERIFY(!sessions.find({}));
+
+        sessions.removeUser("ALEX", first);
+        QVERIFY(sessions.find(first));
+        QVERIFY(!sessions.find(second));
+        sessions.find(first)->lastSeen = QDateTime::currentDateTimeUtc().addSecs(-Sessions::idleHours * 3600 - 60);
+        QVERIFY(!sessions.find(first));
+
+        const auto old = sessions.create("Alex", {});
+        sessions.find(old)->created = QDateTime::currentDateTimeUtc().addDays(-Sessions::maxDays - 1);
+        QVERIFY(!sessions.find(old));
+    }
+
+    void loginGuard()
+    {
+        LoginGuard guard;
+        const auto now = QDateTime::currentDateTimeUtc();
+        for (int i = 0; i < LoginGuard::maxFailures; i++) {
+            QCOMPARE(guard.waitSeconds("a", now), 0);
+            guard.failed("a", now);
+        }
+        QVERIFY(guard.waitSeconds("a", now) > 0);
+        QCOMPARE(guard.waitSeconds("b", now), 0);
+        const auto later = now.addSecs(LoginGuard::banMinutes * 60 + 1);
+        QCOMPARE(guard.waitSeconds("a", later), 0);
+        // starts counting again
+        guard.failed("a", later);
+        QCOMPARE(guard.waitSeconds("a", later), 0);
+        guard.failed("b", now);
+        guard.succeeded("b");
+        QCOMPARE(guard.waitSeconds("b", now), 0);
+    }
+
+    void masksLines_data()
+    {
+        QTest::addColumn<QString>("line");
+        QTest::addColumn<QString>("masked");
+        const auto dots = Mask::hidden();
+        QTest::newRow("nothing") << "[12:00:00 INFO]: Steve joined the game" << "[12:00:00 INFO]: Steve joined the game";
+        QTest::newRow("ip") << "[12:00:00 INFO]: Steve[/203.0.113.7:51234] logged in" << QString("[12:00:00 INFO]: Steve[/%1:51234] logged in").arg(dots);
+        QTest::newRow("ipv6") << "Steve[/[2001:db8::1]:51234] logged in" << QString("Steve[/%1:51234] logged in").arg(dots);
+        QTest::newRow("local") << "Starting on 0.0.0.0:25565 and 127.0.0.1" << "Starting on 0.0.0.0:25565 and 127.0.0.1";
+        QTest::newRow("version") << "Loading Foo v1.21.4" << "Loading Foo v1.21.4";
+        QTest::newRow("time") << "took 12:00:00" << "took 12:00:00";
+        QTest::newRow("login") << "Steve issued server command: /login hunter2" << QString("Steve issued server command: /login %1").arg(dots);
+        QTest::newRow("key") << "password=hunter2 user=x" << QString("password=%1 user=x").arg(dots);
+        QTest::newRow("jdbc") << "jdbc:mysql://db/x?user=a&password=b c" << QString("jdbc:mysql://db/x?user=a&password=%1 c").arg(dots);
+        QTest::newRow("url") << "connecting to mongodb://me:pw@host/db" << QString("connecting to mongodb://%1@host/db").arg(dots);
+        QTest::newRow("webhook") << "sent to https://discord.com/api/webhooks/1/abc-d done" << QString("sent to %1 done").arg(dots);
+    }
+
+    void masksLines()
+    {
+        QFETCH(QString, line);
+        QFETCH(QString, masked);
+        QCOMPARE(Mask::line(line), masked);
+    }
+
+    void masksConfigs()
+    {
+        const auto dots = Mask::hidden();
+        QCOMPARE(Mask::text("rcon.password=hunter 2\nrcon.port=25575\nmotd=Hi"), QString("rcon.password=%1\nrcon.port=25575\nmotd=Hi").arg(dots));
+        QCOMPARE(Mask::text("database:\n  host: 'db'\n  password: 'a # b'\n  max: 5\nBotToken: \"abc\" # secret\ntoken-login: false\n"),
+                 QString("database:\n  host: 'db'\n  password: %1\n  max: 5\nBotToken: %1\ntoken-login: false\n").arg(dots));
+        QCOMPARE(Mask::text("tokens:\n  - abc\n  - def\nname: x"), QString("tokens:\n  - %1\n  - %1\nname: x").arg(dots));
+        QCOMPARE(Mask::text("tokens:\n- abc\nname: x"), QString("tokens:\n- %1\nname: x").arg(dots));
+        QCOMPARE(Mask::text("secret: |\n  abc\n  def\nname: x"), QString("secret: |\n  %1\n  %1\nname: x").arg(dots));
+        QCOMPARE(Mask::text("{\n  \"apiKey\": \"abc\",\n  \"x\": 1\n}"), QString("{\n  \"apiKey\": %1,\n  \"x\": 1\n}").arg(dots));
+        QCOMPARE(Mask::text("# password for the database\nname: x"), QString("# password for the database\nname: x"));
+        QVERIFY(Mask::isSecretName("rcon.password"));
+        QVERIFY(Mask::isSecretName("management-server-secret"));
+        QVERIFY(!Mask::isSecretName("max-players"));
+    }
+};
+
+QTEST_GUILESS_MAIN(WebUsersTest)
+
+#include "WebUsers_test.moc"
