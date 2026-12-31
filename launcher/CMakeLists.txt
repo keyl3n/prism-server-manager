@@ -975,6 +975,8 @@ SET(LAUNCHER_SOURCES
     ui/widgets/ServerSettingsWidget.h
     ui/pages/global/ServerPage.h
     ui/pages/global/NotificationsPage.h
+    ui/pages/global/WebPanelPage.h
+    ui/pages/global/WebPanelPage.cpp
     ui/widgets/NotificationSettingsWidget.cpp
     ui/widgets/NotificationSettingsWidget.h
     ui/widgets/CustomCommands.cpp
