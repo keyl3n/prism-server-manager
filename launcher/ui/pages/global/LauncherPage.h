@@ -80,4 +80,6 @@ class LauncherPage : public QWidget, public BasePage {
     Ui::LauncherPage* ui;
     QCheckBox* m_autostart = nullptr;
     QCheckBox* m_autostartMinimized = nullptr;
+    QCheckBox* m_showTrayIcon = nullptr;
+    QCheckBox* m_closeToTray = nullptr;
 };
