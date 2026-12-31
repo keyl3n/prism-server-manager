@@ -65,6 +65,15 @@ class NetJob : public ConcurrentTask {
     auto getFailedFiles() -> QList<QString>;
     void setAskRetry(bool askRetry);
 
+    /// While one of these exists, no failed job asks whether to try again. For work that nobody is watching, like the update
+    /// check in the background or requests from the web panel: their jobs are often made deep inside of other tasks.
+    class Quiet {
+       public:
+        Quiet() { s_quiet++; }
+        ~Quiet() { s_quiet--; }
+        Q_DISABLE_COPY_MOVE(Quiet)
+    };
+
    public slots:
     // Qt can't handle auto at the start for some reason?
     bool abort() override;
@@ -80,6 +89,7 @@ class NetJob : public ConcurrentTask {
    private:
     QNetworkAccessManager* m_network;
 
+    static inline int s_quiet = 0;
     int m_try = 1;
     bool m_ask_retry = true;
     int m_manual_try = 0;
