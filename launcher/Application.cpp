@@ -1254,6 +1254,8 @@ void Application::initServerServices()
     connect(m_notifier.get(), &Server::Notifier::desktopNotification, m_tray.get(), &TrayIcon::notify);
 
     m_webPanel = std::make_unique<Web::Panel>(m_settings.get());
+    // the list wants every server that was added to be selected
+    connect(m_instances.get(), &InstanceList::instanceSelectRequest, m_webPanel.get(), &Web::Panel::serverAdded);
     m_webPanel->applySettings();
 }
 

@@ -231,6 +231,21 @@ void Panel::setUsers(const Users& users)
     emit usersChanged();
 }
 
+void Panel::serverAdded(const QString& id)
+{
+    m_newServer = id;
+    if (auto users = m_users; users.forgetServer(id)) {
+        setUsers(users);
+    }
+}
+
+void Panel::shareNewServer(const QString& user)
+{
+    if (auto users = m_users; users.shareServer(user, m_newServer)) {
+        setUsers(users);
+    }
+}
+
 QByteArray Panel::cookieName() const
 {
     // cookies don't know about ports, so two managers on one computer would log each other out

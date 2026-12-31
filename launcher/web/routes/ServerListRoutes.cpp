@@ -32,6 +32,7 @@
 #include "server/ServerMonitor.h"
 #include "server/ServerVersionList.h"
 #include "settings/SettingsObject.h"
+#include "web/Panel.h"
 #include "web/Theme.h"
 
 namespace Web {
@@ -153,7 +154,7 @@ void moveGroup(const Call& call, const QString& group, const QString& name)
 }
 
 /// What the "Add Server" dialog of the app does at the end
-Task::Ptr createServer(ServerCreationTask* creation, const QJsonObject& body, Server::Type type)
+void prepareCreation(ServerCreationTask* creation, const QJsonObject& body, Server::Type type)
 {
     const auto port = body["port"].toInt();
     creation->setName(cleanName(body["name"].toString()));
@@ -162,7 +163,6 @@ Task::Ptr createServer(ServerCreationTask* creation, const QJsonObject& body, Se
     creation->setIcon(APPLICATION->icons()->icon(icon) ? icon : Server::info(type).iconKey);
     creation->setPort(port >= 1 && port <= 65535 ? port : ServerCreationTask::suggestPort(type));
     creation->setEulaAccepted(body["eula"].toBool());
-    return Task::Ptr(APPLICATION->instances()->wrapInstanceTask(creation));
 }
 
 }  // namespace
@@ -177,6 +177,14 @@ QList<ServerInstance*> visibleServers(const Call& call)
         }
     }
     return servers;
+}
+
+Task::Ptr addServer(const Call& call, Panel* panel, InstanceTask* task)
+{
+    Task::Ptr adding(APPLICATION->instances()->wrapInstanceTask(task));
+    // right after the panel heard about the server
+    QObject::connect(adding.get(), &Task::succeeded, panel, [panel, user = call.user] { panel->shareNewServer(user); });
+    return adding;
 }
 
 std::optional<Server::Type> serverTypeFromId(const QString& id)
@@ -313,8 +321,10 @@ void addServerListRoutes(Router& router, Services& services)
         }
         auto steps = std::make_unique<Steps>();
         addVersionSteps(*steps, *type, version, build);
-        steps->add([body = call->body, type = *type, version, build](QString&) -> Task::Ptr {
-            return createServer(new ServerCreationTask(type, version, build), body, type);
+        steps->add([call, panel = services.panel, type = *type, version, build](QString&) -> Task::Ptr {
+            auto* creation = new ServerCreationTask(type, version, build);
+            prepareCreation(creation, call->body, type);
+            return addServer(*call, panel, creation);
         });
         services.jobs.run(call, tr("Adding %1").arg(cleanName(call->body["name"].toString())), std::move(steps));
     });
@@ -342,9 +352,10 @@ void addServerListRoutes(Router& router, Services& services)
                 return;
             }
             creation->setCustomJar(jar);
+            prepareCreation(creation, body, Server::Type::Custom);
             auto steps = std::make_unique<Steps>();
             // the folder lives as long as the step
-            steps->add([folder, task = createServer(creation, body, Server::Type::Custom)](QString&) { return task; });
+            steps->add([folder, task = addServer(*call, services.panel, creation)](QString&) { return task; });
             services.jobs.run(call, tr("Adding %1").arg(cleanName(body["name"].toString())), std::move(steps));
         },
         Role::Admin);

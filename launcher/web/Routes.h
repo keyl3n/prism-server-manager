@@ -28,6 +28,7 @@
 #include "Jobs.h"
 #include "Router.h"
 
+class InstanceTask;
 class ResourceFolderModel;
 
 namespace Web {
@@ -93,6 +94,9 @@ std::optional<Server::Type> serverTypeFromId(const QString& id);
 
 /// The servers that the login may know about
 QList<ServerInstance*> visibleServers(const Call& call);
+/// Makes the task that adds a server. The login will see it, even if it doesn't see all servers.
+Task::Ptr addServer(const Call& call, Panel* panel, InstanceTask* task);
+
 /// The folder behind "content" (plugins or mods) or "datapacks", nullptr if the server has none
 ResourceFolderModel* contentFolder(ServerInstance* server, const QString& kind);
 

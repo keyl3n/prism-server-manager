@@ -70,6 +70,10 @@ class Panel : public QObject {
 
     /// The server with an ID, or nullptr
     ServerInstance* findServer(const QString& id) const { return m_findServer(id); }
+    /// Logins that only see some servers don't see new ones, even if there was a server with the same ID before
+    void serverAdded(const QString& id);
+    /// Lets a login see the server that was just added, because it is the one that added it
+    void shareNewServer(const QString& user);
     /// Reads a certificate and its key from PEM files. Returns nothing and sets the error if they don't work.
     static std::optional<QSslConfiguration> loadCertificate(const QString& certificate, const QString& key, QString& error);
 
@@ -107,6 +111,7 @@ class Panel : public QObject {
     Router m_router;
     std::unique_ptr<Services> m_services;
     Users m_users;
+    QString m_newServer;
     Sessions m_sessions;
     LoginGuard m_guard;
     /// checking passwords takes a while on purpose, and must not hold up everything else

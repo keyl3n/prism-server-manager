@@ -235,7 +235,7 @@ void addServerRoutes(Router& router, Services& services)
         copy->setGroup(APPLICATION->instances()->getInstanceGroup(call->server->id()));
         copy->setIcon(call->server->iconKey());
         auto steps = std::make_unique<Steps>();
-        steps->add([task = Task::Ptr(APPLICATION->instances()->wrapInstanceTask(copy))](QString&) { return task; });
+        steps->add([task = addServer(*call, services.panel, copy)](QString&) { return task; });
         services.jobs.run(call, tr("Copying %1").arg(call->server->name()), std::move(steps));
     });
 
