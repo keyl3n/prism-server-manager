@@ -30,6 +30,7 @@
 #include "modplatform/ModIndex.h"
 #include "modplatform/ResourceAPI.h"
 #include "modplatform/flame/FlameAPI.h"
+#include "modplatform/hangar/HangarAPI.h"
 #include "modplatform/modrinth/ModrinthAPI.h"
 #include "tasks/SequentialTask.h"
 #include "tasks/Task.h"
@@ -64,6 +65,9 @@ class GetModDependenciesTask : public SequentialTask {
         if (provider == ModPlatform::ResourceProvider::FLAME) {
             return &m_flameAPI;
         }
+        if (provider == ModPlatform::ResourceProvider::HANGAR) {
+            return &m_hangarAPI;
+        }
         return &m_modrinthAPI;
     }
 
@@ -90,4 +94,5 @@ class GetModDependenciesTask : public SequentialTask {
 
     ModrinthAPI m_modrinthAPI;
     FlameAPI m_flameAPI;
+    HangarAPI m_hangarAPI;
 };
