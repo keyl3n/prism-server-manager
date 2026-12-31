@@ -849,6 +849,9 @@ SET(LAUNCHER_SOURCES
     ui/pages/modplatform/modrinth/ModrinthResourcePages.cpp
     ui/pages/modplatform/modrinth/ModrinthResourcePages.h
 
+    ui/pages/modplatform/hangar/HangarModPage.cpp
+    ui/pages/modplatform/hangar/HangarModPage.h
+
     # GUI - dialogs
     ui/dialogs/AboutDialog.cpp
     ui/dialogs/AboutDialog.h

@@ -38,9 +38,11 @@
 #include "ui/pages/modplatform/ResourcePage.h"
 
 #include "ui/pages/modplatform/flame/FlameResourcePages.h"
+#include "ui/pages/modplatform/hangar/HangarModPage.h"
 #include "ui/pages/modplatform/modrinth/ModrinthResourcePages.h"
 
 #include "modplatform/flame/FlameAPI.h"
+#include "modplatform/hangar/HangarAPI.h"
 #include "modplatform/modrinth/ModrinthAPI.h"
 #include "ui/widgets/PageContainer.h"
 
@@ -315,6 +317,11 @@ QList<BasePage*> ModDownloadDialog::getPages()
         page->setSuppressInitialSearch(m_suppressInitialSearch);
         pages.append(page);
     }
+    if (HangarAPI::validateModLoaders(loaders)) {
+        auto* page = HangarModPage::create(this, *m_instance);
+        page->setSuppressInitialSearch(m_suppressInitialSearch);
+        pages.append(page);
+    }
 
     return pages;
 }
@@ -342,6 +349,9 @@ void ResourceDownloadDialog::setResourceMetadata(const std::shared_ptr<Metadata:
             break;
         case ModPlatform::ResourceProvider::FLAME:
             selectPage(Flame::id());
+            break;
+        case ModPlatform::ResourceProvider::HANGAR:
+            selectPage(Hangar::id());
             break;
     }
 
