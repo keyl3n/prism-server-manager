@@ -515,6 +515,9 @@ bool ServerInstance::registerAutoRestart()
     auto now = QDateTime::currentMSecsSinceEpoch();
     m_autoRestarts.removeIf([now](qint64 time) { return now - time > window; });
     if (m_autoRestarts.size() >= maxRestarts) {
+        logToConsole(tr("The server crashed %1 times within 10 minutes, so it isn't restarted automatically anymore.").arg(maxRestarts),
+                     MessageLevel::Error);
+        emit autoRestartGaveUp();
         return false;
     }
     m_autoRestarts.append(now);
@@ -552,6 +555,7 @@ QList<bool> ServerInstance::handleServerOutput(const QStringList& lines)
         m_tabPlugin->consumeLine(line);
         visible.append(line);
         if (m_state == ServerState::Starting && s_ready.match(line).hasMatch()) {
+            m_startedUp = true;
             setServerState(ServerState::Running);
             continue;
         }
@@ -573,11 +577,59 @@ QList<bool> ServerInstance::handleServerOutput(const QStringList& lines)
             m_history->playerLeft(event->name);
         }
     }
+    m_recentOutput.append(visible);
+    constexpr qsizetype maxRecentOutput = 1500;
+    if (m_recentOutput.size() > maxRecentOutput) {
+        m_recentOutput.remove(0, m_recentOutput.size() - maxRecentOutput);
+    }
     setOnlinePlayers(players);
     if (!visible.isEmpty()) {
         emit serverOutput(visible);
     }
     return shown;
+}
+
+void ServerInstance::launchFailed(const QString& reason)
+{
+    // a server that was stopped, killed or aborted on purpose didn't crash
+    if (m_stopRequested) {
+        return;
+    }
+    Server::Crash crash;
+    crash.time = QDateTime::currentDateTime();
+    crash.duringStart = !m_startedUp;
+    crash.reason = reason;
+    crash.reportPath = Server::findCrashReport(gameRoot(), m_launchTime);
+
+    Server::CrashContext context;
+    context.type = serverType();
+    context.reason = reason;
+    context.output = m_recentOutput;
+    if (Server::isJava(serverType())) {
+        context.javaMajor = getJavaVersion().major();
+        context.maxMemoryMiB = settings()->get("MaxMemAlloc").toInt();
+    }
+    if (!crash.reportPath.isEmpty()) {
+        QFile file(crash.reportPath);
+        if (file.open(QIODevice::ReadOnly)) {
+            context.report = QString::fromUtf8(file.read(512 * 1024));
+        }
+    }
+    crash.findings = Server::explainCrash(context);
+
+    for (const auto& finding : crash.findings) {
+        if (!finding.certain) {
+            continue;
+        }
+        logToConsole(tr("Why it stopped: %1").arg(finding.title), MessageLevel::Launcher);
+        logToConsole("  " + finding.explanation, MessageLevel::Launcher);
+        if (!finding.advice.isEmpty()) {
+            logToConsole("  " + finding.advice, MessageLevel::Launcher);
+        }
+    }
+    m_lastCrash = std::move(crash);
+    emit lastCrashChanged();
+    emit crashed();
 }
 
 void ServerInstance::logToConsole(const QString& message, MessageLevel level)
@@ -818,6 +870,15 @@ LaunchTask* ServerInstance::createLaunchTask()
     auto process = LaunchTask::create(this);
     auto* pptr = process.get();
 
+    m_recentOutput.clear();
+    m_startedUp = false;
+    m_launchTime = QDateTime::currentDateTime();
+    if (m_lastCrash) {
+        m_lastCrash.reset();
+        emit lastCrashChanged();
+    }
+    connect(pptr, &Task::failed, this, &ServerInstance::launchFailed);
+
     APPLICATION->icons()->saveIcon(iconKey(), FS::PathCombine(instanceRoot(), "icon.png"), "PNG");
     FS::ensureFolderPathExists(gameRoot());
 
@@ -984,7 +1045,9 @@ QString ServerInstance::getStatusbarDescription()
                          .arg(Time::prettifyDuration(totalTimePlayed(), APPLICATION->settings()->get("ShowGameTimeWithoutDays").toBool()));
         }
     }
-    if (hasCrashed()) {
+    if (m_lastCrash) {
+        parts << tr("crashed: %1").arg(m_lastCrash->summary());
+    } else if (hasCrashed()) {
         parts << tr("crashed");
     }
     if (!m_contentUpdates.isEmpty()) {

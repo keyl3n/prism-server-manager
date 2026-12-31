@@ -21,12 +21,14 @@
 #include <QProcessEnvironment>
 #include <QStringList>
 #include <memory>
+#include <optional>
 
 #include "BaseInstance.h"
 #include "MessageLevel.h"
 #include "java/JavaVersion.h"
 #include "modplatform/ModIndex.h"
 #include "server/ContentUpdates.h"
+#include "server/CrashAnalyzer.h"
 #include "server/ServerType.h"
 
 class DataPackFolderModel;
@@ -143,6 +145,8 @@ class ServerInstance : public BaseInstance {
     bool stopRequested() const { return m_stopRequested; }
     /// Records an automatic restart. Returns false if the server crashed too often recently.
     bool registerAutoRestart();
+    /// Why the server crashed or didn't start the last time. nullptr if it didn't, or was started again since.
+    const Server::Crash* lastCrash() const { return m_lastCrash ? &*m_lastCrash : nullptr; }
     /// Fed with the console output of the server process (as plain text) to track start-up and players.
     /// Returns which of the lines to show in the console: answers to our own queries are left out.
     QList<bool> handleServerOutput(const QStringList& lines);
@@ -189,10 +193,17 @@ class ServerInstance : public BaseInstance {
     void onlinePlayersChanged(const QStringList& players);
     /// lines the server printed to its console
     void serverOutput(const QStringList& lines);
+    /// the server crashed or couldn't be started, see lastCrash()
+    void crashed();
+    /// lastCrash() was set or cleared
+    void lastCrashChanged();
+    /// the server crashed too often in a short time to be restarted automatically once more
+    void autoRestartGaveUp();
     void contentUpdatesChanged();
 
    private:
     void setOnlinePlayers(QStringList players);
+    void launchFailed(const QString& reason);
 
     ServerState m_state = ServerState::Stopped;
     QDateTime m_startedAt;
@@ -204,6 +215,12 @@ class ServerInstance : public BaseInstance {
     bool m_stopRequested = false;
     QList<qint64> m_autoRestarts;
     QStringList m_onlinePlayers;
+    /// the last lines of the console, to find out why the server crashed
+    QStringList m_recentOutput;
+    /// the server finished starting since it was launched
+    bool m_startedUp = false;
+    QDateTime m_launchTime;
+    std::optional<Server::Crash> m_lastCrash;
     QList<Server::ContentUpdate> m_contentUpdates;
     std::unique_ptr<ModFolderModel> m_contentList;
     std::unique_ptr<DataPackFolderModel> m_dataPackList;
