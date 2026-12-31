@@ -315,6 +315,9 @@ Panel::Access Panel::authorize(const Request& request)
     if (access.user->role < access.match.route->role) {
         return refuse(403, access.match.route->role == Role::Admin ? tr("Only admins may do that.") : tr("Your login may only look at things."));
     }
+    if (access.match.route->addsServer && !access.user->mayAddServers()) {
+        return refuse(403, tr("Your login may not add servers."));
+    }
     if (request.changesSomething() &&
         (!isSameOrigin(request) || !equalsInConstantTime(request.header("x-csrf-token"), access.session->csrf))) {
         return refuse(403, tr("The request didn't come from the web panel. Reload the page and try again."));
@@ -374,6 +377,7 @@ void Panel::handle(const Request& request, const Reply& reply)
     call->user = access.user->name;
     call->role = access.user->role;
     call->servers = access.user->limit();
+    call->mayAddServers = access.user->mayAddServers();
     call->path = access.match.path;
     call->server = access.server;
     if (!request.body.isEmpty()) {

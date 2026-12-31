@@ -328,6 +328,7 @@ void addServerListRoutes(Router& router, Services& services)
         });
         services.jobs.run(call, tr("Adding %1").arg(cleanName(call->body["name"].toString())), std::move(steps));
     });
+    router.addsServer();
 
     // a custom JAR can be any program
     router.upload(
@@ -359,6 +360,7 @@ void addServerListRoutes(Router& router, Services& services)
             services.jobs.run(call, tr("Adding %1").arg(cleanName(body["name"].toString())), std::move(steps));
         },
         Role::Admin);
+    router.addsServer();
 
     // --- groups and icons ---
 

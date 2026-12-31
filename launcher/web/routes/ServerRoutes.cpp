@@ -238,6 +238,7 @@ void addServerRoutes(Router& router, Services& services)
         steps->add([task = addServer(*call, services.panel, copy)](QString&) { return task; });
         services.jobs.run(call, tr("Copying %1").arg(call->server->name()), std::move(steps));
     });
+    router.addsServer();
 
     router.post("/api/servers/:server/delete", [&services](const CallPtr& call) {
         const auto id = call->server->id();

@@ -41,6 +41,7 @@ class Call {
     Role role = Role::ReadOnly;
     /// the IDs of the only servers it may know about, or nothing for all of them
     std::optional<QStringList> servers;
+    bool mayAddServers = false;
     /// the ":name" parts of the address
     QHash<QString, QString> path;
     /// the server of addresses with ":server"
@@ -92,6 +93,8 @@ class Router {
         /// the body is a file instead of JSON
         bool upload = false;
         Handler handler;
+        /// not for logins that may not add servers
+        bool addsServer = false;
     };
     struct Match {
         const Route* route = nullptr;
@@ -103,6 +106,8 @@ class Router {
     void get(const QString& path, Handler handler, Role role = Role::ReadOnly);
     void post(const QString& path, Handler handler, Role role = Role::Write);
     void upload(const QString& path, Handler handler, Role role = Role::Write);
+    /// Marks the route that was added last as one that adds a server, see User::mayAddServers()
+    void addsServer() { m_routes.back().addsServer = true; }
 
     Match find(const QByteArray& method, const QString& path) const;
     const std::vector<Route>& routes() const { return m_routes; }
