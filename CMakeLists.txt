@@ -184,7 +184,7 @@ set(Launcher_LEGACY_FMLLIBS_BASE_URL "https://files.prismlauncher.org/fmllibs/" 
 set(Launcher_RELEASE_VERSION "" CACHE STRING "Version of Prism Server Manager (MAJOR.MINOR.PATCH), empty for the one in CMakeLists.txt")
 if(Launcher_RELEASE_VERSION STREQUAL "")
     # not the default of the option, because build folders would keep the version they were set up with
-    set(Launcher_RELEASE_VERSION "1.1.0")
+    set(Launcher_RELEASE_VERSION "2.0.0")
 endif()
 if(NOT Launcher_RELEASE_VERSION MATCHES "^v?([0-9]+)\\.([0-9]+)\\.([0-9]+)$")
     message(FATAL_ERROR "Launcher_RELEASE_VERSION must look like 1.2.3, not \"${Launcher_RELEASE_VERSION}\"")
