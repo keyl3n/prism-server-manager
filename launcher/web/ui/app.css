@@ -80,6 +80,8 @@ textarea.editor { flex: 1; min-height: 120px; resize: none; font-family: var(--c
 textarea.editor.plain { font: inherit; white-space: pre-wrap; }
 progress { width: 100%; height: 18px; accent-color: var(--highlight); }
 .check { display: inline-flex; align-items: center; gap: 7px; }
+.check > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.check-list { display: flex; flex-direction: column; gap: 5px; max-height: 190px; padding: 7px 9px; overflow: auto; border: 1px solid var(--strong-line); border-radius: var(--radius); background: var(--base); }
 
 .form { display: grid; grid-template-columns: minmax(110px, max-content) minmax(0, 1fr); gap: 8px 12px; align-items: baseline; }
 .form > .wide { grid-column: 1 / -1; }

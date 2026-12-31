@@ -2,14 +2,42 @@
 // The settings of the web panel and its logins, for admins.
 
 import { get, post } from "/js/api.js";
-import { attempt, button, checkBox, comboBox, confirm, dialog, form, formatDate, h, hint, lineEdit, link, List, message, row, spinBox, tabs } from "/js/ui.js";
+import { findServer, serverIcon, state } from "/js/state.js";
+import { attempt, button, checkBox, comboBox, confirm, dialog, form, formatDate, h, hint, lineEdit, link, List, message, plural, row, spinBox, tabs } from "/js/ui.js";
 
 const roles = [
-    ["read-only", "Read-only", "Can look at everything, but change nothing. Passwords, tokens and the IP addresses of players are hidden."],
+    ["read-only", "Read-only", "Can look at the servers, but change nothing. Passwords, tokens and the IP addresses of players are hidden."],
     ["write", "Write access", "Can control and change the servers, but not the web panel, its logins, or the settings that run programs on the computer. Plugins are programs, too, so only give it to people you trust."],
     ["admin", "Admin", "Can do everything, including the settings and the logins of the web panel."],
 ];
 const roleName = (id) => roles.find(([role]) => role === id)?.[1] ?? id;
+
+/// Which servers a login gets to see, in a few words
+function describeServers({ servers }) {
+    if (!servers) {
+        return "All";
+    }
+    const names = servers.map((id) => findServer(id)?.name).filter(Boolean);
+    return names.length === 0 ? "None" : names.length > 2 ? plural(names.length, "server", "servers") : names.join(", ");
+}
+
+/// Lets an admin choose the servers that a login gets to see. The value is a list of IDs, or null for all of them.
+function serverChoice(chosen) {
+    const boxes = [...state.servers].sort((a, b) => a.name.localeCompare(b.name)).map((server) => {
+        const check = checkBox([serverIcon(server.icon, 20), server.name], chosen?.includes(server.id), { value: server.id });
+        check.title = server.id;
+        return check;
+    });
+    const list = h("div", { class: "check-list" }, boxes.length > 0 ? boxes : hint("There are no servers yet."));
+    const note = hint("The login can't tell that there are other servers. New servers aren't on its list until you add them, except for those it creates itself.");
+    const which = comboBox([["all", "All servers"], ["some", "Only these servers"]], chosen ? "some" : "all", { onchange: () => update() });
+    const update = () => list.hidden = note.hidden = which.value === "all";
+    update();
+    return {
+        element: h("div", { class: "stacked" }, which, list, note),
+        value: () => which.value === "all" ? null : boxes.filter(({ box }) => box.checked).map(({ box }) => box.value),
+    };
+}
 
 /// Adds or changes a login. Returns whether it was saved.
 async function askLogin(user, minimum) {
@@ -18,18 +46,24 @@ async function askLogin(user, minimum) {
     const again = h("input", { type: "password", autocomplete: "new-password" });
     const role = comboBox(roles, user?.role ?? "read-only", { disabled: Boolean(user?.self), onchange: () => describe() });
     const description = hint("");
-    const describe = () => description.textContent = roles.find(([id]) => id === role.value)[2];
+    const servers = serverChoice(user?.servers);
+    const fields = form(["Username:", name], ["Password:", password, `At least ${minimum} characters.`], ["Repeat it:", again], ["Access:", h("div", { class: "stacked" }, role, description)], ["Servers:", servers.element]);
+    const describe = () => {
+        description.textContent = roles.find(([id]) => id === role.value)[2];
+        // admins could give themselves access to all of them anyway
+        const field = servers.element.parentElement;
+        field.hidden = field.previousElementSibling.hidden = role.value === "admin";
+    };
     describe();
     const answer = await dialog({
-        title: user ? "Edit Login" : "Add Login", icon: "accounts", className: "small",
-        content: form(["Username:", name], ["Password:", password, `At least ${minimum} characters.`], ["Repeat it:", again], ["Access:", role], description),
+        title: user ? "Edit Login" : "Add Login", icon: "accounts", className: "small", content: fields,
         buttons: [{
             text: "OK", primary: true, action: async () => {
                 if (password.value !== again.value) {
                     await message("Password", "The two passwords aren't the same.");
                     return false;
                 }
-                return post("panel/users/set", { name: name.value.trim(), role: role.value, password: password.value, new: !user });
+                return post("panel/users/set", { name: name.value.trim(), role: role.value, password: password.value, servers: role.value === "admin" ? null : servers.value(), new: !user });
             },
         }, { text: "Cancel" }],
     }).done;
@@ -52,7 +86,8 @@ export async function panelSettings() {
 
     // --- logins ---
     const users = new List({
-        columns: [{ title: "Username", text: (user) => user.name + (user.self ? " (you)" : ""), sort: (user) => user.name }, { title: "Access", text: (user) => roleName(user.role), sort: (user) => user.role }],
+        columns: [{ title: "Username", text: (user) => user.name + (user.self ? " (you)" : ""), sort: (user) => user.name }, { title: "Access", text: (user) => roleName(user.role), sort: (user) => user.role },
+            { title: "Servers", text: describeServers, sort: describeServers }],
         key: (user) => user.name, sorted: [0, "up"], onSelect: () => showButtons(), onOpen: (user) => edit(user),
     });
     const edit = async (user) => await askLogin(user, data.minPasswordLength) && attempt(load);
