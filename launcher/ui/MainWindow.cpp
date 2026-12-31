@@ -120,6 +120,8 @@
 #include "modplatform/ModIndex.h"
 #include "modplatform/flame/FlameModIndex.h"
 
+#include "web/Panel.h"
+
 #include "KonamiCode.h"
 
 #include "InstanceCopyTask.h"
@@ -269,6 +271,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
                 bool syncGroup = origGroup != GroupId() && oldID != newID;
                 if (syncGroup)
                     APPLICATION->instances()->setInstanceGroup(oldID, GroupId());
+                APPLICATION->webPanel()->serverRenamed(oldID, newID);
 
                 refreshInstances();
                 setSelectedInstanceById(newID);

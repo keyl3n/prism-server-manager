@@ -246,6 +246,13 @@ void Panel::shareNewServer(const QString& user)
     }
 }
 
+void Panel::serverRenamed(const QString& oldId, const QString& newId)
+{
+    if (auto users = m_users; users.renameServer(oldId, newId)) {
+        setUsers(users);
+    }
+}
+
 QByteArray Panel::cookieName() const
 {
     // cookies don't know about ports, so two managers on one computer would log each other out

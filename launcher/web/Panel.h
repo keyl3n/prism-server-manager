@@ -74,6 +74,8 @@ class Panel : public QObject {
     void serverAdded(const QString& id);
     /// Lets a login see the server that was just added, because it is the one that added it
     void shareNewServer(const QString& user);
+    void serverRenamed(const QString& oldId, const QString& newId);
+
     /// Reads a certificate and its key from PEM files. Returns nothing and sets the error if they don't work.
     static std::optional<QSslConfiguration> loadCertificate(const QString& certificate, const QString& key, QString& error);
 
