@@ -61,7 +61,7 @@ void LaunchController::executeTask()
     }
 
     if (Server::isJava(m_instance->serverType()) &&
-        !JavaCommon::checkJVMArgs(m_instance->settings()->get("JvmArgs").toString(), m_parentWidget)) {
+        !m_unattended && !JavaCommon::checkJVMArgs(m_instance->settings()->get("JvmArgs").toString(), m_parentWidget)) {
         emitFailed(tr("Invalid Java arguments specified. Please fix this first."));
         return;
     }
@@ -78,6 +78,9 @@ bool LaunchController::ensureEulaAccepted()
 {
     if (!m_instance->needsEula() || m_instance->eulaAccepted()) {
         return true;
+    }
+    if (m_unattended) {
+        return false;
     }
     QMessageBox box(m_parentWidget);
     box.setWindowTitle(tr("Minecraft EULA"));
@@ -107,7 +110,9 @@ void LaunchController::launchInstance()
     Q_ASSERT(m_instance != nullptr);
 
     if (!m_instance->reloadSettings()) {
-        QMessageBox::critical(m_parentWidget, tr("Error!"), tr("Couldn't load the server profile."));
+        if (!m_unattended) {
+            QMessageBox::critical(m_parentWidget, tr("Error!"), tr("Couldn't load the server profile."));
+        }
         emitFailed(tr("Couldn't load the server profile."));
         return;
     }
@@ -120,7 +125,7 @@ void LaunchController::launchInstance()
 
     const auto* console = qobject_cast<InstanceWindow*>(m_parentWidget);
     const auto showConsole = m_instance->settings()->get("ShowConsole").toBool();
-    if (!console && showConsole) {
+    if (!console && showConsole && !m_unattended) {
         APPLICATION->showInstanceWindow(m_instance);
     }
     connect(m_launcher, &LaunchTask::readyForLaunch, this, &LaunchController::readyForLaunch);
@@ -184,7 +189,7 @@ void LaunchController::onSucceeded()
 
 void LaunchController::onFailed(QString reason)
 {
-    if (m_instance->settings()->get("ShowConsoleOnError").toBool()) {
+    if (m_instance->settings()->get("ShowConsoleOnError").toBool() && !m_unattended) {
         APPLICATION->showInstanceWindow(m_instance, "console");
     }
     emitFailed(std::move(reason));
@@ -192,10 +197,22 @@ void LaunchController::onFailed(QString reason)
 
 void LaunchController::onProgressRequested(Task* task) const
 {
+    if (m_unattended) {
+        m_launcher->proceed();
+        return;
+    }
     ProgressDialog progDialog(m_parentWidget);
     progDialog.setSkipButton(true, tr("Abort"));
     m_launcher->proceed();
     progDialog.execWithTask(task);
+}
+
+bool LaunchController::abortNow()
+{
+    if (!m_launcher) {
+        return true;
+    }
+    return m_launcher->canAbort() && m_launcher->abort();
 }
 
 bool LaunchController::abort()

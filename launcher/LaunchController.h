@@ -56,9 +56,15 @@ class LaunchController : public Task {
 
     void setParentWidget(QWidget* widget) { m_parentWidget = widget; }
 
+    /// Nobody is at this computer: don't show windows or ask questions
+    void setUnattended(bool unattended) { m_unattended = unattended; }
+    bool isUnattended() const { return m_unattended; }
+
     QString id() const { return m_instance->id(); }
 
     bool abort() override;
+    /// Kills the server without asking
+    bool abortNow();
 
    private:
     bool ensureEulaAccepted();
@@ -77,4 +83,5 @@ class LaunchController : public Task {
     QWidget* m_parentWidget = nullptr;
     InstanceWindow* m_console = nullptr;
     LaunchTask* m_launcher = nullptr;
+    bool m_unattended = false;
 };

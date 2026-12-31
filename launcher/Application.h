@@ -221,15 +221,20 @@ class Application : public QApplication {
 
    public slots:
     bool launch(BaseInstance* instance);
+    /// Starts a server without showing windows or asking questions, for somebody who isn't at this computer.
+    /// Returns why it can't be started, or an empty string.
+    QString launchUnattended(ServerInstance* instance);
     /// Asks a running server to shut down gracefully
     bool stop(ServerInstance* instance);
     /// Stops a running server gracefully and starts it again once it has stopped
-    bool restart(ServerInstance* instance);
+    bool restart(ServerInstance* instance, bool unattended = false);
     bool isRestartQueued(const ServerInstance* instance) const;
     /// Stops all running servers. Returns the number of servers asked to stop.
     int stopAll();
     int runningInstanceCount() const { return static_cast<int>(m_runningInstances); }
     bool kill(BaseInstance* instance);
+    /// Kills a server without asking whether that is a good idea
+    bool killUnattended(ServerInstance* instance);
     void closeCurrentWindow();
     /// Quits, after asking whether to stop the servers if some are running
     void requestQuit(QWidget* parent = nullptr);
@@ -252,6 +257,8 @@ class Application : public QApplication {
     void subRunningInstance();
     bool shouldExitNow() const;
     void initServerServices();
+    void runController(LaunchController* controller);
+    void startAgain(ServerInstance* instance, bool unattended);
 
    private:
     QHash<QString, int> m_qsaveResources;
@@ -306,6 +313,8 @@ class Application : public QApplication {
     bool m_updateRunning = false;
     /// the user wants to quit, as soon as all servers have stopped
     bool m_quitting = false;
+    /// servers to start again when they have stopped, and whether to do that without showing windows
+    QHash<QString, bool> m_restartAfterStop;
 
     // main window, if any
     MainWindow* m_mainWindow = nullptr;

@@ -104,6 +104,7 @@
 #include <QWindow>
 
 #include "InstanceList.h"
+#include "JavaCommon.h"
 #include "server/Notifier.h"
 #include "server/ServerBackups.h"
 #include "server/ServerInstance.h"
@@ -1469,10 +1470,7 @@ bool Application::launch(BaseInstance* instance)
         } else if (m_mainWindow) {
             controller->setParentWidget(m_mainWindow);
         }
-        connect(controller.get(), &LaunchController::finished, this, &Application::controllerFinished);
-        server->setStopRequested(false);
-        addRunningInstance();
-        QMetaObject::invokeMethod(controller.get(), &Task::start, Qt::QueuedConnection);
+        runController(controller.get());
         return true;
     } else if (instance->isRunning()) {
         showInstanceWindow(instance, "console");
@@ -1482,6 +1480,70 @@ bool Application::launch(BaseInstance* instance)
         return true;
     }
     return false;
+}
+
+void Application::runController(LaunchController* controller)
+{
+    connect(controller, &LaunchController::finished, this, &Application::controllerFinished);
+    controller->instance()->setStopRequested(false);
+    addRunningInstance();
+    QMetaObject::invokeMethod(controller, &Task::start, Qt::QueuedConnection);
+}
+
+QString Application::launchUnattended(ServerInstance* instance)
+{
+    if (m_updateRunning) {
+        return tr("An update of the manager is being installed.");
+    }
+    if (m_quitting) {
+        return tr("The manager is about to quit.");
+    }
+    if (!instance->canLaunch()) {
+        return instance->isRunning() ? tr("The server is running already.") : tr("The server can't be started.");
+    }
+    if (instance->backups()->isRestoring()) {
+        return tr("A backup of the server is being restored. Wait until it is done.");
+    }
+    if (instance->needsEula() && !instance->eulaAccepted()) {
+        return tr("The Minecraft EULA has to be accepted first.");
+    }
+    if (Server::isJava(instance->serverType())) {
+        if (auto problem = JavaCommon::jvmArgsProblem(instance->settings()->get("JvmArgs").toString()); !problem.isEmpty()) {
+            return problem;
+        }
+    }
+    QMutexLocker locker(&m_instanceExtrasMutex);
+    auto& controller = m_instanceExtras[instance->id()].controller;
+    if (controller) {
+        return tr("The server is running already.");
+    }
+    controller = std::make_unique<LaunchController>();
+    controller->setInstance(instance);
+    controller->setUnattended(true);
+    runController(controller.get());
+    return {};
+}
+
+void Application::startAgain(ServerInstance* instance, bool unattended)
+{
+    if (!unattended) {
+        launch(instance);
+    } else if (const auto problem = launchUnattended(instance); !problem.isEmpty()) {
+        qWarning() << "Can't start" << instance->name() << "again:" << problem;
+    }
+}
+
+bool Application::killUnattended(ServerInstance* instance)
+{
+    if (!instance->isRunning()) {
+        return false;
+    }
+    instance->setStopRequested(true);
+    m_restartAfterStop.remove(instance->id());
+    QMutexLocker locker(&m_instanceExtrasMutex);
+    auto* controller = m_instanceExtras[instance->id()].controller.get();
+    locker.unlock();
+    return controller && controller->abortNow();
 }
 
 bool Application::kill(BaseInstance* instance)
@@ -1513,12 +1575,12 @@ bool Application::stop(ServerInstance* instance)
     return instance->requestStop();
 }
 
-bool Application::restart(ServerInstance* instance)
+bool Application::restart(ServerInstance* instance, bool unattended)
 {
     if (!instance->isRunning()) {
-        return launch(instance);
+        return unattended ? launchUnattended(instance).isEmpty() : launch(instance);
     }
-    m_restartAfterStop.insert(instance->id());
+    m_restartAfterStop.insert(instance->id(), unattended);
     if (!stop(instance)) {
         m_restartAfterStop.remove(instance->id());
         return false;
@@ -1595,7 +1657,8 @@ void Application::controllerFinished()
     auto& extras = m_instanceExtras.at(id);
 
     const bool wasSuccessful = controller->wasSuccessful();
-    const bool restart = m_restartAfterStop.remove(id);
+    const bool restart = m_restartAfterStop.contains(id);
+    const bool unattended = restart ? m_restartAfterStop.take(id) : controller->isUnattended();
     // on success, do...
     if (wasSuccessful && !restart && controller->instance()->settings()->get("AutoCloseConsole").toBool()) {
         if (extras.window) {
@@ -1610,9 +1673,9 @@ void Application::controllerFinished()
     if (instance && restart && !m_quitting) {
         QPointer<ServerInstance> guard(instance);
         locker.unlock();
-        QTimer::singleShot(0, this, [this, guard] {
+        QTimer::singleShot(0, this, [this, guard, unattended] {
             if (guard && !guard->isRunning() && guard->currentStatus() == BaseInstance::Status::Present) {
-                launch(guard);
+                startAgain(guard, unattended);
             }
         });
         return;
@@ -1625,9 +1688,9 @@ void Application::controllerFinished()
             qInfo() << "Server" << instance->name() << "stopped unexpectedly, restarting in" << delay << "seconds";
             QPointer<ServerInstance> guard(instance);
             locker.unlock();
-            QTimer::singleShot(delay * 1000, this, [this, guard] {
+            QTimer::singleShot(delay * 1000, this, [this, guard, unattended] {
                 if (guard && !guard->isRunning() && guard->currentStatus() == BaseInstance::Status::Present) {
-                    launch(guard);
+                    startAgain(guard, unattended);
                 }
             });
             return;
