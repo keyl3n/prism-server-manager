@@ -95,8 +95,8 @@ class Jobs : public QObject {
     void run(const CallPtr& call, const QString& title, std::unique_ptr<Steps> steps);
 
     QJsonArray toJson(const Call& call) const;
-    /// Returns false if there is no such job, or it can't be stopped
-    bool abort(const QString& id);
+    /// Returns false if there is no such job for the login, or it can't be stopped
+    bool abort(const Call& call, const QString& id);
     /// Whether something that was started here still changes the server
     bool isBusy(const QString& serverId) const;
 
@@ -109,6 +109,8 @@ class Jobs : public QObject {
         std::shared_ptr<Steps> task;
         QDateTime finished;
     };
+    /// Whether the login may know about it
+    static bool isFor(const Call& call, const Job& job);
     void removeOld();
 
     QList<Job> m_jobs;

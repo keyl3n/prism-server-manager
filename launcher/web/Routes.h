@@ -91,6 +91,8 @@ bool isValidVersionText(const QString& text);
 void addVersionSteps(Steps& steps, Server::Type type, const QString& version, const QString& build);
 std::optional<Server::Type> serverTypeFromId(const QString& id);
 
+/// The servers that the login may know about
+QList<ServerInstance*> visibleServers(const Call& call);
 /// The folder behind "content" (plugins or mods) or "datapacks", nullptr if the server has none
 ResourceFolderModel* contentFolder(ServerInstance* server, const QString& kind);
 

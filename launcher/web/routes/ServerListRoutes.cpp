@@ -125,6 +125,33 @@ QString cleanName(const QString& name)
     return QString(name).remove(s_control).simplified().left(128);
 }
 
+/// The groups of the servers that the login may know about
+QJsonArray visibleGroups(const Call& call)
+{
+    QStringList groups;
+    for (const auto* server : visibleServers(call)) {
+        groups << APPLICATION->instances()->getInstanceGroup(server->id());
+    }
+    groups.removeDuplicates();
+    groups.sort(Qt::CaseInsensitive);
+    return QJsonArray::fromStringList(groups);
+}
+
+/// Moves all servers of a group to another one, or to none. Whoever doesn't see all of them only moves the ones they see.
+void moveGroup(const Call& call, const QString& group, const QString& name)
+{
+    auto* instances = APPLICATION->instances();
+    if (!call.servers) {
+        name.isEmpty() ? instances->deleteGroup(group) : instances->renameGroup(group, name);
+        return;
+    }
+    for (const auto* server : visibleServers(call)) {
+        if (instances->getInstanceGroup(server->id()) == group) {
+            instances->setInstanceGroup(server->id(), name);
+        }
+    }
+}
+
 /// What the "Add Server" dialog of the app does at the end
 Task::Ptr createServer(ServerCreationTask* creation, const QJsonObject& body, Server::Type type)
 {
@@ -139,6 +166,18 @@ Task::Ptr createServer(ServerCreationTask* creation, const QJsonObject& body, Se
 }
 
 }  // namespace
+
+QList<ServerInstance*> visibleServers(const Call& call)
+{
+    QList<ServerInstance*> servers;
+    auto* list = APPLICATION->instances();
+    for (int i = 0; i < list->count(); i++) {
+        if (call.maySee(list->at(i)->id())) {
+            servers << list->at(i);
+        }
+    }
+    return servers;
+}
 
 std::optional<Server::Type> serverTypeFromId(const QString& id)
 {
@@ -169,28 +208,33 @@ void addServerListRoutes(Router& router, Services& services)
 {
     // everything the main window shows. The browser asks for it every other second.
     router.get("/api/state", [&services](const CallPtr& call) {
-        auto* list = APPLICATION->instances();
         QJsonArray servers;
         int running = 0;
-        for (int i = 0; i < list->count(); i++) {
-            servers.append(describeServer(list->at(i), *call));
-            running += list->at(i)->isRunning() ? 1 : 0;
+        for (auto* server : visibleServers(*call)) {
+            servers.append(describeServer(server, *call));
+            running += server->isRunning() ? 1 : 0;
         }
         call->ok({ { "servers", servers },
-                   { "groups", QJsonArray::fromStringList(list->getGroups()) },
+                   { "groups", visibleGroups(*call) },
                    { "running", running },
                    { "jobs", services.jobs.toJson(*call) } });
     });
 
     router.post("/api/jobs/:job/abort", [&services](const CallPtr& call) {
-        if (services.jobs.abort(call->path["job"])) {
+        if (services.jobs.abort(*call, call->path["job"])) {
             call->ok();
         } else {
             call->fail(409, tr("It can't be stopped (any more)."));
         }
     });
 
-    router.post("/api/stop-all", [](const CallPtr& call) { call->ok({ { "count", APPLICATION->stopAll() } }); });
+    router.post("/api/stop-all", [](const CallPtr& call) {
+        int count = 0;
+        for (auto* server : visibleServers(*call)) {
+            count += server->isRunning() && APPLICATION->stop(server) ? 1 : 0;
+        }
+        call->ok({ { "count", count } });
+    });
 
     // --- adding servers ---
 
@@ -218,7 +262,7 @@ void addServerListRoutes(Router& router, Services& services)
                                                                                              : "version" },
                                       { "port", ServerCreationTask::suggestPort(info.type) } });
         }
-        call->ok({ { "types", types }, { "groups", QJsonArray::fromStringList(APPLICATION->instances()->getGroups()) } });
+        call->ok({ { "types", types }, { "groups", visibleGroups(*call) } });
     });
 
     // the versions of a kind of server software, or the builds of one version
@@ -313,11 +357,11 @@ void addServerListRoutes(Router& router, Services& services)
             call->fail(400, tr("The group needs a name."));
             return;
         }
-        APPLICATION->instances()->renameGroup(call->body["group"].toString(), name);
+        moveGroup(*call, call->body["group"].toString(), name);
         call->ok();
     });
     router.post("/api/groups/delete", [](const CallPtr& call) {
-        APPLICATION->instances()->deleteGroup(call->body["group"].toString());
+        moveGroup(*call, call->body["group"].toString(), {});
         call->ok();
     });
 

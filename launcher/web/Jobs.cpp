@@ -149,10 +149,19 @@ void Jobs::run(const CallPtr& call, const QString& title, std::unique_ptr<Steps>
     QMetaObject::invokeMethod(job.task.get(), &Task::start, Qt::QueuedConnection);
 }
 
+bool Jobs::isFor(const Call& call, const Job& job)
+{
+    // the ones without a server add one, which not everybody will see
+    return job.serverId.isEmpty() ? !call.servers || job.user == call.user : call.maySee(job.serverId);
+}
+
 QJsonArray Jobs::toJson(const Call& call) const
 {
     QJsonArray array;
     for (const auto& job : m_jobs) {
+        if (!isFor(call, job)) {
+            continue;
+        }
         auto* task = job.task.get();
         QString state = "running";
         if (task->isFinished()) {
@@ -179,10 +188,10 @@ QJsonArray Jobs::toJson(const Call& call) const
     return array;
 }
 
-bool Jobs::abort(const QString& id)
+bool Jobs::abort(const Call& call, const QString& id)
 {
     for (const auto& job : m_jobs) {
-        if (job.id == id && job.task->isRunning()) {
+        if (job.id == id && isFor(call, job) && job.task->isRunning()) {
             return job.task->abort();
         }
     }
