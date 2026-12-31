@@ -88,6 +88,11 @@ ServerInstance::ServerInstance(SettingsObject* globalSettings, std::unique_ptr<S
     // scheduled restarts, backups and commands
     m_settings->registerSetting("ScheduledTasks", "");
 
+    // what the last check for newer plugins or mods found
+    m_settings->registerSetting("ContentUpdates", "");
+    m_settings->registerSetting("ContentUpdatesChecked", "");
+    m_contentUpdates = Server::ContentUpdate::listFromJson(m_settings->get("ContentUpdates").toString());
+
     m_monitor = new ServerMonitor(this);
     m_backups = std::make_unique<Server::ServerBackups>(this);
     m_scheduler = new Server::ServerScheduler(this);
@@ -96,6 +101,7 @@ ServerInstance::ServerInstance(SettingsObject* globalSettings, std::unique_ptr<S
     m_tabPlugin = new Server::TabPlugin::Manager(this);
     connect(m_backups.get(), &Server::ServerBackups::finished, this,
             [this](bool success, const QString& message) { logToConsole(message, success ? MessageLevel::Launcher : MessageLevel::Error); });
+    setUpdateAvailable(!m_contentUpdates.isEmpty());
 }
 
 ServerInstance::~ServerInstance() = default;
@@ -722,6 +728,7 @@ ModFolderModel* ServerInstance::contentList()
             // plugins keep their configs and data in folders next to their jars, e.g. plugins/LuckPerms/, and those aren't plugins
             m_contentList->setListsDirectories(false);
         }
+        connect(m_contentList.get(), &ResourceFolderModel::updateFinished, this, &ServerInstance::pruneContentUpdates);
     }
     return m_contentList.get();
 }
@@ -736,6 +743,47 @@ QList<ResourceFolderModel*> ServerInstance::resourceLists()
         lists.append(dataPacks);
     }
     return lists;
+}
+
+void ServerInstance::setContentUpdates(const QList<Server::ContentUpdate>& updates)
+{
+    m_contentUpdates = updates;
+    {
+        SettingsObject::Lock lock(m_settings.get());
+        m_settings->set("ContentUpdates", updates.isEmpty() ? QString() : Server::ContentUpdate::listToJson(updates));
+        m_settings->set("ContentUpdatesChecked", QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
+    }
+    setUpdateAvailable(!updates.isEmpty());
+    emit contentUpdatesChanged();
+}
+
+void ServerInstance::pruneContentUpdates()
+{
+    const auto checked = contentUpdatesChecked();
+    const auto old = m_contentUpdates.size();
+    m_contentUpdates.removeIf([this, &checked](const Server::ContentUpdate& update) {
+        // it may have been enabled or disabled since then
+        auto name = update.file;
+        if (name.endsWith(".disabled")) {
+            name.chop(9);
+        }
+        QFileInfo file(FS::PathCombine(modsRoot(), name));
+        if (!file.isFile()) {
+            file.setFile(FS::PathCombine(modsRoot(), name + ".disabled"));
+        }
+        return !file.isFile() || file.lastModified() > checked;
+    });
+    if (m_contentUpdates.size() == old) {
+        return;
+    }
+    m_settings->set("ContentUpdates", m_contentUpdates.isEmpty() ? QString() : Server::ContentUpdate::listToJson(m_contentUpdates));
+    setUpdateAvailable(!m_contentUpdates.isEmpty());
+    emit contentUpdatesChanged();
+}
+
+QDateTime ServerInstance::contentUpdatesChecked() const
+{
+    return QDateTime::fromString(m_settings->get("ContentUpdatesChecked").toString(), Qt::ISODate);
 }
 
 DataPackFolderModel* ServerInstance::dataPackList()
@@ -938,6 +986,10 @@ QString ServerInstance::getStatusbarDescription()
     }
     if (hasCrashed()) {
         parts << tr("crashed");
+    }
+    if (!m_contentUpdates.isEmpty()) {
+        parts << (typeInfo().content == Server::Content::Plugins ? tr("%n plugin update(s)", "", static_cast<int>(m_contentUpdates.size()))
+                                                                 : tr("%n mod update(s)", "", static_cast<int>(m_contentUpdates.size())));
     }
     return parts.join(", ");
 }

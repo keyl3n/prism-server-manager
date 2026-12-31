@@ -26,6 +26,7 @@
 #include "MessageLevel.h"
 #include "java/JavaVersion.h"
 #include "modplatform/ModIndex.h"
+#include "server/ContentUpdates.h"
 #include "server/ServerType.h"
 
 class DataPackFolderModel;
@@ -165,6 +166,13 @@ class ServerInstance : public BaseInstance {
     QList<ResourceFolderModel*> resourceLists();
     DataPackFolderModel* dataPackList();
     WorldList* worldList();
+    /// the newer versions of plugins or mods the last check found (see Server::UpdateChecker)
+    const QList<Server::ContentUpdate>& contentUpdates() const { return m_contentUpdates; }
+    /// Forgets the updates that were installed since the check, or whose plugin is gone
+    void pruneContentUpdates();
+    void setContentUpdates(const QList<Server::ContentUpdate>& updates);
+    /// when the last check for updates finished, invalid if there was none
+    QDateTime contentUpdatesChecked() const;
 
     // --- BaseInstance ---
     QList<Task::Ptr> createUpdateTask() override { return {}; }
@@ -181,6 +189,7 @@ class ServerInstance : public BaseInstance {
     void onlinePlayersChanged(const QStringList& players);
     /// lines the server printed to its console
     void serverOutput(const QStringList& lines);
+    void contentUpdatesChanged();
 
    private:
     void setOnlinePlayers(QStringList players);
@@ -195,6 +204,7 @@ class ServerInstance : public BaseInstance {
     bool m_stopRequested = false;
     QList<qint64> m_autoRestarts;
     QStringList m_onlinePlayers;
+    QList<Server::ContentUpdate> m_contentUpdates;
     std::unique_ptr<ModFolderModel> m_contentList;
     std::unique_ptr<DataPackFolderModel> m_dataPackList;
     std::unique_ptr<WorldList> m_worldList;
