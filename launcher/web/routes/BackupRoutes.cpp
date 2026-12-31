@@ -86,7 +86,7 @@ void addBackupRoutes(Router& router, Services& services)
                                       { "created", backup.created.toString(Qt::ISODate) },
                                       { "contents", Backup::contentsName(backup.contents) },
                                       { "worlds", backup.contents == Backup::Contents::Worlds },
-                                      { "reason", Backup::reasonName(backup.reason) },
+                                      { "reason", server->backups()->describe(backup) },
                                       { "size", static_cast<double>(backup.size) } });
         }
         const auto state = server->serverState();

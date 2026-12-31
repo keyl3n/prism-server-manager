@@ -221,7 +221,7 @@ void BackupsPage::refresh()
         auto* item = new QTreeWidgetItem(m_list);
         item->setText(0, QLocale().toString(backup.created, QLocale::LongFormat));
         item->setText(1, Backup::contentsName(backup.contents));
-        item->setText(2, Backup::reasonName(backup.reason));
+        item->setText(2, m_instance->backups()->describe(backup));
         item->setText(3, QLocale().formattedDataSize(backup.size, 1, QLocale::DataSizeTraditionalFormat));
         item->setTextAlignment(3, Qt::AlignRight | Qt::AlignVCenter);
         item->setData(0, Qt::UserRole, backup.path);

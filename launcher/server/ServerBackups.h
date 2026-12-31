@@ -78,6 +78,10 @@ class ServerBackups : public QObject {
     QList<ServerInstance*> sharingServers() const;
     /// Tells apart the backups of different servers. It is the start of the UUID, which stays the same when a server is renamed.
     static QString makerId(const ServerInstance& server);
+    /// The server that made a backup, or nullptr if it is gone or the backup doesn't tell
+    static ServerInstance* makerOf(const Backup& backup);
+    /// Why a backup was made, and for which server if it isn't one of this server
+    QString describe(const Backup& backup) const;
     /// true while a backup or restore runs
     bool isBusy() const { return m_task != nullptr; }
     /// The server must not be started while its files are replaced

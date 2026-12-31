@@ -174,6 +174,27 @@ QString ServerBackups::makerId(const ServerInstance& server)
     return server.uuid().left(8).toLower();
 }
 
+ServerInstance* ServerBackups::makerOf(const Backup& backup)
+{
+    auto* instances = APPLICATION->instances();
+    for (int i = 0; i < instances->count() && !backup.maker.isEmpty(); i++) {
+        if (makerId(*instances->at(i)) == backup.maker) {
+            return instances->at(i);
+        }
+    }
+    return nullptr;
+}
+
+QString ServerBackups::describe(const Backup& backup) const
+{
+    const auto reason = Backup::reasonName(backup.reason);
+    if (backup.own || backup.maker.isEmpty()) {
+        return reason;
+    }
+    const auto* maker = makerOf(backup);
+    return maker ? tr("%1 (server \"%2\")").arg(reason, maker->name()) : tr("%1 (another server)").arg(reason);
+}
+
 Backup::Contents ServerBackups::defaultContents() const
 {
     if (m_instance->typeInfo().proxy) {
