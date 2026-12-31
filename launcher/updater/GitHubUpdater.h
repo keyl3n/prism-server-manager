@@ -63,6 +63,7 @@ class GitHubUpdater : public ExternalUpdater {
     void setAutomaticallyChecksForUpdates(bool check) override;
     void setUpdateCheckInterval(double seconds) override;
     void setBetaAllowed(bool) override {}
+    void setParentWidget(QWidget* parent) override { m_parent = parent; }
 
     /// "owner/repo" of a https://github.com/owner/repo URL, empty if it isn't one
     static QString repoPath(const QUrl& url);

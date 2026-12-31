@@ -21,6 +21,8 @@
 
 #include <QObject>
 
+class QWidget;
+
 /*!
  * A base class for an updater that uses an external library.
  * This class contains basic functions to control the updater.
@@ -69,6 +71,11 @@ class ExternalUpdater : public QObject {
      * Set whether or not beta updates should be checked for in addition to regular releases.
      */
     virtual void setBetaAllowed(bool allowed) = 0;
+
+    /*!
+     * The window dialogs of the updater belong to, after the previous one was closed.
+     */
+    virtual void setParentWidget(QWidget*) {}
 
    signals:
     /*!

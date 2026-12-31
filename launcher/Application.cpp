@@ -1610,6 +1610,9 @@ MainWindow* Application::showMainWindow(bool minimized)
         m_mainWindow->activateWindow();
     } else {
         m_mainWindow = new MainWindow();
+        if (m_updater) {
+            m_updater->setParentWidget(m_mainWindow);
+        }
         m_mainWindow->restoreState(QByteArray::fromBase64(APPLICATION->settings()->get("MainWindowState").toString().toUtf8()));
         m_mainWindow->restoreGeometry(QByteArray::fromBase64(APPLICATION->settings()->get("MainWindowGeometry").toString().toUtf8()));
 
@@ -1694,6 +1697,8 @@ void Application::on_windowClose()
     auto mainWindow = qobject_cast<MainWindow*>(sender());
     if (mainWindow) {
         m_mainWindow = nullptr;
+        // the next one is created from scratch when it is opened again from the tray
+        mainWindow->deleteLater();
     }
     auto logWindow = qobject_cast<ViewLogWindow*>(sender());
     if (logWindow) {
