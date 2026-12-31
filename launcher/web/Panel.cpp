@@ -77,6 +77,7 @@ Panel::Panel(SettingsObject* settings) : m_settings(settings), m_services(std::m
     addConsoleRoutes(m_router, *m_services);
     addSoftwareRoutes(m_router, *m_services);
     addPropertiesRoutes(m_router, *m_services);
+    addLuckPermsRoutes(m_router, *m_services);
 }
 
 Panel::~Panel()

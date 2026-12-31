@@ -676,6 +676,7 @@ set(WEB_SOURCES
     web/Users.cpp
     web/Watches.cpp
     web/routes/ConsoleRoutes.cpp
+    web/routes/LuckPermsRoutes.cpp
     web/routes/PropertiesRoutes.cpp
     web/routes/ServerListRoutes.cpp
     web/routes/ServerRoutes.cpp
