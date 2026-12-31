@@ -4,6 +4,7 @@
 #   .\scripts\build.ps1 -Clean       delete build-dev and build from scratch
 #   .\scripts\build.ps1 -Release     optimized build (separate folder: build-release)
 #   .\scripts\build.ps1 -Test        run the unit tests after building
+# Compiles 4 files at a time; set $env:CMAKE_BUILD_PARALLEL_LEVEL to change that.
 param(
     [switch]$Configure,
     [switch]$Clean,
@@ -13,6 +14,10 @@ param(
 $ErrorActionPreference = "Stop"
 . "$PSScriptRoot\env.ps1"
 Set-Location $RepoRoot
+
+# Without a limit, ninja and vcpkg start more compilers than there are CPU threads, which can freeze the computer.
+$jobs = if ($env:CMAKE_BUILD_PARALLEL_LEVEL) { $env:CMAKE_BUILD_PARALLEL_LEVEL } else { 4 }
+if (-not $env:VCPKG_MAX_CONCURRENCY) { $env:VCPKG_MAX_CONCURRENCY = $jobs }
 
 $buildDir = if ($Release) { "build-release" } else { "build-dev" }
 $buildType = if ($Release) { "Release" } else { "Debug" }
@@ -54,7 +59,7 @@ if ($Configure -or -not (Test-Path "$buildDir\build.ninja")) {
 }
 
 Write-Host "Building..."
-cmake --build $buildDir
+cmake --build $buildDir -j $jobs
 if ($LASTEXITCODE -ne 0) { throw "Build failed" }
 
 if ($Test) {
