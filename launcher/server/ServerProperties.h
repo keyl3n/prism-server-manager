@@ -82,5 +82,7 @@ struct PropertySpec {
 
 const QList<PropertySpec>& javaPropertySpecs();
 const QList<PropertySpec>& bedrockPropertySpecs();
+/// The name of a property for people: "World seed"
+QString propertyName(const QString& key);
 
 }  // namespace Server

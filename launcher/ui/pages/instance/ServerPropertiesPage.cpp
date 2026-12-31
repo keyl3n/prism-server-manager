@@ -47,45 +47,6 @@
 #include "server/ServerInstance.h"
 #include "server/launch/CheckServerPorts.h"
 
-namespace {
-QString humanize(const QString& key)
-{
-    static const QMap<QString, QString> s_names{
-        { "motd", QObject::tr("MOTD") },
-        { "pvp", QObject::tr("PvP") },
-        { "server-ip", QObject::tr("Server IP") },
-        { "server-portv6", QObject::tr("Server port (IPv6)") },
-        { "white-list", QObject::tr("Whitelist") },
-        { "level-name", QObject::tr("World folder name") },
-        { "level-seed", QObject::tr("World seed") },
-        { "level-type", QObject::tr("World type") },
-        { "enable-rcon", QObject::tr("Enable RCON") },
-        { "rcon.port", QObject::tr("RCON port") },
-        { "rcon.password", QObject::tr("RCON password") },
-        { "broadcast-rcon-to-ops", QObject::tr("Broadcast RCON to ops") },
-        { "query.port", QObject::tr("Query port") },
-        { "enable-jmx-monitoring", QObject::tr("Enable JMX monitoring") },
-        { "max-tick-time", QObject::tr("Max tick time (ms)") },
-        { "player-idle-timeout", QObject::tr("Player idle timeout (minutes)") },
-        { "view-distance", QObject::tr("View distance (chunks)") },
-        { "simulation-distance", QObject::tr("Simulation distance (chunks)") },
-        { "tick-distance", QObject::tr("Tick distance (chunks)") },
-        { "resource-pack-sha1", QObject::tr("Resource pack SHA-1") },
-        { "resource-pack-id", QObject::tr("Resource pack ID") },
-        { "op-permission-level", QObject::tr("Op permission level") },
-    };
-    if (s_names.contains(key)) {
-        return s_names.value(key);
-    }
-    QString text = key;
-    text.replace('-', ' ').replace('.', ' ');
-    if (!text.isEmpty()) {
-        text[0] = text[0].toUpper();
-    }
-    return text;
-}
-}  // namespace
-
 ServerPropertiesPage::ServerPropertiesPage(ServerInstance* instance, QWidget* parent) : QWidget(parent), m_instance(instance)
 {
     auto* layout = new QVBoxLayout(this);
@@ -215,7 +176,7 @@ void ServerPropertiesPage::buildForm(QWidget* container)
         connectModified(widget, spec.kind);
         auto tooltip = QString("<b>%1</b><br>%2").arg(spec.key.toHtmlEscaped(), spec.description.toHtmlEscaped());
         widget->setToolTip(tooltip);
-        auto* label = new QLabel(humanize(spec.key) + ":", container);
+        auto* label = new QLabel(Server::propertyName(spec.key) + ":", container);
         label->setToolTip(tooltip);
         label->setBuddy(widget);
         form->addRow(label, widget);
