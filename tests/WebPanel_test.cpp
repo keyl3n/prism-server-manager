@@ -350,6 +350,42 @@ class WebPanelTest : public QObject {
         QCOMPARE(send("POST", "/api/servers/create", writer, "{}").status, 400);
     }
 
+    void deletingServers()
+    {
+        const auto writer = headersOf(logIn("writer", "password two"));
+        const auto boss = headersOf(logIn("boss", "password three"));
+        const auto set = [&](const QByteArray& body) { return send("POST", "/api/panel/users/set", boss, body).status; };
+        const auto stored = [this] { return Users::fromJson(m_settings->get("WebPanelUsers").toString()).find("writer")->mayDeleteServers(); };
+        QStringList deleting;
+        for (const auto& route : m_panel->router().routes()) {
+            if (route.deletesServer) {
+                deleting << "/" + route.parts.join('/');
+            }
+        }
+        QCOMPARE(deleting, QStringList("/api/servers/:server/delete"));
+
+        const QByteArray path = "/api/servers/x/delete";
+        QCOMPARE(send("POST", path, writer, "{}").status, 404);
+        QCOMPARE(set(R"({"name":"writer","role":"write","password":"","deletesServers":false})"), 200);
+        QVERIFY(!stored());
+        m_wanted.clear();
+        QCOMPARE(send("POST", path, writer, "{}").status, 403);
+        QVERIFY(m_wanted.isEmpty());
+        // everything else still works
+        QCOMPARE(send("POST", "/api/servers/x/copy", writer, "{}").status, 404);
+        QCOMPARE(send("POST", "/api/servers/x/worlds/delete", writer, "{}").status, 404);
+        QCOMPARE(send("POST", path, boss, "{}").status, 404);
+
+        // whoever doesn't know about it doesn't change it
+        QCOMPARE(set(R"({"name":"writer","role":"write","password":"","addsServers":true})"), 200);
+        QCOMPARE(set(R"({"name":"writer","role":"write","password":"","deletesServers":null})"), 400);
+        QCOMPARE(set(R"({"name":"writer","role":"write","password":"","deletesServers":"yes"})"), 400);
+        QCOMPARE(send("POST", path, writer, "{}").status, 403);
+        QCOMPARE(set(R"({"name":"writer","role":"write","password":"","deletesServers":true})"), 200);
+        QVERIFY(stored());
+        QCOMPARE(send("POST", path, writer, "{}").status, 404);
+    }
+
     void choosingServers()
     {
         const auto boss = headersOf(logIn("boss", "password three"));
