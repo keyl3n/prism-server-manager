@@ -22,6 +22,8 @@
 #include <QFileInfo>
 #include <QJsonArray>
 
+#include "Application.h"
+#include "InstanceList.h"
 #include "server/ServerBackups.h"
 #include "settings/SettingsObject.h"
 
@@ -31,10 +33,24 @@ namespace {
 
 using Server::Backup;
 
-/// The names are looked up in the list, so nothing else can be asked for
-std::optional<Backup> backupOf(const ServerInstance* server, const QString& name)
+/// The backups the login may know about. Servers can share a folder for them, and nobody can tell from outside whose they are.
+QList<Backup> backupsOf(const Call& call)
 {
-    for (const auto& backup : const_cast<ServerInstance*>(server)->backups()->list()) {
+    const QDir folder(call.server->backups()->folder());
+    auto* instances = APPLICATION->instances();
+    for (int i = 0; i < instances->count(); i++) {
+        auto* other = instances->at(i);
+        if (!call.maySee(other->id()) && QDir(other->backups()->folder()) == folder) {
+            return {};
+        }
+    }
+    return call.server->backups()->list();
+}
+
+/// The names are looked up in the list, so nothing else can be asked for
+std::optional<Backup> backupOf(const Call& call, const QString& name)
+{
+    for (const auto& backup : backupsOf(call)) {
         if (QFileInfo(backup.path).fileName() == name) {
             return backup;
         }
@@ -65,7 +81,7 @@ void addBackupRoutes(Router& router, Services& services)
     router.get("/api/servers/:server/backups", [](const CallPtr& call) {
         auto* server = call->server.data();
         QJsonArray array;
-        for (const auto& backup : server->backups()->list()) {
+        for (const auto& backup : backupsOf(*call)) {
             array.append(QJsonObject{ { "name", QFileInfo(backup.path).fileName() },
                                       { "created", backup.created.toString(Qt::ISODate) },
                                       { "contents", Backup::contentsName(backup.contents) },
@@ -96,7 +112,7 @@ void addBackupRoutes(Router& router, Services& services)
     });
 
     router.post("/api/servers/:server/backups/restore", [&services](const CallPtr& call) {
-        const auto backup = backupOf(call->server, call->body["name"].toString());
+        const auto backup = backupOf(*call, call->body["name"].toString());
         if (!backup) {
             call->fail(404, tr("The backup isn't there any more."));
             return;
@@ -126,7 +142,7 @@ void addBackupRoutes(Router& router, Services& services)
     router.post("/api/servers/:server/backups/delete", [](const CallPtr& call) {
         QStringList failed;
         for (const auto& name : call->body["names"].toArray()) {
-            const auto backup = backupOf(call->server, name.toString());
+            const auto backup = backupOf(*call, name.toString());
             if (backup && !call->server->backups()->remove(*backup)) {
                 failed << name.toString();
             }
@@ -142,7 +158,7 @@ void addBackupRoutes(Router& router, Services& services)
     router.get(
         "/api/servers/:server/backups/download",
         [](const CallPtr& call) {
-            const auto backup = backupOf(call->server, call->parameter("name"));
+            const auto backup = backupOf(*call, call->parameter("name"));
             if (!backup) {
                 call->fail(404, tr("The backup isn't there any more."));
                 return;
