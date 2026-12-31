@@ -37,6 +37,7 @@
  */
 
 #include "ModFolderPage.h"
+#include "server/ContentHistory.h"
 #include "server/ServerInstance.h"
 #include "minecraft/mod/Resource.h"
 #include "ui/dialogs/ExportToModListDialog.h"
@@ -45,7 +46,9 @@
 #include <QAbstractItemModel>
 #include <QAction>
 #include <QEvent>
+#include <QInputDialog>
 #include <QKeyEvent>
+#include <QLocale>
 #include <QMenu>
 #include <QMessageBox>
 #include <QSortFilterProxyModel>
@@ -101,6 +104,11 @@ ModFolderPage::ModFolderPage(BaseInstance* inst, ModFolderModel* model, QWidget*
     connect(ui->actionChangeVersion, &QAction::triggered, this, &ModFolderPage::changeModVersion);
     ui->actionsToolbar->insertActionAfter(ui->actionUpdateItem, ui->actionChangeVersion);
 
+    m_rollBack = new QAction(tr("Roll Back..."), this);
+    m_rollBack->setToolTip(tr("Put an old version back that an update replaced."));
+    connect(m_rollBack, &QAction::triggered, this, &ModFolderPage::rollBack);
+    ui->actionsToolbar->insertActionAfter(ui->actionChangeVersion, m_rollBack);
+
     ui->actionViewHomepage->setToolTip(tr("View the homepages of all selected mods."));
 
     ui->actionExportMetadata->setToolTip(tr("Export mod's metadata to text."));
@@ -108,6 +116,60 @@ ModFolderPage::ModFolderPage(BaseInstance* inst, ModFolderModel* model, QWidget*
     ui->actionsToolbar->insertActionAfter(ui->actionViewHomepage, ui->actionExportMetadata);
 
     ui->actionsToolbar->insertActionAfter(ui->actionViewFolder, ui->actionViewConfigs);
+}
+
+void ModFolderPage::updateActions()
+{
+    ExternalResourcesPage::updateActions();
+    if (!m_rollBack) {
+        return;  // called while the page is being made
+    }
+    const auto selection = m_filterModel->mapSelectionToSource(ui->treeView->selectionModel()->selection()).indexes();
+    const auto selected = m_model->selectedResources(selection);
+    m_rollBack->setEnabled(selected.size() == 1 && m_instance &&
+                           !Server::ContentHistory(static_cast<ServerInstance*>(m_instance)).versions(*selected.first()).isEmpty());
+}
+
+void ModFolderPage::rollBack()
+{
+    const auto selection = m_filterModel->mapSelectionToSource(ui->treeView->selectionModel()->selection()).indexes();
+    const auto selected = m_model->selectedMods(selection);
+    auto* server = dynamic_cast<ServerInstance*>(m_instance);
+    if (selected.size() != 1 || !server) {
+        return;
+    }
+    const auto* mod = selected.first();
+    Server::ContentHistory history(server);
+    const auto versions = history.versions(*mod);
+    if (versions.isEmpty()) {
+        return;
+    }
+    if (server->isRunning()) {
+        CustomMessageBox::selectable(this, tr("Roll Back"), tr("Stop the server before you put an old version of %1 back.").arg(mod->name()),
+                                     QMessageBox::Information)
+            ->exec();
+        return;
+    }
+
+    QStringList items;
+    for (const auto& version : versions) {
+        items << tr("%1 (replaced on %2)")
+                     .arg(version.version.isEmpty() ? version.fileName : version.version,
+                          QLocale().toString(version.replaced.toLocalTime(), QLocale::ShortFormat));
+    }
+    bool ok = false;
+    const auto chosen = QInputDialog::getItem(this, tr("Roll Back"),
+                                              tr("Which version of %1 should be put back? The installed one (%2) is kept too, so you can "
+                                                 "return to it the same way.")
+                                                  .arg(mod->name(), mod->version().isEmpty() ? mod->fileinfo().fileName() : mod->version()),
+                                              items, 0, false, &ok);
+    const auto index = items.indexOf(chosen);
+    if (!ok || index < 0) {
+        return;
+    }
+    if (const auto problem = history.restore(versions[index], *mod, m_model); !problem.isEmpty()) {
+        CustomMessageBox::selectable(this, tr("Roll Back"), problem, QMessageBox::Critical)->exec();
+    }
 }
 
 bool ModFolderPage::shouldDisplay() const

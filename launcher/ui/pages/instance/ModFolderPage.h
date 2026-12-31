@@ -63,6 +63,9 @@ class ModFolderPage : public ExternalResourcesPage {
    public slots:
     void updateFrame(const QModelIndex& current, const QModelIndex& previous) override;
 
+   protected:
+    void updateActions() override;
+
    private slots:
     void removeItems(const QItemSelection& selection) override;
 
@@ -72,9 +75,11 @@ class ModFolderPage : public ExternalResourcesPage {
     void deleteModMetadata();
     void exportModMetadata();
     void changeModVersion();
+    void rollBack();
 
    protected:
     ModFolderModel* m_model;
     QPointer<ResourceDownload::ModDownloadDialog> m_downloadDialog;
+    QAction* m_rollBack = nullptr;
 };
 
