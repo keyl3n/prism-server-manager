@@ -7,6 +7,9 @@ class QWidget;
  * Common UI bits for the java pages to use.
  */
 namespace JavaCommon {
+/// What is wrong with the arguments, empty if they can be used
+QString jvmArgsProblem(const QString& args);
+/// Shows the problem in a dialog, if there is one
 bool checkJVMArgs(QString args, QWidget* parent);
 
 // Show a dialog saying that the Java binary was usable
