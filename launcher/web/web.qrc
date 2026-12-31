@@ -13,6 +13,7 @@
     <file alias="js/pages/configs.js">ui/js/pages/configs.js</file>
     <file alias="js/pages/console.js">ui/js/pages/console.js</file>
     <file alias="js/pages/content.js">ui/js/pages/content.js</file>
+    <file alias="js/pages/logs.js">ui/js/pages/logs.js</file>
     <file alias="js/pages/luckperms.js">ui/js/pages/luckperms.js</file>
     <file alias="js/pages/notes.js">ui/js/pages/notes.js</file>
     <file alias="js/pages/overview.js">ui/js/pages/overview.js</file>
