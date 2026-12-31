@@ -255,9 +255,12 @@ void ModFilterWidget::prepareBasicFilter()
             ui->environmentGroup->hide();
         }
         auto def = m_instance->minecraftVersion();
-        m_filter->versions.emplace_back(def);
-        ui->versions->setCheckedItems({ def });
-        ui->version->setCurrentIndex(ui->version->findText(def));
+        // proxies run no Minecraft version, and their plugins are for all of them
+        if (!def.isEmpty()) {
+            m_filter->versions.emplace_back(def);
+            ui->versions->setCheckedItems({ def });
+            ui->version->setCurrentIndex(ui->version->findText(def));
+        }
     } else {
         ui->hideInstalled->hide();
     }
