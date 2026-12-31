@@ -187,7 +187,9 @@ QByteArray getLevelDatDataFromFS(const QFileInfo& file)
 
 QByteArray getWorldGenDataFromFS(const QFileInfo& file)
 {
-    return getDatDataFromFS(file, "data/minecraft/world_gen_settings.dat");
+    const auto data = getDatDataFromFS(file, "data/minecraft/world_gen_settings.dat");
+    // Paper has one for each dimension
+    return !data.isEmpty() ? data : getDatDataFromFS(file, "dimensions/minecraft/overworld/data/minecraft/world_gen_settings.dat");
 }
 
 bool putLevelDatDataToFS(const QFileInfo& file, QByteArray& data)
