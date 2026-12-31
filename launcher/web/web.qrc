@@ -9,6 +9,7 @@
     <file alias="js/download.js">ui/js/download.js</file>
     <file alias="js/logview.js">ui/js/logview.js</file>
     <file alias="js/main.js">ui/js/main.js</file>
+    <file alias="js/pages/backups.js">ui/js/pages/backups.js</file>
     <file alias="js/pages/configs.js">ui/js/pages/configs.js</file>
     <file alias="js/pages/console.js">ui/js/pages/console.js</file>
     <file alias="js/pages/content.js">ui/js/pages/content.js</file>
