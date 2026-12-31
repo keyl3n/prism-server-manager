@@ -53,7 +53,9 @@ class Call {
     bool hidesSecrets() const { return role == Role::ReadOnly; }
     /// For everything that isn't about 'server': the others must look as if they didn't exist
     bool maySee(const QString& serverId) const { return !servers || servers->contains(serverId); }
-    /// A line of text, without secrets if the login may not see them
+    /// A line of text, without the names of other servers if the login doesn't see all of them
+    QString withoutServers(const QString& line) const;
+    /// A line of text, also without secrets if the login may not see them
     QString shown(const QString& line) const;
     /// The same for a file
     QString shownText(const QString& text) const;

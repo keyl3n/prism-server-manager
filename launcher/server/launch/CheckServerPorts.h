@@ -18,6 +18,8 @@
 
 #pragma once
 
+#include <functional>
+
 #include "launch/LaunchStep.h"
 
 class ServerInstance;
@@ -34,6 +36,13 @@ class CheckServerPorts : public LaunchStep {
 
     /// true if nothing else on this machine listens on the given port
     static bool isPortFree(int port, bool udp);
+    using Filter = std::function<bool(const ServerInstance&)>;
     /// The other server instance (running or not) that is configured to use one of the given ports, if any
-    static ServerInstance* findConflictingInstance(const ServerInstance* self, const QList<int>& ports, bool onlyRunning);
+    static ServerInstance* findConflictingInstance(const ServerInstance* self, const QList<int>& ports, bool onlyRunning, const Filter& filter = {});
+    /// The line without the name of the server that uses the port, for those who may not know about it
+    static QString hideOtherServer(QString line);
+
+   private:
+    static QString usedByServer();
+    static QString usedByProgram();
 };

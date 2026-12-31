@@ -143,7 +143,8 @@ void addPropertiesRoutes(Router& router, Services&)
         }
         emit server->settingsReplaced();
         QJsonObject answer;
-        if (const auto* other = CheckServerPorts::findConflictingInstance(server, server->boundPorts(), false)) {
+        const auto known = [&call](const ServerInstance& other) { return call->maySee(other.id()); };
+        if (const auto* other = CheckServerPorts::findConflictingInstance(server, server->boundPorts(), false, known)) {
             answer["warning"] =
                 tr("The server \"%1\" is configured to use the same port. Only one of them can run at a time.").arg(other->name());
         }

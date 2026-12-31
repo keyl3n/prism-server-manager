@@ -36,7 +36,7 @@ void addConsoleRoutes(Router& router, Services& services)
         constexpr int maxLines = 3000;
         bool known = false;
         const auto since = call->parameter("since").toLongLong(&known);
-        call->ok(feed->read(call->parameter("epoch").toInt(), known ? since : -1, maxLines, call->hidesSecrets()));
+        call->ok(feed->read(call->parameter("epoch").toInt(), known ? since : -1, maxLines, *call));
     });
 
     router.post("/api/servers/:server/console", [](const CallPtr& call) {

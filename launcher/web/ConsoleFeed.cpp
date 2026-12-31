@@ -23,6 +23,7 @@
 
 #include "Application.h"
 #include "Mask.h"
+#include "Router.h"
 #include "launch/LaunchTask.h"
 #include "launch/LogModel.h"
 #include "logs/TerminalFormatting.h"
@@ -31,10 +32,11 @@
 
 namespace Web {
 
-QJsonArray lineToJson(MessageLevel level, const QString& line, bool hideSecrets)
+QJsonArray lineToJson(MessageLevel level, const QString& text, const Call& call)
 {
     const auto number = static_cast<int>(level);
-    if (hideSecrets) {
+    const auto line = call.withoutServers(text);
+    if (call.hidesSecrets()) {
         // the colors may split a secret into pieces that don't look like one, so lines with secrets lose their colors
         const auto plain = TerminalFormatting::strip(line);
         const auto masked = Mask::line(plain);
@@ -49,14 +51,14 @@ QJsonArray lineToJson(MessageLevel level, const QString& line, bool hideSecrets)
     const auto& colors = APPLICATION->themeManager()->getLogColors();
     const auto paper = palette.color(QPalette::Base);
     const auto surface = colors.background.value(level, paper);
-    const auto text = colors.foreground.value(level, palette.color(QPalette::Text));
+    const auto ink = colors.foreground.value(level, palette.color(QPalette::Text));
     QJsonArray spans;
     for (const auto& span : TerminalFormatting::parse(line)) {
         if (span.style == TerminalFormatting::Style()) {
             spans.append(span.text);
             continue;
         }
-        const auto look = TerminalFormatting::look(span.style, text, surface, paper);
+        const auto look = TerminalFormatting::look(span.style, ink, surface, paper);
         QJsonObject style{ { "color", look.foreground.name() } };
         if (look.background) {
             style["background"] = look.background->name();
@@ -101,7 +103,7 @@ void ConsoleFeed::attach()
     connect(log, &QAbstractItemModel::rowsRemoved, this, [this](const QModelIndex&, int first, int last) { m_first += last - first + 1; });
 }
 
-QJsonObject ConsoleFeed::read(int epoch, qint64 since, int limit, bool hideSecrets) const
+QJsonObject ConsoleFeed::read(int epoch, qint64 since, int limit, const Call& call) const
 {
     const qint64 count = m_log ? m_log->rowCount() : 0;
     const bool restart = epoch != m_epoch || since < 0 || since > m_first + count;
@@ -113,7 +115,7 @@ QJsonObject ConsoleFeed::read(int epoch, qint64 since, int limit, bool hideSecre
     for (; row < count; row++) {
         const auto index = m_log->index(static_cast<int>(row));
         const MessageLevel level(static_cast<MessageLevel::Enum>(index.data(LogModel::LevelRole).toInt()));
-        lines.append(lineToJson(level, index.data(Qt::DisplayRole).toString(), hideSecrets));
+        lines.append(lineToJson(level, index.data(Qt::DisplayRole).toString(), call));
     }
     return { { "epoch", m_epoch }, { "next", m_first + count }, { "clear", restart }, { "skipped", skipped }, { "lines", lines } };
 }

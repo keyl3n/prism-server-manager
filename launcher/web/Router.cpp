@@ -21,12 +21,19 @@
 #include <algorithm>
 
 #include "Mask.h"
+#include "server/launch/CheckServerPorts.h"
 
 namespace Web {
 
+QString Call::withoutServers(const QString& line) const
+{
+    return servers ? CheckServerPorts::hideOtherServer(line) : line;
+}
+
 QString Call::shown(const QString& line) const
 {
-    return hidesSecrets() ? Mask::line(line) : line;
+    const auto text = withoutServers(line);
+    return hidesSecrets() ? Mask::line(text) : text;
 }
 
 QString Call::shownText(const QString& text) const

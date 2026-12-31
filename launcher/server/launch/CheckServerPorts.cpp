@@ -18,6 +18,7 @@
 
 #include "CheckServerPorts.h"
 
+#include <QRegularExpression>
 #include <QTcpServer>
 #include <QUdpSocket>
 
@@ -40,7 +41,10 @@ bool CheckServerPorts::isPortFree(int port, bool udp)
     return ok;
 }
 
-ServerInstance* CheckServerPorts::findConflictingInstance(const ServerInstance* self, const QList<int>& ports, bool onlyRunning)
+ServerInstance* CheckServerPorts::findConflictingInstance(const ServerInstance* self,
+                                                          const QList<int>& ports,
+                                                          bool onlyRunning,
+                                                          const Filter& filter)
 {
     auto* instances = APPLICATION->instances();
     for (int i = 0; i < instances->count(); i++) {
@@ -48,7 +52,7 @@ ServerInstance* CheckServerPorts::findConflictingInstance(const ServerInstance* 
         if (other == self || other->id() == self->id()) {
             continue;
         }
-        if (onlyRunning && !other->isRunning()) {
+        if ((onlyRunning && !other->isRunning()) || (filter && !filter(*other))) {
             continue;
         }
         // Bedrock uses UDP, Java uses TCP, they can share port numbers
@@ -66,6 +70,28 @@ ServerInstance* CheckServerPorts::findConflictingInstance(const ServerInstance* 
     return nullptr;
 }
 
+QString CheckServerPorts::usedByServer()
+{
+    return tr("Port %1 is already used by the running server \"%2\". Change the port in the server properties of one of them.");
+}
+
+QString CheckServerPorts::usedByProgram()
+{
+    return tr("Port %1 is already in use by another program. Stop that program or change the server port.");
+}
+
+QString CheckServerPorts::hideOtherServer(QString line)
+{
+    auto pattern = QRegularExpression::escape(usedByServer());
+    pattern.replace("\\%1", "(?<port>\\d+)").replace("\\%2", ".*");
+    if (const auto match = QRegularExpression(pattern).match(line); match.hasMatch()) {
+        line.replace(match.capturedStart(), match.capturedLength(), usedByProgram().arg(match.captured("port")));
+    }
+    // the crash explainer quotes the message
+    static const QRegularExpression s_quote("the running server \".*\"");
+    return line.replace(s_quote, "another program");
+}
+
 void CheckServerPorts::executeTask()
 {
     auto* instance = m_parent->instance();
@@ -73,14 +99,13 @@ void CheckServerPorts::executeTask()
     bool udp = instance->serverType() == Server::Type::Bedrock;
 
     if (auto* other = findConflictingInstance(instance, ports, true)) {
-        emitFailed(tr("Port %1 is already used by the running server \"%2\". Change the port in the server properties of one of them.")
-                       .arg(QString::number(instance->serverPort()), other->name()));
+        emitFailed(usedByServer().arg(QString::number(instance->serverPort()), other->name()));
         return;
     }
 
     for (auto port : ports) {
         if (!isPortFree(port, udp)) {
-            emitFailed(tr("Port %1 is already in use by another program. Stop that program or change the server port.").arg(port));
+            emitFailed(usedByProgram().arg(port));
             return;
         }
     }

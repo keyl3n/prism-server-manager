@@ -30,8 +30,10 @@ class ServerInstance;
 
 namespace Web {
 
-/// "[level, text]" or "[level, [[text, style], ...]]" for lines with colors, for the browser to show
-QJsonArray lineToJson(MessageLevel level, const QString& line, bool hideSecrets);
+class Call;
+
+/// "[level, text]" or "[level, [[text, style], ...]]" for lines with colors, for the browser to show. Only what the login may see.
+QJsonArray lineToJson(MessageLevel level, const QString& text, const Call& call);
 
 /**
  * Numbers the lines in the console of a server, so browsers can ask for what is new since the last time.
@@ -45,7 +47,7 @@ class ConsoleFeed : public QObject {
     explicit ConsoleFeed(ServerInstance* server);
 
     /// The lines since the given number, at most the newest 'limit' ones
-    QJsonObject read(int epoch, qint64 since, int limit, bool hideSecrets) const;
+    QJsonObject read(int epoch, qint64 since, int limit, const Call& call) const;
 
    private:
     void attach();

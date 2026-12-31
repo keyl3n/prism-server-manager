@@ -126,7 +126,7 @@ void addLogRoutes(Router& router, Services&)
             }
             level = LogParser::guessLevel(line, level);
             if (i >= skipped) {
-                array.append(lineToJson(level, line, call->hidesSecrets()));
+                array.append(lineToJson(level, line, *call));
             }
         }
         call->ok({ { "lines", array }, { "skipped", skipped } });

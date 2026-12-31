@@ -18,7 +18,9 @@
 
 #include <QTest>
 
+#include "server/launch/CheckServerPorts.h"
 #include "web/Mask.h"
+#include "web/Router.h"
 #include "web/Users.h"
 
 using namespace Web;
@@ -116,6 +118,24 @@ class WebUsersTest : public QObject {
             QVERIFY2(Users::fromJson(json).find("x")->limit(), broken);
             QVERIFY2(!Users::fromJson(json).find("x")->limit()->contains("A"), broken);
         }
+    }
+
+    void otherServers()
+    {
+        const QString line = "Port 25565 is already used by the running server \"My \"secret\" server\". Change the port in the server properties of one of them.";
+        const QString hidden = "Port 25565 is already in use by another program. Stop that program or change the server port.";
+        QCOMPARE(CheckServerPorts::hideOtherServer(line), hidden);
+        QCOMPARE(CheckServerPorts::hideOtherServer("Failed: " + line + " Oh."), "Failed: " + hidden + " Oh.");
+        QCOMPARE(CheckServerPorts::hideOtherServer("This one is used by the running server \"My \"secret\" server\"."), QString("This one is used by another program."));
+        QCOMPARE(CheckServerPorts::hideOtherServer("Port 1 is free"), QString("Port 1 is free"));
+
+        Call call({}, [](const Response&) {});
+        QCOMPARE(call.shown(line), line);
+        QVERIFY(call.maySee("A"));
+        call.servers = QStringList{ "A" };
+        QCOMPARE(call.shown(line), hidden);
+        QVERIFY(call.maySee("A"));
+        QVERIFY(!call.maySee("B"));
     }
 
     void sessions()
