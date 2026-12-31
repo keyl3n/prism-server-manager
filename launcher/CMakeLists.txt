@@ -807,6 +807,8 @@ SET(LAUNCHER_SOURCES
     ui/pages/instance/TabPluginWidgets.h
     ui/pages/instance/OverviewPage.cpp
     ui/pages/instance/OverviewPage.h
+    ui/pages/instance/ConfigsPage.cpp
+    ui/pages/instance/ConfigsPage.h
     ui/pages/instance/PlayersPage.cpp
     ui/pages/instance/PlayersPage.h
     ui/pages/instance/SchedulePage.cpp

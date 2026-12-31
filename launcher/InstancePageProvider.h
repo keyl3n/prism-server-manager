@@ -4,6 +4,7 @@
 #include "ui/pages/BasePage.h"
 #include "ui/pages/BasePageProvider.h"
 #include "ui/pages/instance/BackupsPage.h"
+#include "ui/pages/instance/ConfigsPage.h"
 #include "ui/pages/instance/DataPackPage.h"
 #include "ui/pages/instance/InstanceSettingsPage.h"
 #include "ui/pages/instance/LogPage.h"
@@ -46,6 +47,7 @@ class InstancePageProvider : protected QObject, public BasePageProvider {
         if (auto* worlds = inst->worldList()) {
             values.append(new WorldListPage(inst, worlds));
         }
+        values.append(new ConfigsPage(inst));
         values.append(new BackupsPage(inst));
         values.append(new SchedulePage(inst));
         values.append(new InstanceSettingsPage(inst));
