@@ -31,6 +31,7 @@ Each release's section is used as its release notes. Add a `## X.Y.Z` section he
 - "Copy Seed" on the Worlds page gave 0 for worlds of Paper 26.1 and newer.
 - A server could be started while a backup of it was being restored.
 - Servers that use the same backup folder deleted each other's automatic backups, skipped automatic backups because another server had just made one, and overwrote each other's backup when both made one at the same moment. The names of backups now say which server they are from. A shared folder can have automatic backups of earlier versions in it: they stay there until you delete them, or until only one server uses the folder.
+- A server whose folder was copied by hand had the same ID as the original, so a shortcut to one of them could start the other. New shortcuts start the right one.
 
 ## 1.1.0
 
