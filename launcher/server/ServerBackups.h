@@ -40,6 +40,8 @@ struct Backup {
     qint64 size = 0;
     /// The server that made it, see ServerBackups::makerId(). Empty for backups of earlier versions and files with other names.
     QString maker;
+    /// Whether it belongs to the server whose list it is in, because servers can share a folder for their backups
+    bool own = true;
 
     bool isAutomatic() const { return reason != Reason::Manual; }
     static QString contentsName(Contents contents);
@@ -48,6 +50,10 @@ struct Backup {
     static QString fileName(const QDateTime& created, Contents contents, Reason reason, const QString& maker);
     /// Reads a backup's details from its file name. Files with other names count as manual backups of the whole server.
     static Backup fromFile(const QFileInfo& file);
+
+    /// Whether it belongs to a server. "sharing" are the makers of the other servers that use the same folder, and defaultFolder is
+    /// true if that is the one inside of the server's own folder.
+    bool isOf(const QString& server, const QStringList& sharing, bool defaultFolder) const;
 };
 
 /// Folders that the server software creates again and that are left out of whole-server backups
@@ -66,8 +72,10 @@ class ServerBackups : public QObject {
 
     QString folder() const;
     Backup::Contents defaultContents() const;
-    /// newest first
+    /// newest first. Includes those of other servers if they are in the same folder.
     QList<Backup> list() const;
+    /// The other servers that keep their backups in the same folder
+    QList<ServerInstance*> sharingServers() const;
     /// Tells apart the backups of different servers. It is the start of the UUID, which stays the same when a server is renamed.
     static QString makerId(const ServerInstance& server);
     /// true while a backup or restore runs
@@ -81,7 +89,7 @@ class ServerBackups : public QObject {
     /// Starts restoring a backup. The server has to be stopped.
     Task::Ptr restore(const Backup& backup, QString* error = nullptr);
     bool remove(const Backup& backup);
-    /// Deletes the oldest automatic backups beyond the number to keep
+    /// Deletes the oldest automatic backups of this server beyond the number to keep
     void prune();
     /// true if there is anything to back up yet
     bool hasWorlds() const;
@@ -98,6 +106,7 @@ class ServerBackups : public QObject {
     void finished(bool success, const QString& message);
 
    private:
+    QString defaultFolder() const;
     Task::Ptr track(Task::Ptr task, const QString& successMessage);
     void checkAutomaticBackup();
 

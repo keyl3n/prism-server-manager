@@ -114,6 +114,33 @@ class ServerFeaturesTest : public QObject {
         QCOMPARE(other.maker, QString());
     }
 
+    /// Which backups a server cleans up and waits for, when other servers use the same folder
+    void test_backupMakers()
+    {
+        const QString self = "aaaaaaaa";
+        const QString other = "bbbbbbbb";
+        const QString gone = "cccccccc";
+        const auto isOwn = [&](const QString& maker, const QStringList& sharing, bool defaultFolder) {
+            Backup backup;
+            backup.maker = maker;
+            return backup.isOf(self, sharing, defaultFolder);
+        };
+        for (const bool defaultFolder : { false, true }) {
+            QVERIFY(isOwn(self, {}, defaultFolder));
+            QVERIFY(isOwn(self, { other }, defaultFolder));
+            QVERIFY(!isOwn(other, { other }, defaultFolder));
+            // those of earlier versions don't tell, so nobody touches them if there is any doubt
+            QVERIFY(isOwn({}, {}, defaultFolder));
+            QVERIFY(!isOwn({}, { other }, defaultFolder));
+        }
+        // backups of a server that was deleted, or that has another folder by now
+        QVERIFY(!isOwn(gone, {}, false));
+        QVERIFY(!isOwn(gone, { other }, false));
+        // a copied server has them in its own folder, although it didn't make them
+        QVERIFY(isOwn(gone, {}, true));
+        QVERIFY(isOwn(gone, { other }, true));
+    }
+
     void test_nextDailyRun()
     {
         ScheduledTask task;

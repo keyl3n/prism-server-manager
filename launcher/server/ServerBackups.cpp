@@ -22,7 +22,9 @@
 #include <QLocale>
 #include <QRegularExpression>
 
+#include "Application.h"
 #include "FileSystem.h"
+#include "InstanceList.h"
 #include "MMCZip.h"
 #include "server/BackupTasks.h"
 #include "server/ServerInstance.h"
@@ -108,6 +110,19 @@ Backup Backup::fromFile(const QFileInfo& file)
     return backup;
 }
 
+bool Backup::isOf(const QString& server, const QStringList& sharing, bool defaultFolder) const
+{
+    if (maker == server) {
+        return true;
+    }
+    if (maker.isEmpty()) {
+        // it could be from any of them
+        return sharing.isEmpty();
+    }
+    // a server that was copied has copies of the original's backups in its folder
+    return defaultFolder && !sharing.contains(maker);
+}
+
 const QStringList& backupExcludedFolders()
 {
     static const QStringList s_folders = { "logs", "crash-reports", "cache", "libraries", "versions", "bundler", ".fabric", ".quilt", "debug" };
@@ -132,7 +147,26 @@ QString ServerBackups::folder() const
     if (!custom.isEmpty()) {
         return QDir(custom).absolutePath();
     }
+    return defaultFolder();
+}
+
+QString ServerBackups::defaultFolder() const
+{
     return FS::PathCombine(m_instance->instanceRoot(), "backups");
+}
+
+QList<ServerInstance*> ServerBackups::sharingServers() const
+{
+    QList<ServerInstance*> servers;
+    const QDir own(folder());
+    auto* instances = APPLICATION->instances();
+    for (int i = 0; i < instances->count(); i++) {
+        auto* other = instances->at(i);
+        if (other != m_instance && QDir(other->backups()->folder()) == own) {
+            servers << other;
+        }
+    }
+    return servers;
 }
 
 QString ServerBackups::makerId(const ServerInstance& server)
@@ -151,9 +185,17 @@ Backup::Contents ServerBackups::defaultContents() const
 QList<Backup> ServerBackups::list() const
 {
     QList<Backup> backups;
-    QDir dir(folder());
+    const QDir dir(folder());
+    const auto self = makerId(*m_instance);
+    const bool inDefaultFolder = dir == QDir(defaultFolder());
+    QStringList sharing;
+    for (const auto* server : sharingServers()) {
+        sharing << makerId(*server);
+    }
     for (const auto& file : dir.entryInfoList({ "*.zip" }, QDir::Files)) {
-        backups.append(Backup::fromFile(file));
+        auto backup = Backup::fromFile(file);
+        backup.own = backup.isOf(self, sharing, inDefaultFolder);
+        backups.append(backup);
     }
     std::sort(backups.begin(), backups.end(), [](const Backup& a, const Backup& b) { return a.created > b.created; });
     return backups;
@@ -303,7 +345,7 @@ void ServerBackups::prune()
     int automatic = 0;
     bool removed = false;
     for (const auto& backup : list()) {
-        if (!backup.isAutomatic()) {
+        if (!backup.own || !backup.isAutomatic()) {
             continue;
         }
         if (++automatic > keep) {
@@ -331,8 +373,9 @@ void ServerBackups::checkAutomaticBackup()
     const qint64 interval = qMax(1, settings->get("BackupInterval").toInt()) * 3600LL;
     const auto now = QDateTime::currentDateTime();
 
-    // any backup counts, so one made by hand also restarts the interval
+    // any backup of this server counts, so one made by hand also restarts the interval
     auto backups = list();
+    backups.removeIf([](const Backup& backup) { return !backup.own; });
     QDateTime last = backups.isEmpty() ? QDateTime() : backups.first().created;
     const auto started = m_instance->startedAt();
     if (!last.isValid() || (started.isValid() && last < started && started.secsTo(now) < interval)) {
