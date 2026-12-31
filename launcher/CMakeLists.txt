@@ -686,6 +686,7 @@ set(WEB_SOURCES
     web/routes/ScheduleRoutes.cpp
     web/routes/ServerListRoutes.cpp
     web/routes/ServerRoutes.cpp
+    web/routes/SettingsRoutes.cpp
     web/routes/SoftwareRoutes.cpp
     web/routes/WorldRoutes.cpp
 )
