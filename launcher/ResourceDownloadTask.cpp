@@ -24,8 +24,10 @@
 #include "Application.h"
 
 #include "FileSystem.h"
-#include "server/ServerInstance.h"
+#include "minecraft/mod/ModFolderModel.h"
 #include "minecraft/mod/ResourceFolderModel.h"
+#include "server/ContentHistory.h"
+#include "server/ServerInstance.h"
 
 #include "modplatform/ModIndex.h"
 #include "modplatform/helpers/HashUtils.h"
@@ -115,7 +117,6 @@ void ResourceDownloadTask::downloadSucceeded()
     }
 
     m_pack_model->uninstallResource(oldFilename, true);
-
 }
 
 void ResourceDownloadTask::downloadFailed(QString reason)
@@ -134,4 +135,22 @@ void ResourceDownloadTask::downloadProgressChanged(qint64 current, qint64 total)
 void ResourceDownloadTask::hasOldResource(const QString& name, const QString& filename)
 {
     to_delete = { name, filename };
+
+    // the file that is replaced can be put back later
+    auto* server = dynamic_cast<ServerInstance*>(m_pack_model->instance());
+    if (!server || !dynamic_cast<ModFolderModel*>(m_pack_model)) {
+        return;
+    }
+    for (const auto* resource : m_pack_model->allResources()) {
+        auto installed = resource->fileinfo().fileName();
+        if (!resource->enabled() && installed.endsWith(".disabled")) {
+            installed.chop(9);
+        }
+        if (installed == filename) {
+            if (const auto problem = Server::ContentHistory(server).keep(*resource); !problem.isEmpty()) {
+                qWarning() << "The old version of" << filename << "isn't kept:" << problem;
+            }
+            break;
+        }
+    }
 }

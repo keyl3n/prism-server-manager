@@ -32,6 +32,7 @@
 #include "minecraft/mod/ResourceFolderModel.h"
 #include "minecraft/mod/tasks/LocalModParseTask.h"
 #include "net/Download.h"
+#include "server/ContentHistory.h"
 #include "server/ServerInstance.h"
 
 namespace Server::LuckPerms {
@@ -330,6 +331,17 @@ void UpdateTask::executeTask()
 
 void UpdateTask::downloaded()
 {
+    // the installed version can be put back later
+    if (auto* server = m_resourceModel ? dynamic_cast<ServerInstance*>(m_resourceModel->instance()) : nullptr) {
+        for (const auto* resource : m_resourceModel->allResources()) {
+            if (resource->fileinfo() == QFileInfo(m_installedPath)) {
+                if (const auto problem = ContentHistory(server).keep(*resource); !problem.isEmpty()) {
+                    qWarning() << "The old version of LuckPerms isn't kept:" << problem;
+                }
+                break;
+            }
+        }
+    }
     const auto problem = install(m_targetPath + ".download", m_version, m_installedPath, m_targetPath);
     if (!problem.isEmpty()) {
         emitFailed(problem);
