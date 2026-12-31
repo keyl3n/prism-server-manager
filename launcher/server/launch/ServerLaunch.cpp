@@ -24,6 +24,7 @@
 
 #include "Commandline.h"
 #include "FileSystem.h"
+#include "JavaErrorBox.h"
 #include "launch/LaunchTask.h"
 #include "logs/TerminalFormatting.h"
 #include "server/ServerInstance.h"
@@ -41,6 +42,9 @@ ServerLaunch::ServerLaunch(LaunchTask* parent) : LaunchStep(parent), m_instance(
             m_process.kill();
         }
     });
+
+    m_errorBoxTimer.setInterval(1000);
+    connect(&m_errorBoxTimer, &QTimer::timeout, this, &ServerLaunch::checkErrorBox);
 }
 
 void ServerLaunch::executeTask()
@@ -147,6 +151,9 @@ void ServerLaunch::onStateChanged(LoggedProcess::State state)
             emit logLine(tr("Server process ID: %1\n").arg(m_process.processId()), MessageLevel::Launcher);
             m_parent->setPid(m_process.processId());
             m_instance->setMinecraftRunning(true);
+#ifdef Q_OS_WIN
+            m_errorBoxTimer.start();
+#endif
             // let profilers attach, if any
             emit readyForLaunch();
             break;
@@ -154,6 +161,7 @@ void ServerLaunch::onStateChanged(LoggedProcess::State state)
         case LoggedProcess::Crashed:
         case LoggedProcess::Finished: {
             m_stopTimer.stop();
+            m_errorBoxTimer.stop();
             m_parent->setPid(-1);
             m_instance->setMinecraftRunning(false);
             // custom JARs may never print that they finished starting
@@ -184,6 +192,18 @@ void ServerLaunch::onStateChanged(LoggedProcess::State state)
         }
         default:
             break;
+    }
+}
+
+void ServerLaunch::checkErrorBox()
+{
+    if (m_instance->serverState() != ServerInstance::ServerState::Starting) {
+        m_errorBoxTimer.stop();
+        return;
+    }
+    const auto text = Server::takeJavaErrorBox(m_process.processId());
+    if (!text.isEmpty()) {
+        onLog(text.split('\n', Qt::SkipEmptyParts), MessageLevel::Error);
     }
 }
 

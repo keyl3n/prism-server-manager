@@ -43,10 +43,13 @@ class ServerLaunch : public LaunchStep {
    private slots:
     void onStateChanged(LoggedProcess::State state);
     void onLog(const QStringList& lines, MessageLevel level);
+    /// Java may wait for somebody to close a message box about why it can't start.
+    void checkErrorBox();
 
    private:
     ServerInstance* m_instance;
     LoggedProcess m_process;
     QTimer m_stopTimer;
+    QTimer m_errorBoxTimer;
     bool m_stopRequested = false;
 };

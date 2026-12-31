@@ -629,6 +629,8 @@ set(SERVER_SOURCES
     server/launch/CheckServerPorts.cpp
     server/launch/InstallServer.h
     server/launch/InstallServer.cpp
+    server/launch/JavaErrorBox.h
+    server/launch/JavaErrorBox.cpp
     server/launch/ServerLaunch.h
     server/launch/ServerLaunch.cpp
     server/ServerProperties.h
