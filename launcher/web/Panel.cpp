@@ -87,6 +87,7 @@ Panel::Panel(SettingsObject* settings) : m_settings(settings), m_services(std::m
     addScheduleRoutes(m_router, *m_services);
     addSettingsRoutes(m_router, *m_services);
     addLogRoutes(m_router, *m_services);
+    addPanelRoutes(m_router, *m_services);
 }
 
 Panel::~Panel()
