@@ -33,11 +33,14 @@ Turn it on under Settings > Web Panel, after adding at least one login there. Th
 
 | | Admin | Write access | Read-only |
 | --- | --- | --- | --- |
-| See the pages of all servers | yes | yes | yes, without passwords, tokens and IP addresses |
+| See the servers and their pages | yes, all of them | yes | yes, without passwords, tokens and IP addresses |
 | Start and stop servers, send commands, change settings, files, players, worlds and backups | yes | yes | no |
 | Commands that run on the computer, Java path, JVM arguments, custom and uploaded JARs | yes | no | no |
 | Settings and logins of the web panel | yes | no | no |
 
+- Logins with write access and read-only logins see all servers, or only the ones you choose when you add or edit the login. The others look as if they didn't exist: they aren't in the list, and their addresses, groups and running tasks aren't shown either. New servers are hidden from these logins until you add them, except for servers that the login created or copied itself.
+- Hiding servers doesn't lock up plugins: one that somebody with write access installs can still reach the files of the other servers.
+- If servers share a backup folder, a login only sees the backups in it when it sees all of these servers, because nothing tells whose backups they are.
 - Only give write access to people you trust: plugins and mods they download, and commands of plugins, run on your computer too.
 - Without HTTPS, passwords and everything else can be read by others in the same network. For access over the internet, use a VPN such as Tailscale or WireGuard, a reverse proxy with HTTPS, or a certificate of your own (Settings > Web Panel). Don't forward the port without one of them.
 - Addresses that keep guessing passwords are locked out for a while.
