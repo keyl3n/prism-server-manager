@@ -74,6 +74,8 @@ class Node : public std::enable_shared_from_this<Node> {
     void setBool(bool value);
     void setInt(qint64 value);
     void setDouble(double value);
+    /// A number as it was typed: 1.10 doesn't become 1.1
+    void setNumber(const QString& text);
     void setNull();
 
     // --- lists and maps ---
@@ -100,6 +102,8 @@ class Node : public std::enable_shared_from_this<Node> {
     /// The value of a key, which is added (with no value) if it is missing. Makes this a map.
     NodePtr child(const QString& key);
     int indexOf(const QString& key) const;
+    /// What the comments right above an entry and behind it say, without the # signs
+    QString comment(const QString& key) const;
     /// Adds an entry at a position (-1 for the end); replaces the value of an existing key
     NodePtr insert(int index, const QString& key, NodePtr value);
     bool remove(const QString& key);

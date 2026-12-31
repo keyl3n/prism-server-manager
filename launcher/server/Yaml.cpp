@@ -20,6 +20,7 @@
 
 #include <QMap>
 #include <QObject>
+#include <QRegularExpression>
 #include <QSet>
 
 namespace Server::Yaml {
@@ -1431,6 +1432,17 @@ void Node::setDouble(double value)
     m_style = Style::Plain;
 }
 
+void Node::setNumber(const QString& text)
+{
+    if (m_type == Type::Scalar && m_style == Style::Plain && m_text == text) {
+        return;
+    }
+    clearContent();
+    m_type = Type::Scalar;
+    m_text = text;
+    m_style = Style::Plain;
+}
+
 void Node::setNull()
 {
     clearContent();
@@ -1538,6 +1550,30 @@ int Node::indexOf(const QString& key) const
         }
     }
     return -1;
+}
+
+QString Node::comment(const QString& key) const
+{
+    const int index = indexOf(key);
+    if (index < 0) {
+        return {};
+    }
+    const auto& entry = m_entries[index];
+    QStringList lines;
+    // lines above an empty one are about the whole file or the entries before
+    for (auto it = entry.before.crbegin(); it != entry.before.crend() && !it->trimmed().isEmpty(); ++it) {
+        lines.prepend(it->trimmed());
+    }
+    lines.append(entry.comment.trimmed());
+
+    static const QRegularExpression s_signs("^#+ ?");
+    static const QRegularExpression s_word(R"([\p{L}\p{N}])", QRegularExpression::UseUnicodePropertiesOption);
+    for (auto& line : lines) {
+        line.remove(s_signs);
+    }
+    // rows of dashes and such only separate things
+    lines.removeIf([](const QString& line) { return !line.contains(s_word); });
+    return lines.join('\n');
 }
 
 NodePtr Node::get(const QString& key) const
