@@ -405,6 +405,11 @@ set(MODRINTH_SOURCES
     modplatform/modrinth/ModrinthCheckUpdate.h
 )
 
+set(HANGAR_SOURCES
+    modplatform/hangar/HangarCheckUpdate.cpp
+    modplatform/hangar/HangarCheckUpdate.h
+)
+
 set(PACKWIZ_SOURCES
     modplatform/packwiz/Packwiz.h
     modplatform/packwiz/Packwiz.cpp
@@ -643,6 +648,7 @@ set(LOGIC_SOURCES
     ${API_SOURCES}
     ${FLAME_SOURCES}
     ${MODRINTH_SOURCES}
+    ${HANGAR_SOURCES}
     ${PACKWIZ_SOURCES}
     ${SERVER_SOURCES}
 )
