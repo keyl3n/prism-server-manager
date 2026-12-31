@@ -18,6 +18,7 @@
     <file alias="js/pages/players.js">ui/js/pages/players.js</file>
     <file alias="js/pages/properties.js">ui/js/pages/properties.js</file>
     <file alias="js/pages/schedule.js">ui/js/pages/schedule.js</file>
+    <file alias="js/pages/settings.js">ui/js/pages/settings.js</file>
     <file alias="js/pages/software.js">ui/js/pages/software.js</file>
     <file alias="js/pages/worlds.js">ui/js/pages/worlds.js</file>
     <file alias="js/panel.js">ui/js/panel.js</file>
