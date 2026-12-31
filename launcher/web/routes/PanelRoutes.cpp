@@ -35,7 +35,11 @@ QJsonObject describe(Panel* panel, const Call& call)
     QJsonArray users;
     const auto logins = panel->users();
     for (const auto& user : logins.all()) {
-        users.append(QJsonObject{ { "name", user.name }, { "role", toId(user.role) }, { "self", user.name == call.user } });
+        const auto limit = user.limit();
+        users.append(QJsonObject{ { "name", user.name },
+                                  { "role", toId(user.role) },
+                                  { "servers", limit ? QJsonValue(QJsonArray::fromStringList(*limit)) : QJsonValue() },
+                                  { "self", user.name == call.user } });
     }
     QJsonArray sessions;
     for (const auto& session : panel->sessions().all()) {
@@ -86,6 +90,21 @@ void addPanelRoutes(Router& router, Services& services)
             }
             if (const auto problem = users.set(name, *role, call->body["password"].toString()); !problem.isEmpty()) {
                 call->fail(400, problem);
+                return;
+            }
+            // an array of IDs, or null for all of them
+            if (const auto servers = call->body.value("servers"); servers.isArray()) {
+                QStringList known;
+                for (const auto& server : servers.toArray()) {
+                    if (panel->findServer(server.toString())) {
+                        known << server.toString();
+                    }
+                }
+                users.setServers(name, known);
+            } else if (servers.isNull()) {
+                users.setServers(name, std::nullopt);
+            } else if (!servers.isUndefined()) {
+                call->fail(400, tr("The request is broken."));
                 return;
             }
             qInfo() << call->user << "saved the login" << name << "of the web panel as" << toId(*role);
