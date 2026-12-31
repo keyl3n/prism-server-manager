@@ -40,6 +40,7 @@
 #include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QMimeData>
@@ -47,6 +48,7 @@
 #include <QStack>
 #include <QTimer>
 #include <QUuid>
+#include <algorithm>
 
 #include "server/ServerInstance.h"
 #include "ExponentialSeries.h"
@@ -556,6 +558,7 @@ InstanceList::InstListError InstanceList::loadList()
         }
     }
     if (newList.size()) {
+        separateCopies(newList);
         add(newList);
     }
     m_dirty = false;
@@ -575,6 +578,29 @@ void InstanceList::saveNow()
 {
     for (auto& item : m_instances) {
         item->saveNow();
+    }
+}
+
+void InstanceList::separateCopies(const std::vector<std::unique_ptr<ServerInstance>>& added)
+{
+    QHash<QString, ServerInstance*> originals;
+    for (const auto& instance : m_instances) {
+        originals.insert(instance->uuid(), instance.get());
+    }
+    const auto madeAt = [](const ServerInstance* instance) { return QFileInfo(instance->instanceRoot()).birthTime(); };
+    for (const auto& instance : added) {
+        auto*& original = originals[instance->uuid()];
+        if (!original) {
+            original = instance.get();
+            continue;
+        }
+        auto* copy = instance.get();
+        const bool bothNew = std::ranges::any_of(added, [&](const auto& other) { return other.get() == original; });
+        if (bothNew && madeAt(copy) < madeAt(original)) {
+            std::swap(original, copy);
+        }
+        qInfo() << "Giving" << copy->id() << "a UUID of its own, it is a copy of" << original->id();
+        copy->regenerateUuid();
     }
 }
 

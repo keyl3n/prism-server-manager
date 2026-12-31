@@ -180,6 +180,8 @@ class InstanceList : public QAbstractListModel {
     void suspendWatch();
     void resumeWatch();
     void add(std::vector<std::unique_ptr<ServerInstance>>& list);
+    /// Servers whose folder was copied by hand have the UUID of the original, so they get a new one
+    void separateCopies(const std::vector<std::unique_ptr<ServerInstance>>& added);
     void loadGroupList();
     void saveGroupList();
     QList<InstanceId> discoverInstances();
