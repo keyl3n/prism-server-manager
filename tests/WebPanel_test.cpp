@@ -272,6 +272,20 @@ class WebPanelTest : public QObject {
         QCOMPARE(send("GET", "/js").status, 404);
     }
 
+    /// Ad blockers have lists of file names. If they block one file, none of the scripts run.
+    void namesThatAdBlockersKnow()
+    {
+        static const QRegularExpression s_blocked("logview|analytics|track|beacon|metrics|telemetry|visit|stats|advert|popup",
+                                                  QRegularExpression::CaseInsensitiveOption);
+        QDirIterator files(":/web", QDir::Files, QDirIterator::Subdirectories);
+        QVERIFY(files.hasNext());
+        while (files.hasNext()) {
+            const auto name = files.next();
+            QVERIFY2(!s_blocked.match(name).hasMatch(), qPrintable(name));
+        }
+        QVERIFY(send("GET", "/").body.contains("ad blocker"));
+    }
+
     /// Everything the scripts import is there, and exported
     void scripts()
     {
