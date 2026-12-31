@@ -675,6 +675,7 @@ set(WEB_SOURCES
     web/Users.h
     web/Users.cpp
     web/Watches.cpp
+    web/routes/ConfigRoutes.cpp
     web/routes/ConsoleRoutes.cpp
     web/routes/ContentRoutes.cpp
     web/routes/DownloadRoutes.cpp
