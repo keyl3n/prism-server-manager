@@ -593,6 +593,7 @@ void ServerInstance::launchFailed(const QString& reason)
 {
     // a server that was stopped, killed or aborted on purpose didn't crash
     if (m_stopRequested) {
+        setCrashed(false);
         return;
     }
     Server::Crash crash;
